@@ -5,8 +5,11 @@ import type { Client, ClientInput } from './clients.types';
 // consumidores de esta funcion (ClientsPage, y los selectores de cliente de
 // CorteForm/VentaForm) todavia esperan "la lista completa" - se desenvuelve
 // items aca para no tener que tocarlos a todos.
-export async function listClientsRequest(): Promise<Client[]> {
-  const { items } = await apiRequest<{ items: Client[] }>('/clients');
+// inactiveDays: solo clientes que vinieron alguna vez pero no en los ultimos N
+// dias (recontacto), los que se fueron hace menos primero.
+export async function listClientsRequest(options?: { inactiveDays?: number }): Promise<Client[]> {
+  const query = options?.inactiveDays ? `?inactiveDays=${options.inactiveDays}` : '';
+  const { items } = await apiRequest<{ items: Client[] }>(`/clients${query}`);
   return items;
 }
 

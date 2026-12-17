@@ -6,19 +6,26 @@ import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
 import type { CreateClientInput, ListClientsQuery, UpdateClientInput } from './clients.schema.js';
 
 export async function listClients(query: ListClientsQuery) {
-  const where: Prisma.ClientWhereInput | undefined = query.q
-    ? {
-        // Cada palabra tiene que matchear algun campo ("juan per" -> Juan Perez).
-        AND: query.q.split(/\s+/).map((term) => ({
-          OR: [
-            { firstName: { contains: term, mode: 'insensitive' as const } },
-            { lastName: { contains: term, mode: 'insensitive' as const } },
-            { phone: { contains: term } },
-          ],
-        })),
-      }
-    : undefined;
-  const [items, total] = await Promise.all([
+  const filters: Prisma.ClientWhereInput[] = [];
+  if (query.q) {
+    // Cada palabra tiene que matchear algun campo ("juan per" -> Juan Perez).
+    for (const term of query.q.split(/\s+/)) {
+      filters.push({
+        OR: [
+          { firstName: { contains: term, mode: 'insensitive' as const } },
+          { lastName: { contains: term, mode: 'insensitive' as const } },
+          { phone: { contains: term } },
+        ],
+      });
+    }
+  }
+  if (query.inactiveDays) {
+    const cutoff = new Date(Date.now() - query.inactiveDays * 86_400_000);
+    filters.push({ cuts: { some: {} } }, { NOT: { cuts: { some: { cutAt: { gte: cutoff } } } } });
+  }
+  const where: Prisma.ClientWhereInput | undefined = filters.length ? { AND: filters } : undefined;
+
+  const [clients, total] = await Promise.all([
     prisma.client.findMany({
       where,
       orderBy: query.q ? [{ firstName: 'asc' }, { lastName: 'asc' }] : { createdAt: 'desc' },
@@ -26,6 +33,28 @@ export async function listClients(query: ListClientsQuery) {
     }),
     prisma.client.count({ where }),
   ]);
+
+  // Ultima visita y cantidad de visitas (cortes) de los clientes de la pagina,
+  // en una sola consulta agrupada en vez de una por cliente.
+  const visits = clients.length
+    ? await prisma.cut.groupBy({
+        by: ['clientId'],
+        where: { clientId: { in: clients.map((c) => c.id) } },
+        _max: { cutAt: true },
+        _count: { _all: true },
+      })
+    : [];
+  const visitsByClient = new Map(visits.map((v) => [v.clientId, v]));
+  const items = clients.map((client) => ({
+    ...client,
+    lastVisitAt: visitsByClient.get(client.id)?._max.cutAt ?? null,
+    visitsCount: visitsByClient.get(client.id)?._count._all ?? 0,
+  }));
+
+  // Recontacto: primero los que se fueron hace menos (los mas faciles de recuperar).
+  if (query.inactiveDays) {
+    items.sort((a, b) => (b.lastVisitAt?.getTime() ?? 0) - (a.lastVisitAt?.getTime() ?? 0));
+  }
   return toPaginated(items, total, query);
 }
 

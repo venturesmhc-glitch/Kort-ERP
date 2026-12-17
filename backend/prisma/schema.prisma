@@ -248,6 +248,9 @@ model Cut {
   // cuts.service.ts createCut. discountId/discountAmount quedan solo como
   // traza para reportes, no se usan para recalcular nada.
   price          Int
+  // Como pago el cliente: solo informativo (para cuadrar la caja del dia). Por
+  // defecto efectivo, asi los cortes viejos y los cobros de un toque no piden nada.
+  paymentMethod  PaymentMethod @default(CASH)
   discountId     String?
   discount       Discount?     @relation(fields: [discountId], references: [id])
   discountAmount Int?
@@ -466,6 +469,12 @@ model WorkSession {
   @@index([userId, loginAt])
   @@index([tenantId])
   @@map("work_sessions")
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  CARD
 }
 
 enum TreasuryEntryType {

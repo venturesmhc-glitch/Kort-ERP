@@ -2644,3 +2644,15 @@ button[type='button'] {
   font-weight: 700;
   text-align: center;
 }
+
+.caja-hoy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.25));
+  border-radius: 10px;
+  font-size: 13.5px;
+}

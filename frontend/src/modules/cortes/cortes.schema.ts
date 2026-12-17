@@ -11,6 +11,7 @@ export const corteFormSchema = z.object({
   precio: z.coerce.number().positive('El precio debe ser mayor a 0'),
   fecha: z.string().min(1, 'La fecha es requerida'),
   appointmentId: z.string().optional(),
+  metodoPago: z.enum(['CASH', 'TRANSFER', 'CARD']).default('CASH'),
 });
 
 export type CorteFormValues = z.infer<typeof corteFormSchema>;

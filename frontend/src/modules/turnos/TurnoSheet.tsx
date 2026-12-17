@@ -2,13 +2,16 @@ import { useState } from 'react';
 import type { CatalogItem } from '../catalogs/catalogs.types';
 import { TURNO_ESTADO_LABELS, type Turno } from './turnos.types';
 import { formatCurrency, formatDate } from '../../lib/format';
+import { getLastMetodoPago, rememberMetodoPago, type MetodoPago } from '../../lib/metodoPago';
+import { MetodoPagoChips } from '../../components/MetodoPagoChips';
+import type { CobroExtra } from './turnos.api';
 
 interface TurnoSheetProps {
   turno: Turno;
   tiposCorte: CatalogItem[];
   onClose: () => void;
   onConfirmar: (turno: Turno) => Promise<void>;
-  onCobrar: (turno: Turno, tipoCorteId?: string) => Promise<void>;
+  onCobrar: (turno: Turno, cobro?: CobroExtra) => Promise<void>;
   onEliminar: (turno: Turno) => Promise<void>;
 }
 
@@ -18,6 +21,7 @@ interface TurnoSheetProps {
 // sueltos para elegir: cada accion es una cosa concreta.
 export function TurnoSheet({ turno, tiposCorte, onClose, onConfirmar, onCobrar, onEliminar }: TurnoSheetProps) {
   const [tipoCorteId, setTipoCorteId] = useState(turno.tipoCorteId);
+  const [metodoPago, setMetodoPago] = useState<MetodoPago>(getLastMetodoPago);
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -75,13 +79,21 @@ export function TurnoSheet({ turno, tiposCorte, onClose, onConfirmar, onCobrar, 
               )}
             </div>
 
+            <MetodoPagoChips value={metodoPago} onChange={setMetodoPago} />
+
             <button
               type="button"
               className="button-primary button-block"
               disabled={busy}
-              onClick={() =>
-                run(() => onCobrar(turno, tipoCorteId !== turno.tipoCorteId ? tipoCorteId : undefined))
-              }
+              onClick={() => {
+                rememberMetodoPago(metodoPago);
+                return run(() =>
+                  onCobrar(turno, {
+                    tipoCorteId: tipoCorteId !== turno.tipoCorteId ? tipoCorteId : undefined,
+                    metodoPago,
+                  })
+                );
+              }}
             >
               {busy ? 'Guardando...' : `Cobrar${precio ? ` · ${formatCurrency(precio)}` : ''}`}
             </button>

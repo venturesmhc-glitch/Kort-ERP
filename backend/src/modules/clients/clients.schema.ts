@@ -5,6 +5,8 @@ import { paginationQuerySchema } from '../../utils/pagination.js';
 // la carga rapida de turnos/cortes).
 export const listClientsQuerySchema = paginationQuerySchema.extend({
   q: z.string().trim().max(60).optional(),
+  // Clientes que vinieron alguna vez pero no en los ultimos N dias (recontacto).
+  inactiveDays: z.coerce.number().int().min(1).max(730).optional(),
 });
 
 export type ListClientsQuery = z.infer<typeof listClientsQuerySchema>;

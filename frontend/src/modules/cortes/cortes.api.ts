@@ -1,11 +1,13 @@
 import { apiRequest } from '../../lib/apiClient';
 import { rangeQuery, type DateRange } from '../../lib/format';
+import type { MetodoPago } from '../../lib/metodoPago';
 import type { Corte } from './cortes.types';
 import type { CorteFormValues } from './cortes.schema';
 
 interface CutDto {
   id: string;
   price: number;
+  paymentMethod: MetodoPago;
   cutAt: string;
   appointmentId: string | null;
   client: { firstName: string; lastName: string; phone: string };
@@ -34,6 +36,7 @@ function toCorte(dto: CutDto): Corte {
     tipoCorteId: dto.tipoCorteId,
     tipoCorteNombre: dto.tipoCorte.name,
     precio: dto.price,
+    metodoPago: dto.paymentMethod ?? 'CASH',
     fecha: toLocalDate(dto.cutAt),
     appointmentId: dto.appointmentId ?? undefined,
   };
@@ -58,6 +61,7 @@ export async function crearCorteRequest(input: CorteFormValues): Promise<Corte> 
       barberoId: input.barberoId,
       tipoCorteId: input.tipoCorteId,
       price: input.precio,
+      paymentMethod: input.metodoPago,
       appointmentId: input.appointmentId || undefined,
       cutAt: input.fecha,
     },

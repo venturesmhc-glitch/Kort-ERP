@@ -1,3 +1,5 @@
+import { getLastMetodoPago, rememberMetodoPago, type MetodoPago } from '../../lib/metodoPago';
+import { MetodoPagoChips } from '../../components/MetodoPagoChips';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { corteFormSchema, type CorteFormValues } from './cortes.schema';
 import { listBarberosRequest } from '../users/users.api';
@@ -36,6 +38,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
   const [barberoId, setBarberoId] = useState(lockedBarberoId ?? '');
   const [tipoCorteId, setTipoCorteId] = useState('');
   const [precio, setPrecio] = useState(0);
+  const [metodoPago, setMetodoPago] = useState<MetodoPago>(getLastMetodoPago);
   const [fecha, setFecha] = useState(TODAY);
   const [appointmentId, setAppointmentId] = useState('');
   const [issues, setIssues] = useState<FieldIssue[] | undefined>(undefined);
@@ -112,6 +115,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
       tipoCorteId,
       tipoCorteNombre: tipo?.nombre ?? '',
       precio,
+      metodoPago,
       fecha,
       appointmentId,
     });
@@ -124,6 +128,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
     try {
       await onSubmit(parsed.data);
       localStorage.setItem(LAST_TIPO_KEY, tipoCorteId);
+      rememberMetodoPago(metodoPago);
     } catch (err) {
       if (err instanceof ApiError && err.issues) {
         setIssues(err.issues);
@@ -191,6 +196,8 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
         />
         {getFieldError(issues, 'precio') && <p className="form-error">{getFieldError(issues, 'precio')}</p>}
       </div>
+
+      <MetodoPagoChips value={metodoPago} onChange={setMetodoPago} />
 
       <details className="quick-more">
         <summary>Mas opciones</summary>

@@ -52,6 +52,8 @@ export const updateAppointmentStatusSchema = z.object({
   // Al completar, el barbero puede cambiar el servicio realmente hecho (ej.
   // pidio corte y se hizo corte + barba): el corte se registra con este.
   tipoCorteId: z.string().uuid('Tipo de corte invalido').optional(),
+  // Como pago, solo se usa al completar (queda en el corte).
+  paymentMethod: z.enum(['CASH', 'TRANSFER', 'CARD']).optional(),
 });
 
 export const rescheduleAppointmentSchema = z.object({

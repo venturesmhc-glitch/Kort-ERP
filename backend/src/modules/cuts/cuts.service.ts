@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import type { PaymentMethod } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
@@ -94,6 +95,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
           discountAmount,
           photoUrl: input.photoUrl,
           appointmentId: input.appointmentId,
+          paymentMethod: input.paymentMethod,
           cutAt,
         },
         include: CUT_INCLUDE,
@@ -125,7 +127,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
 // de cargarlo a mano desde Cortes. A diferencia de createCut, el cliente/
 // barbero/tipo de corte/cupon ya estan resueltos en el turno - no hace falta
 // buscar/crear cliente por telefono ni recibir un input separado.
-export async function createCutFromAppointment(appointmentId: string) {
+export async function createCutFromAppointment(appointmentId: string, paymentMethod?: PaymentMethod) {
   const existing = await prisma.cut.findUnique({ where: { appointmentId } });
   if (existing) {
     // Ya tiene un corte vinculado (por ejemplo, se completo antes desde
@@ -177,6 +179,7 @@ export async function createCutFromAppointment(appointmentId: string) {
           discountId,
           discountAmount,
           appointmentId: appointment.id,
+          paymentMethod,
           cutAt: new Date(),
         },
         include: CUT_INCLUDE,

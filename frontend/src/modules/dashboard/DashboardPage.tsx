@@ -5,6 +5,7 @@ import {
   getAppointmentSettingsRequest,
   listTurnosRequest,
   updateTurnoEstadoRequest,
+  type CobroExtra,
 } from '../turnos/turnos.api';
 import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
 import type { CatalogItem } from '../catalogs/catalogs.types';
@@ -108,11 +109,11 @@ export function DashboardPage() {
       });
   }
 
-  async function handleCobrar(turno: Turno, tipoCorteId?: string) {
+  async function handleCobrar(turno: Turno, cobro?: CobroExtra) {
     aplicarCambio(
       turno,
       (t) => ({ ...t, estado: 'completado' }),
-      updateTurnoEstadoRequest(turno.id, 'completado', tipoCorteId),
+      updateTurnoEstadoRequest(turno.id, 'completado', cobro),
       'No se pudo cobrar el turno, se deshizo el cambio.'
     );
   }

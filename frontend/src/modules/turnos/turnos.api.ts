@@ -1,5 +1,6 @@
 import { apiRequest } from '../../lib/apiClient';
 import { rangeQuery, type DateRange } from '../../lib/format';
+import type { MetodoPago } from '../../lib/metodoPago';
 import type {
   AppointmentSettings,
   DiaSemana,
@@ -165,14 +166,20 @@ export async function listTurnosRequest(range?: DateRange): Promise<Turno[]> {
 
 // tipoCorteId: solo al completar, si el servicio realmente hecho difiere del
 // reservado (ej. pidio corte y se hizo corte + barba).
+// Datos opcionales del cobro: servicio realmente hecho y medio de pago.
+export interface CobroExtra {
+  tipoCorteId?: string;
+  metodoPago?: MetodoPago;
+}
+
 export async function updateTurnoEstadoRequest(
   id: string,
   estado: TurnoEstado,
-  tipoCorteId?: string
+  cobro?: CobroExtra
 ): Promise<Turno> {
   const dto = await apiRequest<AppointmentDto>(`/appointments/${id}/status`, {
     method: 'PUT',
-    body: { status: ESTADO_TO_BACKEND[estado], tipoCorteId },
+    body: { status: ESTADO_TO_BACKEND[estado], tipoCorteId: cobro?.tipoCorteId, paymentMethod: cobro?.metodoPago },
   });
   return toTurno(dto);
 }

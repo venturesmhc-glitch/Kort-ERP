@@ -601,7 +601,7 @@ export async function updateAppointmentStatus(
   // createCutFromAppointment es idempotente (no duplica si ya existe).
   if (input.status === 'COMPLETED') {
     try {
-      await createCutFromAppointment(appointment.id);
+      await createCutFromAppointment(appointment.id, input.paymentMethod);
     } catch (err) {
       if (changedTipoCorte) {
         await prisma.appointment.update({

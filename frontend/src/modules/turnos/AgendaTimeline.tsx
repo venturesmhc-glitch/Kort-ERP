@@ -11,6 +11,7 @@ import type { CatalogItem } from '../catalogs/catalogs.types';
 import { useAuth } from '../auth/AuthContext';
 import { QuickTurnoSheet } from './QuickTurnoSheet';
 import { TurnoSheet } from './TurnoSheet';
+import type { CobroExtra } from './turnos.api';
 
 const HOUR_HEIGHT = 60;
 const DEFAULT_START_HOUR = 9;
@@ -20,7 +21,7 @@ interface AgendaTimelineProps {
   turnos: Turno[];
   horarios: Horario[];
   slotMinutos: number;
-  onEstadoChange: (id: string, estado: TurnoEstado, tipoCorteId?: string) => Promise<boolean>;
+  onEstadoChange: (id: string, estado: TurnoEstado, cobro?: CobroExtra) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
   // Recarga la agenda despues de cargar un turno desde la carga rapida.
   onCreated: (turno: Turno) => void;
@@ -350,8 +351,8 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
           onConfirmar={async (turno) => {
             if (await onEstadoChange(turno.id, 'confirmado')) setTurnoAbierto(null);
           }}
-          onCobrar={async (turno, tipoCorteId) => {
-            if (await onEstadoChange(turno.id, 'completado', tipoCorteId)) setTurnoAbierto(null);
+          onCobrar={async (turno, cobro) => {
+            if (await onEstadoChange(turno.id, 'completado', cobro)) setTurnoAbierto(null);
           }}
           onEliminar={async (turno) => {
             if (await onDelete(turno.id)) setTurnoAbierto(null);

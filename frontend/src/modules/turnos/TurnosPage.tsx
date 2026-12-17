@@ -10,6 +10,7 @@ import {
   updateAppointmentSettingsRequest,
   updateHorarioRequest,
   updateTurnoEstadoRequest,
+  type CobroExtra,
 } from './turnos.api';
 import { HorarioForm } from './HorarioForm';
 import { AgendaTimeline } from './AgendaTimeline';
@@ -126,12 +127,12 @@ export function TurnosPage() {
   // en segundo plano. Si el servidor lo rechaza (sin conexion, tipo de corte
   // sin precio, etc.) se vuelve al estado anterior y se avisa con el motivo.
   // Devuelven true enseguida para que la hoja del turno se cierre sin esperar.
-  function handleEstadoChange(id: string, estado: TurnoEstado, tipoCorteId?: string): Promise<boolean> {
+  function handleEstadoChange(id: string, estado: TurnoEstado, cobro?: CobroExtra): Promise<boolean> {
     const previo = turnos.find((t) => t.id === id);
     if (!previo) return Promise.resolve(false);
 
     setTurnos((prev) => prev.map((t) => (t.id === id ? { ...t, estado } : t)));
-    updateTurnoEstadoRequest(id, estado, tipoCorteId)
+    updateTurnoEstadoRequest(id, estado, cobro)
       .then((updated) => {
         setTurnos((prev) => sortTurnos(prev.map((t) => (t.id === id ? updated : t))));
         summary.refresh();

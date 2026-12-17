@@ -15,6 +15,7 @@ export const createCutSchema = z.object({
   price: z.number().positive('El precio debe ser mayor a 0').optional(),
   photoUrl: z.string().optional(),
   appointmentId: z.string().uuid('Turno invalido').optional(),
+  paymentMethod: z.enum(['CASH', 'TRANSFER', 'CARD']).optional(),
   cutAt: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
 });
 

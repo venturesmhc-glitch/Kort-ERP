@@ -1,3 +1,4 @@
+import { METODOS_PAGO, METODO_PAGO_LABELS, type MetodoPago } from '../../lib/metodoPago';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { crearCorteRequest, deleteCorteRequest, listCortesRequest } from './cortes.api';
@@ -5,7 +6,7 @@ import { CorteForm } from './CorteForm';
 import { TiposCorteTab } from './TiposCorteTab';
 import type { Corte } from './cortes.types';
 import type { CorteFormValues } from './cortes.schema';
-import { formatCurrency, formatDate } from '../../lib/format';
+import { formatCurrency, formatDate, todayIso } from '../../lib/format';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
@@ -66,6 +67,17 @@ export function CortesPage() {
     }
   }
 
+  // Cobrado hoy por medio de pago (para cuadrar la caja al cerrar el dia).
+  const hoy = todayIso();
+  const cajaHoy = cortes.some((c) => c.fecha === hoy)
+    ? cortes
+        .filter((c) => c.fecha === hoy)
+        .reduce<Record<MetodoPago, number>>(
+          (acc, c) => ({ ...acc, [c.metodoPago]: acc[c.metodoPago] + c.precio }),
+          { CASH: 0, TRANSFER: 0, CARD: 0 }
+        )
+    : null;
+
   return (
     <div>
       <div className="page-header">
@@ -96,6 +108,17 @@ export function CortesPage() {
         <>
           {showForm && <CorteForm onSubmit={handleCreate} onCancel={() => setShowForm(false)} />}
 
+          {cajaHoy && (
+            <div className="caja-hoy">
+              <strong>Hoy</strong>
+              {METODOS_PAGO.filter((m) => cajaHoy[m] > 0).map((m) => (
+                <span key={m}>
+                  {METODO_PAGO_LABELS[m]} {formatCurrency(cajaHoy[m])}
+                </span>
+              ))}
+            </div>
+          )}
+
           {loading ? (
             <PageSkeleton />
           ) : error ? (
@@ -110,6 +133,7 @@ export function CortesPage() {
                     <th>Barbero</th>
                     <th>Tipo de corte</th>
                     <th>Precio</th>
+                    <th>Pago</th>
                     {canDelete && <th></th>}
                   </tr>
                 </thead>
@@ -123,6 +147,7 @@ export function CortesPage() {
                       <td>{corte.barberoNombre}</td>
                       <td>{corte.tipoCorteNombre}</td>
                       <td>{formatCurrency(corte.precio)}</td>
+                      <td>{METODO_PAGO_LABELS[corte.metodoPago]}</td>
                       {canDelete && (
                         <td className="data-table-actions">
                           <button type="button" onClick={() => handleDelete(corte.id)}>
@@ -134,7 +159,7 @@ export function CortesPage() {
                   ))}
                   {cortes.length === 0 && (
                     <tr>
-                      <td colSpan={canDelete ? 6 : 5}>
+                      <td colSpan={canDelete ? 7 : 6}>
                         <EmptyState message="No hay cortes registrados todavia." />
                       </td>
                     </tr>
