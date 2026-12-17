@@ -1,14 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { corteFormSchema, type CorteFormValues } from './cortes.schema';
 import { listBarberosRequest } from '../users/users.api';
 import type { AppUser } from '../users/users.types';
 import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
 import type { CatalogItem } from '../catalogs/catalogs.types';
-import { listClientsRequest } from '../clients/clients.api';
-import type { Client } from '../clients/clients.types';
+import { ClientPicker, isClientSelectionComplete, type ClientSelection } from '../clients/ClientPicker';
 import { listTurnosRequest } from '../turnos/turnos.api';
 import type { Turno } from '../turnos/turnos.types';
-import { todayIso } from '../../lib/format';
+import { useAuth } from '../auth/AuthContext';
+import { formatCurrency, todayIso } from '../../lib/format';
 import { useToast } from '../../components/toast/ToastProvider';
 import { ApiError } from '../../lib/apiClient';
 import { getErrorMessage, getFieldError, type FieldIssue } from '../../lib/apiErrors';
@@ -19,100 +19,102 @@ interface CorteFormProps {
 }
 
 const TODAY = todayIso();
+const LAST_TIPO_KEY = 'kort.lastTipoCorteId';
 
+// Corte rapido: lo habitual (cliente + tipo de corte) esta a la vista y el
+// resto (barbero para Encargado/Dev, fecha, vincular turno) queda en "Mas
+// opciones". El Barbero registra siempre a su nombre, asi que no elige.
 export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
   const toast = useToast();
-  const [clients, setClients] = useState<Client[]>([]);
+  const { user } = useAuth();
+  const lockedBarberoId = user?.role === 'BARBERO' ? user.id : undefined;
+
   const [barberos, setBarberos] = useState<AppUser[]>([]);
   const [tiposCorte, setTiposCorte] = useState<CatalogItem[]>([]);
   const [turnos, setTurnos] = useState<Turno[]>([]);
-  const [values, setValues] = useState<CorteFormValues>({
-    clienteNombre: '',
-    clienteApellido: '',
-    clienteTelefono: '',
-    barberoId: '',
-    barberoNombre: '',
-    tipoCorteId: '',
-    tipoCorteNombre: '',
-    precio: 0,
-    fecha: TODAY,
-    appointmentId: '',
-  });
+  const [client, setClient] = useState<ClientSelection | null>(null);
+  const [barberoId, setBarberoId] = useState(lockedBarberoId ?? '');
+  const [tipoCorteId, setTipoCorteId] = useState('');
+  const [precio, setPrecio] = useState(0);
+  const [fecha, setFecha] = useState(TODAY);
+  const [appointmentId, setAppointmentId] = useState('');
   const [issues, setIssues] = useState<FieldIssue[] | undefined>(undefined);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    listClientsRequest().then(setClients).catch(() => setClients([]));
+    listBarberosRequest()
+      .then((data) => {
+        setBarberos(data);
+        setBarberoId((prev) => prev || data[0]?.id || '');
+      })
+      .catch(() => setBarberos([]));
 
-    listBarberosRequest().then((barberosData) => {
-      setBarberos(barberosData);
-      const first = barberosData[0];
-      if (first) {
-        setValues((prev) => ({
-          ...prev,
-          barberoId: first.id,
-          barberoNombre: `${first.firstName} ${first.lastName}`,
-        }));
+    listActiveCatalogItemsRequest('tipos-corte').then((data) => {
+      setTiposCorte(data);
+      const last = localStorage.getItem(LAST_TIPO_KEY);
+      const initial = data.find((t) => t.id === last) ?? data[0];
+      if (initial) {
+        setTipoCorteId(initial.id);
+        setPrecio(initial.precio ?? 0);
       }
     });
 
-    listActiveCatalogItemsRequest('tipos-corte').then((tiposData) => {
-      setTiposCorte(tiposData);
-      const first = tiposData[0];
-      if (first) {
-        setValues((prev) => ({
-          ...prev,
-          tipoCorteId: first.id,
-          tipoCorteNombre: first.nombre,
-          precio: first.precio ?? prev.precio,
-        }));
-      }
-    });
-
-    listTurnosRequest().then(setTurnos).catch(() => setTurnos([]));
+    listTurnosRequest()
+      .then(setTurnos)
+      .catch(() => setTurnos([]));
   }, []);
 
-  const turnosDelDia = turnos.filter(
-    (t) =>
-      t.barberoId === values.barberoId &&
-      t.fecha === TODAY &&
-      (t.estado === 'pendiente' || t.estado === 'confirmado')
+  const turnosDelDia = useMemo(
+    () =>
+      turnos.filter(
+        (t) =>
+          t.barberoId === barberoId && t.fecha === TODAY && (t.estado === 'pendiente' || t.estado === 'confirmado')
+      ),
+    [turnos, barberoId]
   );
 
-  function handleClienteExistenteChange(phone: string) {
-    const client = clients.find((c) => c.phone === phone);
-    if (!client) return;
-    setValues((prev) => ({
-      ...prev,
-      clienteNombre: client.firstName,
-      clienteApellido: client.lastName,
-      clienteTelefono: client.phone,
-    }));
+  // Si el cliente elegido tiene un turno hoy con este barbero, se ofrece
+  // vincularlo con un toque (asi el turno queda completado y no duplica).
+  const turnoDelCliente = client?.phone ? turnosDelDia.find((t) => t.clienteTelefono === client.phone) : undefined;
+
+  function selectTipo(tipo: CatalogItem) {
+    setTipoCorteId(tipo.id);
+    if (tipo.precio) setPrecio(tipo.precio);
   }
 
-  function handleTurnoChange(appointmentId: string) {
-    if (!appointmentId) {
-      setValues((prev) => ({ ...prev, appointmentId: '' }));
+  function linkTurno(turno: Turno | undefined) {
+    if (!turno) {
+      setAppointmentId('');
       return;
     }
-    const turno = turnosDelDia.find((t) => t.id === appointmentId);
-    if (!turno) return;
-    setValues((prev) => ({
-      ...prev,
-      appointmentId,
-      clienteNombre: turno.clienteNombre,
-      clienteApellido: turno.clienteApellido,
-      clienteTelefono: turno.clienteTelefono,
-      tipoCorteId: turno.tipoCorteId,
-      tipoCorteNombre: turno.tipoCorteNombre,
-    }));
+    setAppointmentId(turno.id);
+    setClient({
+      firstName: turno.clienteNombre,
+      lastName: turno.clienteApellido,
+      phone: turno.clienteTelefono,
+    });
+    const tipo = tiposCorte.find((t) => t.id === turno.tipoCorteId);
+    if (tipo) selectTipo(tipo);
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIssues(undefined);
 
-    const parsed = corteFormSchema.safeParse(values);
+    const barbero = barberos.find((b) => b.id === barberoId);
+    const tipo = tiposCorte.find((t) => t.id === tipoCorteId);
+    const parsed = corteFormSchema.safeParse({
+      clienteNombre: client?.firstName.trim() ?? '',
+      clienteApellido: client?.lastName.trim() ?? '',
+      clienteTelefono: client?.phone.trim() ?? '',
+      barberoId,
+      barberoNombre: barbero ? `${barbero.firstName} ${barbero.lastName}` : user ? `${user.firstName} ${user.lastName}` : '',
+      tipoCorteId,
+      tipoCorteNombre: tipo?.nombre ?? '',
+      precio,
+      fecha,
+      appointmentId,
+    });
     if (!parsed.success) {
       setIssues(parsed.error.issues);
       return;
@@ -121,6 +123,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
     setSaving(true);
     try {
       await onSubmit(parsed.data);
+      localStorage.setItem(LAST_TIPO_KEY, tipoCorteId);
     } catch (err) {
       if (err instanceof ApiError && err.issues) {
         setIssues(err.issues);
@@ -131,133 +134,116 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
     }
   }
 
+  const clientError =
+    getFieldError(issues, 'clienteNombre') ??
+    getFieldError(issues, 'clienteApellido') ??
+    getFieldError(issues, 'clienteTelefono');
+
   return (
-    <form className="client-form" onSubmit={handleSubmit}>
-      <label htmlFor="barbero">Barbero</label>
-      <select
-        id="barbero"
-        value={values.barberoId}
-        onChange={(e) => {
-          const barbero = barberos.find((b) => b.id === e.target.value);
-          setValues((prev) => ({
-            ...prev,
-            barberoId: e.target.value,
-            barberoNombre: barbero ? `${barbero.firstName} ${barbero.lastName}` : '',
-            appointmentId: '',
-          }));
-        }}
-      >
-        {barberos.length === 0 && <option value="">Sin barberos cargados</option>}
-        {barberos.map((barbero) => (
-          <option key={barbero.id} value={barbero.id}>
-            {barbero.firstName} {barbero.lastName}
-          </option>
-        ))}
-      </select>
-      {getFieldError(issues, 'barberoId') && (
-        <p className="form-error">{getFieldError(issues, 'barberoId')}</p>
-      )}
+    <form className="client-form quick-corte-form" onSubmit={handleSubmit}>
+      <div className="quick-field">
+        <label>Cliente</label>
+        <ClientPicker value={client} onChange={setClient} autoFocus />
+        {clientError && <p className="form-error">{clientError}</p>}
+        {turnoDelCliente && appointmentId !== turnoDelCliente.id && (
+          <button type="button" className="client-picker-link" onClick={() => linkTurno(turnoDelCliente)}>
+            Tiene turno hoy a las {turnoDelCliente.hora}: vincularlo
+          </button>
+        )}
+        {appointmentId && (
+          <span className="text-muted">
+            Vinculado al turno de hoy.{' '}
+            <button type="button" className="client-picker-link" onClick={() => linkTurno(undefined)}>
+              Quitar
+            </button>
+          </span>
+        )}
+      </div>
 
-      <label htmlFor="turno">Vincular turno de hoy (opcional)</label>
-      <select id="turno" value={values.appointmentId ?? ''} onChange={(e) => handleTurnoChange(e.target.value)}>
-        <option value="">Sin vincular (walk-in)</option>
-        {turnosDelDia.map((turno) => (
-          <option key={turno.id} value={turno.id}>
-            {turno.hora} · {turno.clienteNombre} {turno.clienteApellido} ({turno.codigo})
-          </option>
-        ))}
-      </select>
+      <div className="quick-field">
+        <label>Tipo de corte</label>
+        <div className="quick-chips">
+          {tiposCorte.map((tipo) => (
+            <button
+              key={tipo.id}
+              type="button"
+              className={`quick-chip${tipoCorteId === tipo.id ? ' active' : ''}`}
+              onClick={() => selectTipo(tipo)}
+            >
+              {tipo.nombre}
+              {tipo.precio ? <span className="quick-chip-price"> {formatCurrency(tipo.precio)}</span> : null}
+            </button>
+          ))}
+          {tiposCorte.length === 0 && <span className="text-muted">Sin tipos de corte parametrizados</span>}
+        </div>
+        {getFieldError(issues, 'tipoCorteId') && <p className="form-error">{getFieldError(issues, 'tipoCorteId')}</p>}
+      </div>
 
-      <label htmlFor="clienteExistente">Cliente existente (opcional, autocompleta abajo)</label>
-      <select id="clienteExistente" defaultValue="" onChange={(e) => handleClienteExistenteChange(e.target.value)}>
-        <option value="">Cliente nuevo / buscar por telefono</option>
-        {clients.map((client) => (
-          <option key={client.id} value={client.phone}>
-            {client.firstName} {client.lastName} · {client.phone}
-          </option>
-        ))}
-      </select>
+      <div className="quick-field">
+        <label htmlFor="precio">Precio</label>
+        <input
+          id="precio"
+          type="number"
+          min="0"
+          step="1"
+          value={precio}
+          onChange={(e) => setPrecio(Number(e.target.value))}
+        />
+        {getFieldError(issues, 'precio') && <p className="form-error">{getFieldError(issues, 'precio')}</p>}
+      </div>
 
-      <label htmlFor="clienteNombre">Nombre del cliente</label>
-      <input
-        id="clienteNombre"
-        value={values.clienteNombre}
-        onChange={(e) => setValues((prev) => ({ ...prev, clienteNombre: e.target.value }))}
-      />
-      {getFieldError(issues, 'clienteNombre') && (
-        <p className="form-error">{getFieldError(issues, 'clienteNombre')}</p>
-      )}
+      <details className="quick-more">
+        <summary>Mas opciones</summary>
+        {!lockedBarberoId && (
+          <div className="quick-field">
+            <label htmlFor="barbero">Barbero</label>
+            <select
+              id="barbero"
+              value={barberoId}
+              onChange={(e) => {
+                setBarberoId(e.target.value);
+                setAppointmentId('');
+              }}
+            >
+              {barberos.length === 0 && <option value="">Sin barberos cargados</option>}
+              {barberos.map((barbero) => (
+                <option key={barbero.id} value={barbero.id}>
+                  {barbero.firstName} {barbero.lastName}
+                </option>
+              ))}
+            </select>
+            {getFieldError(issues, 'barberoId') && <p className="form-error">{getFieldError(issues, 'barberoId')}</p>}
+          </div>
+        )}
 
-      <label htmlFor="clienteApellido">Apellido del cliente</label>
-      <input
-        id="clienteApellido"
-        value={values.clienteApellido}
-        onChange={(e) => setValues((prev) => ({ ...prev, clienteApellido: e.target.value }))}
-      />
-      {getFieldError(issues, 'clienteApellido') && (
-        <p className="form-error">{getFieldError(issues, 'clienteApellido')}</p>
-      )}
+        <div className="quick-field">
+          <label htmlFor="turno">Vincular turno de hoy</label>
+          <select
+            id="turno"
+            value={appointmentId}
+            onChange={(e) => linkTurno(turnosDelDia.find((t) => t.id === e.target.value))}
+          >
+            <option value="">Sin vincular (sin turno)</option>
+            {turnosDelDia.map((turno) => (
+              <option key={turno.id} value={turno.id}>
+                {turno.hora} · {turno.clienteNombre} {turno.clienteApellido} ({turno.codigo})
+              </option>
+            ))}
+          </select>
+        </div>
 
-      <label htmlFor="clienteTelefono">Telefono del cliente</label>
-      <input
-        id="clienteTelefono"
-        value={values.clienteTelefono}
-        onChange={(e) => setValues((prev) => ({ ...prev, clienteTelefono: e.target.value }))}
-      />
-      {getFieldError(issues, 'clienteTelefono') && (
-        <p className="form-error">{getFieldError(issues, 'clienteTelefono')}</p>
-      )}
-
-      <label htmlFor="tipoCorte">Tipo de corte</label>
-      <select
-        id="tipoCorte"
-        value={values.tipoCorteId}
-        onChange={(e) => {
-          const tipo = tiposCorte.find((t) => t.id === e.target.value);
-          setValues((prev) => ({
-            ...prev,
-            tipoCorteId: e.target.value,
-            tipoCorteNombre: tipo?.nombre ?? '',
-            precio: tipo?.precio ?? prev.precio,
-          }));
-        }}
-      >
-        {tiposCorte.length === 0 && <option value="">Sin tipos de corte parametrizados</option>}
-        {tiposCorte.map((tipo) => (
-          <option key={tipo.id} value={tipo.id}>
-            {tipo.nombre}
-          </option>
-        ))}
-      </select>
-      {getFieldError(issues, 'tipoCorteId') && (
-        <p className="form-error">{getFieldError(issues, 'tipoCorteId')}</p>
-      )}
-
-      <label htmlFor="precio">Precio</label>
-      <input
-        id="precio"
-        type="number"
-        min="0"
-        step="1"
-        value={values.precio}
-        onChange={(e) => setValues((prev) => ({ ...prev, precio: Number(e.target.value) }))}
-      />
-      {getFieldError(issues, 'precio') && <p className="form-error">{getFieldError(issues, 'precio')}</p>}
-
-      <label htmlFor="fecha">Fecha</label>
-      <input
-        id="fecha"
-        type="date"
-        value={values.fecha}
-        onChange={(e) => setValues((prev) => ({ ...prev, fecha: e.target.value }))}
-      />
-      {getFieldError(issues, 'fecha') && <p className="form-error">{getFieldError(issues, 'fecha')}</p>}
+        <div className="quick-field">
+          <label htmlFor="fecha">Fecha</label>
+          <input id="fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          {getFieldError(issues, 'fecha') && <p className="form-error">{getFieldError(issues, 'fecha')}</p>}
+        </div>
+      </details>
 
       <div className="client-form-actions">
         <button type="button" onClick={onCancel} disabled={saving}>
           Cancelar
         </button>
-        <button type="submit" disabled={saving}>
+        <button type="submit" disabled={saving || !isClientSelectionComplete(client)}>
           {saving ? 'Guardando...' : 'Guardar'}
         </button>
       </div>

@@ -5,6 +5,7 @@ import { publicWriteLimiter } from '../../middleware/rateLimit.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import {
   createAppointmentHandler,
+  createPanelAppointmentHandler,
   createWorkScheduleHandler,
   deleteWorkScheduleHandler,
   getAvailabilityHandler,
@@ -23,6 +24,7 @@ export const appointmentsRouter = Router();
 appointmentsRouter.use(verifyToken, authorize('DEV', 'ENCARGADO', 'BARBERO'));
 
 appointmentsRouter.get('/', asyncHandler(listAppointmentsHandler));
+appointmentsRouter.post('/', asyncHandler(createPanelAppointmentHandler));
 appointmentsRouter.put('/:id/status', asyncHandler(updateAppointmentStatusHandler));
 appointmentsRouter.put('/:id/reschedule', asyncHandler(rescheduleAppointmentHandler));
 

@@ -51,8 +51,11 @@ export function TurnosPage() {
 
   const summary = useTodaySummary(canSeeVentas, canSeeStock);
 
-  async function loadAll() {
-    setLoading(true);
+  // silent: refresco en segundo plano (ej. tras cargar un turno) sin volver al
+  // skeleton - si no, AgendaTimeline se desmonta y pierde el dia y el barbero
+  // que el usuario tenia elegidos.
+  async function loadAll(silent = false) {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const [turnosData, horariosData, settings] = await Promise.all([
@@ -176,7 +179,7 @@ export function TurnosPage() {
                     setShareOpen(true);
                   }}
                 >
-                  Nuevo turno
+                  Link de reserva
                 </button>
               </>
             )
@@ -218,9 +221,8 @@ export function TurnosPage() {
       ) : error ? (
         <ErrorState message={error} />
       ) : tab === 'agenda' ? (
-        turnos.length === 0 ? (
-          <EmptyState message="No hay turnos solicitados todavia." />
-        ) : (
+        // Con 0 turnos la agenda igual se muestra: de ahi se carga el primero.
+        (
           <div className="agenda-layout">
             <div className="agenda-layout-main">
               <AgendaTimeline
@@ -228,6 +230,10 @@ export function TurnosPage() {
                 horarios={horarios}
                 slotMinutos={slotMinutos ?? 30}
                 onEstadoChange={handleEstadoChange}
+                onCreated={async () => {
+                  await loadAll(true);
+                  summary.refresh();
+                }}
               />
             </div>
             <aside className="agenda-side">
@@ -373,7 +379,7 @@ export function TurnosPage() {
           <div className="sheet" onClick={(event) => event.stopPropagation()}>
             <div className="sheet-handle" />
             <div className="sheet-header">
-              <span className="sidebar-account-name">Nuevo turno</span>
+              <span className="sidebar-account-name">Link de reserva</span>
             </div>
             <p className="text-muted">
               Los turnos los reserva el cliente desde su link de reserva. Compartilo por WhatsApp o donde prefieras.

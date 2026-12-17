@@ -21,3 +21,12 @@ export function updateClientRequest(id: string, input: ClientInput) {
 export function deleteClientRequest(id: string) {
   return apiRequest<void>(`/clients/${id}`, { method: 'DELETE' });
 }
+
+// Autocompletado de clientes (carga rapida de turnos/cortes): busca en el
+// servidor por nombre, apellido o telefono en vez de traer la lista completa.
+export async function searchClientsRequest(q: string, limit = 8): Promise<Client[]> {
+  const { items } = await apiRequest<{ items: Client[] }>(
+    `/clients?q=${encodeURIComponent(q)}&pageSize=${limit}`
+  );
+  return items;
+}

@@ -11,6 +11,7 @@ import { sendEmail } from '../../lib/notifications/emailProvider.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type {
   CreateAppointmentInput,
+  CreatePanelAppointmentInput,
   CreateWorkScheduleInput,
   RescheduleAppointmentInput,
   UpdateAppointmentStatusInput,
@@ -373,43 +374,50 @@ async function applyDiscountCode(
   }
 }
 
-export async function createAppointment(input: CreateAppointmentInput) {
-  await getBarbero(input.barberoId);
+// Validaciones compartidas por la reserva publica y la carga desde el panel:
+// barbero activo, tipo de corte vigente, horario dentro de la disponibilidad y
+// sin choque con otro turno.
+async function validateSlot(barberoId: string, tipoCorteId: string, date: string, time: string) {
+  await getBarbero(barberoId);
 
-  const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: input.tipoCorteId } });
+  const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: tipoCorteId } });
   if (!tipoCorte || tipoCorte.deletedAt || !tipoCorte.active) {
     throw new NotFoundError('Tipo de corte no encontrado');
   }
 
-  const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${input.date}T00:00:00`).getDay()];
+  const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${date}T00:00:00`).getDay()];
   const schedule = await prisma.workSchedule.findUnique({
-    where: { barberoId_dayOfWeek: { barberoId: input.barberoId, dayOfWeek } },
+    where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
-  if (!schedule || input.time < schedule.startTime || input.time >= schedule.endTime) {
+  if (!schedule || time < schedule.startTime || time >= schedule.endTime) {
     throw new ConflictError('El horario elegido esta fuera de la disponibilidad del barbero');
   }
 
-  const scheduledAt = combineDateTime(input.date, input.time);
+  const scheduledAt = combineDateTime(date, time);
   const settings = await getOrCreateSettings();
 
   // Chequeo rapido para devolver un error claro antes de intentar el insert; la
   // garantia real contra reservas duplicadas es el constraint unico
-  // [barberoId, scheduledAt] en la base (ver el catch de P2002 mas abajo), que
-  // es atomico entre requests concurrentes.
+  // [barberoId, scheduledAt] en la base (ver el catch de P2002 en
+  // insertAppointment), que es atomico entre requests concurrentes.
   const clashing = await prisma.appointment.findFirst({
-    where: { barberoId: input.barberoId, scheduledAt, status: { not: 'CANCELLED' } },
+    where: { barberoId, scheduledAt, status: { not: 'CANCELLED' } },
   });
   if (clashing) {
     throw new ConflictError('Ese horario ya no esta disponible, elegi otro');
   }
 
-  const client = await findOrCreateClientByPhone({
-    firstName: input.firstName,
-    lastName: input.lastName,
-    phone: input.phone,
-    email: input.email,
-  });
+  return { scheduledAt, slotMinutes: settings.slotMinutes };
+}
 
+async function insertAppointment(params: {
+  clientId: string;
+  barberoId: string;
+  tipoCorteId: string;
+  scheduledAt: Date;
+  slotMinutes: number;
+  status: AppointmentStatus;
+}) {
   let appointment = null;
   for (let attempt = 1; attempt <= MAX_CODE_ATTEMPTS && !appointment; attempt += 1) {
     try {
@@ -417,12 +425,12 @@ export async function createAppointment(input: CreateAppointmentInput) {
         data: {
           tenantId: getTenantId(),
           code: generateCode(),
-          clientId: client.id,
-          barberoId: input.barberoId,
-          tipoCorteId: input.tipoCorteId,
-          scheduledAt,
-          durationMinutes: settings.slotMinutes,
-          status: 'PENDING',
+          clientId: params.clientId,
+          barberoId: params.barberoId,
+          tipoCorteId: params.tipoCorteId,
+          scheduledAt: params.scheduledAt,
+          durationMinutes: params.slotMinutes,
+          status: params.status,
         },
         include: APPOINTMENT_INCLUDE,
       });
@@ -445,6 +453,32 @@ export async function createAppointment(input: CreateAppointmentInput) {
   if (!appointment) {
     throw new ConflictError('No se pudo crear el turno');
   }
+  return appointment;
+}
+
+export async function createAppointment(input: CreateAppointmentInput) {
+  const { scheduledAt, slotMinutes } = await validateSlot(
+    input.barberoId,
+    input.tipoCorteId,
+    input.date,
+    input.time
+  );
+
+  const client = await findOrCreateClientByPhone({
+    firstName: input.firstName,
+    lastName: input.lastName,
+    phone: input.phone,
+    email: input.email,
+  });
+
+  const appointment = await insertAppointment({
+    clientId: client.id,
+    barberoId: input.barberoId,
+    tipoCorteId: input.tipoCorteId,
+    scheduledAt,
+    slotMinutes,
+    status: 'PENDING',
+  });
 
   if (input.merchSaleId) {
     await attachMerchSaleIfValid(input.merchSaleId, appointment.id);
@@ -459,6 +493,55 @@ export async function createAppointment(input: CreateAppointmentInput) {
   await NotificationService.scheduleAppointmentReminder(appointment);
 
   return { ...appointment, discountApplied };
+}
+
+// Turno cargado por el equipo desde la agenda (cliente que llega o llama): nace
+// CONFIRMED porque ya lo valido quien lo carga. El Barbero solo puede cargar
+// turnos propios; Encargado/Dev eligen el barbero.
+export async function createPanelAppointment(input: CreatePanelAppointmentInput, user: AuthUser) {
+  const barberoId = user.role === 'BARBERO' ? user.id : input.barberoId;
+  if (!barberoId) {
+    throw new ConflictError('Elegi el barbero del turno');
+  }
+  if (user.role === 'BARBERO' && input.barberoId && input.barberoId !== user.id) {
+    throw new ConflictError('Un barbero solo puede cargar sus propios turnos');
+  }
+
+  const { scheduledAt, slotMinutes } = await validateSlot(
+    barberoId,
+    input.tipoCorteId,
+    input.date,
+    input.time
+  );
+
+  let clientId = input.clientId;
+  if (clientId) {
+    const existing = await prisma.client.findUnique({ where: { id: clientId } });
+    if (!existing) {
+      throw new NotFoundError('Cliente no encontrado');
+    }
+  } else {
+    const client = await findOrCreateClientByPhone({
+      firstName: input.firstName!,
+      lastName: input.lastName!,
+      phone: input.phone!,
+      email: undefined,
+    });
+    clientId = client.id;
+  }
+
+  const appointment = await insertAppointment({
+    clientId,
+    barberoId,
+    tipoCorteId: input.tipoCorteId,
+    scheduledAt,
+    slotMinutes,
+    status: 'CONFIRMED',
+  });
+
+  await NotificationService.scheduleAppointmentReminder(appointment);
+
+  return appointment;
 }
 
 export function listAppointments(user: AuthUser) {

@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { paginationQuerySchema } from '../../utils/pagination.js';
 
-export const listClientsQuerySchema = paginationQuerySchema;
+// q: busqueda por nombre, apellido o telefono (autocompletado de clientes en
+// la carga rapida de turnos/cortes).
+export const listClientsQuerySchema = paginationQuerySchema.extend({
+  q: z.string().trim().max(60).optional(),
+});
+
+export type ListClientsQuery = z.infer<typeof listClientsQuerySchema>;
 
 export const createClientSchema = z.object({
   firstName: z.string().min(1, 'El nombre es requerido'),

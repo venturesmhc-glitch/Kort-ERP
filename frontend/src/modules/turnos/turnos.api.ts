@@ -203,3 +203,33 @@ export async function crearTurnoRequest(
   );
   return { ...toTurno(dto), discountApplied: dto.discountApplied };
 }
+
+// --- Carga rapida desde la agenda (panel admin, autenticado) ---
+
+export interface TurnoPanelInput {
+  clientId?: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  barberoId: string;
+  tipoCorteId: string;
+  fecha: string;
+  hora: string;
+}
+
+export async function crearTurnoPanelRequest(input: TurnoPanelInput): Promise<Turno> {
+  const dto = await apiRequest<AppointmentDto>('/appointments', {
+    method: 'POST',
+    body: {
+      clientId: input.clientId,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      phone: input.phone,
+      barberoId: input.barberoId,
+      tipoCorteId: input.tipoCorteId,
+      date: input.fecha,
+      time: input.hora,
+    },
+  });
+  return toTurno(dto);
+}

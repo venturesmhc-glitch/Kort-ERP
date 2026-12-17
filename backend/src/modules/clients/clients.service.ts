@@ -2,16 +2,29 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
-import { paginationSkipTake, toPaginated, type PaginationQuery } from '../../utils/pagination.js';
-import type { CreateClientInput, UpdateClientInput } from './clients.schema.js';
+import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
+import type { CreateClientInput, ListClientsQuery, UpdateClientInput } from './clients.schema.js';
 
-export async function listClients(query: PaginationQuery) {
+export async function listClients(query: ListClientsQuery) {
+  const where: Prisma.ClientWhereInput | undefined = query.q
+    ? {
+        // Cada palabra tiene que matchear algun campo ("juan per" -> Juan Perez).
+        AND: query.q.split(/\s+/).map((term) => ({
+          OR: [
+            { firstName: { contains: term, mode: 'insensitive' as const } },
+            { lastName: { contains: term, mode: 'insensitive' as const } },
+            { phone: { contains: term } },
+          ],
+        })),
+      }
+    : undefined;
   const [items, total] = await Promise.all([
     prisma.client.findMany({
-      orderBy: { createdAt: 'desc' },
+      where,
+      orderBy: query.q ? [{ firstName: 'asc' }, { lastName: 'asc' }] : { createdAt: 'desc' },
       ...paginationSkipTake(query),
     }),
-    prisma.client.count(),
+    prisma.client.count({ where }),
   ]);
   return toPaginated(items, total, query);
 }

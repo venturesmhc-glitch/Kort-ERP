@@ -2410,3 +2410,185 @@ button[type='button'] {
     justify-content: flex-end;
   }
 }
+
+/* Carga rapida de turnos / cortes (ClientPicker, QuickTurnoSheet) --------- */
+
+.client-picker {
+  position: relative;
+}
+
+.client-picker input,
+.client-picker-new input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.client-picker-results {
+  margin-top: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+.client-picker-option {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.client-picker-option:last-child {
+  border-bottom: none;
+}
+
+.client-picker-option:hover {
+  background-color: var(--color-accent-bg);
+}
+
+.client-picker-create {
+  justify-content: flex-start;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.client-picker-empty {
+  padding: 11px 14px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.client-picker-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+  font-size: 13px;
+}
+
+.client-picker-new {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.client-picker-new-row {
+  display: flex;
+  gap: 8px;
+}
+
+.client-picker-new-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.client-picker-link {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.quick-turno {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.quick-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.quick-field > label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.quick-row {
+  display: flex;
+  gap: 12px;
+}
+
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-chip {
+  padding: 9px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--color-border-strong);
+  background-color: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quick-chip.active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.quick-chip-price {
+  opacity: 0.75;
+  font-weight: 500;
+}
+
+.agenda-gap-action {
+  cursor: pointer;
+  background: transparent;
+  font-family: inherit;
+}
+
+.agenda-gap-action:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background-color: var(--color-accent-bg);
+}
+
+.quick-corte-form {
+  gap: 14px;
+  max-width: 460px;
+}
+
+.quick-more {
+  border-top: 1px solid var(--color-border);
+  padding-top: 10px;
+}
+
+.quick-more summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  margin-bottom: 10px;
+}
+
+.quick-more .quick-field {
+  margin-bottom: 12px;
+}

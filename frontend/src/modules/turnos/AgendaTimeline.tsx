@@ -2,9 +2,13 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { listBarberosRequest } from '../users/users.api';
 import type { AppUser } from '../users/users.types';
 import { TURNO_ESTADO_LABELS, type Horario, type Turno, type TurnoEstado } from './turnos.types';
-import { diaSemanaFromIso, nowMinutes, timeToMinutes } from './agenda.utils';
-import { formatDate, shiftIso, todayIso } from '../../lib/format';
+import { diaSemanaFromIso, minutesToTime, nowMinutes, timeToMinutes } from './agenda.utils';
+import { formatCurrency, formatDate, shiftIso, todayIso } from '../../lib/format';
 import { EmptyState } from '../../components/AsyncState';
+import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
+import type { CatalogItem } from '../catalogs/catalogs.types';
+import { useAuth } from '../auth/AuthContext';
+import { QuickTurnoSheet } from './QuickTurnoSheet';
 
 const HOUR_HEIGHT = 60;
 const DEFAULT_START_HOUR = 9;
@@ -15,6 +19,8 @@ interface AgendaTimelineProps {
   horarios: Horario[];
   slotMinutos: number;
   onEstadoChange: (id: string, estado: TurnoEstado) => Promise<void>;
+  // Recarga la agenda despues de cargar un turno desde la carga rapida.
+  onCreated: () => Promise<void>;
 }
 
 function computeFreeGaps(rangeStart: number, rangeEnd: number, occupied: [number, number][], minGap: number) {
@@ -28,7 +34,11 @@ function computeFreeGaps(rangeStart: number, rangeEnd: number, occupied: [number
   return gaps.filter(([start, end]) => end - start >= minGap);
 }
 
-export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange }: AgendaTimelineProps) {
+export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, onCreated }: AgendaTimelineProps) {
+  const { user } = useAuth();
+  const lockedBarberoId = user?.role === 'BARBERO' ? user.id : undefined;
+  const [tiposCorte, setTiposCorte] = useState<CatalogItem[]>([]);
+  const [quick, setQuick] = useState<{ barberoId: string; fecha: string; hora?: string } | null>(null);
   const [barberos, setBarberos] = useState<AppUser[]>([]);
   const [profesionalFiltro, setProfesionalFiltro] = useState<string | 'todos'>('todos');
   const [fechaSeleccionada, setFechaSeleccionada] = useState(todayIso());
@@ -50,7 +60,18 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange }
     listBarberosRequest()
       .then(setBarberos)
       .catch(() => undefined);
+    listActiveCatalogItemsRequest('tipos-corte')
+      .then(setTiposCorte)
+      .catch(() => undefined);
   }, []);
+
+  const precioPorTipo = useMemo(() => new Map(tiposCorte.map((t) => [t.id, t.precio])), [tiposCorte]);
+
+  function openQuick(hora?: string, barberoId?: string) {
+    const defaultBarbero =
+      barberoId ?? lockedBarberoId ?? (profesionalFiltro !== 'todos' ? profesionalFiltro : barberos[0]?.id) ?? '';
+    setQuick({ barberoId: defaultBarbero, fecha: fechaSeleccionada, hora });
+  }
 
   const diaSemana = diaSemanaFromIso(fechaSeleccionada);
   const dateTurnos = useMemo(
@@ -131,15 +152,32 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange }
               <span className="agenda-now-label font-mono">AHORA</span>
             </div>
           )}
-          {gaps.map(([start, end]) => (
-            <div
-              key={`gap-${start}`}
-              className="agenda-gap"
-              style={{ top: ((start - rangeStartMin) / 60) * HOUR_HEIGHT + 1, height: ((end - start) / 60) * HOUR_HEIGHT - 2 }}
-            >
-              Libre
-            </div>
-          ))}
+          {gaps.map(([start, end]) => {
+            const gapStyle = {
+              top: ((start - rangeStartMin) / 60) * HOUR_HEIGHT + 1,
+              height: ((end - start) / 60) * HOUR_HEIGHT - 2,
+            };
+            // Tocar un hueco libre abre la carga rapida con barbero y hora
+            // ya elegidos. Un Barbero solo puede cargar en su propia columna.
+            if (lockedBarberoId && lockedBarberoId !== barbero.id) {
+              return (
+                <div key={`gap-${start}`} className="agenda-gap" style={gapStyle}>
+                  Libre
+                </div>
+              );
+            }
+            return (
+              <button
+                key={`gap-${start}`}
+                type="button"
+                className="agenda-gap agenda-gap-action"
+                style={gapStyle}
+                onClick={() => openQuick(minutesToTime(start), barbero.id)}
+              >
+                + Libre
+              </button>
+            );
+          })}
           {eventos.map((turno) => {
             const estado = estadoDeTurno(turno);
             const { top, height } = eventaStyleFor(turno);
@@ -217,6 +255,9 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange }
             </button>
           ))}
         </div>
+        <button type="button" className="button-primary" onClick={() => openQuick()}>
+          + Turno
+        </button>
         <div className="agenda-date-nav">
           <button
             type="button"
@@ -277,13 +318,34 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange }
               </div>
               <div className="agenda-detail-row">
                 <span className="agenda-detail-label">Servicio</span>
-                <span>{turnoAbierto.tipoCorteNombre}</span>
+                <span>
+                  {turnoAbierto.tipoCorteNombre}
+                  {precioPorTipo.get(turnoAbierto.tipoCorteId)
+                    ? ` · ${formatCurrency(precioPorTipo.get(turnoAbierto.tipoCorteId) as number)}`
+                    : ''}
+                </span>
               </div>
               <div className="agenda-detail-row">
                 <span className="agenda-detail-label">Telefono</span>
                 <span>{turnoAbierto.clienteTelefono}</span>
               </div>
             </div>
+            {(turnoAbierto.estado === 'pendiente' || turnoAbierto.estado === 'confirmado') && (
+              <button
+                type="button"
+                className="button-primary button-block"
+                style={{ marginTop: 14 }}
+                onClick={async () => {
+                  await onEstadoChange(turnoAbierto.id, 'completado');
+                  setTurnoAbierto(null);
+                }}
+              >
+                Cobrar y completar
+                {precioPorTipo.get(turnoAbierto.tipoCorteId)
+                  ? ` · ${formatCurrency(precioPorTipo.get(turnoAbierto.tipoCorteId) as number)}`
+                  : ''}
+              </button>
+            )}
             <div className="agenda-status-actions">
               {Object.entries(TURNO_ESTADO_LABELS).map(([key, label]) => (
                 <button
@@ -302,6 +364,20 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange }
             </div>
           </div>
         </div>
+      )}
+
+      {quick && (
+        <QuickTurnoSheet
+          barberos={barberos}
+          horarios={horarios}
+          turnos={turnos}
+          slotMinutos={slotMinutos}
+          tiposCorte={tiposCorte}
+          lockedBarberoId={lockedBarberoId}
+          initial={quick}
+          onClose={() => setQuick(null)}
+          onCreated={onCreated}
+        />
       )}
     </div>
   );

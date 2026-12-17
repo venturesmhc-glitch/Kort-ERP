@@ -3,6 +3,7 @@ import * as appointmentsService from './appointments.service.js';
 import {
   availabilityQuerySchema,
   createAppointmentSchema,
+  createPanelAppointmentSchema,
   createWorkScheduleSchema,
   rescheduleAppointmentSchema,
   updateAppointmentStatusSchema,
@@ -32,6 +33,12 @@ export async function createAppointmentHandler(req: Request, res: Response) {
 export async function listAppointmentsHandler(req: Request, res: Response) {
   const appointments = await appointmentsService.listAppointments(req.user!);
   res.json(appointments);
+}
+
+export async function createPanelAppointmentHandler(req: Request, res: Response) {
+  const input = createPanelAppointmentSchema.parse(req.body);
+  const appointment = await appointmentsService.createPanelAppointment(input, req.user!);
+  res.status(201).json(appointment);
 }
 
 export async function updateAppointmentStatusHandler(req: Request, res: Response) {

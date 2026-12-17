@@ -29,6 +29,24 @@ export const createAppointmentSchema = z.object({
   discountCode: z.string().trim().min(1, 'El codigo es requerido').optional(),
 });
 
+// Carga desde el panel (agenda): cliente existente (clientId) o nuevo
+// (nombre + apellido + telefono). barberoId lo ignora el rol Barbero.
+export const createPanelAppointmentSchema = z
+  .object({
+    clientId: z.string().uuid('Cliente invalido').optional(),
+    firstName: z.string().trim().min(1, 'El nombre es requerido').optional(),
+    lastName: z.string().trim().min(1, 'El apellido es requerido').optional(),
+    phone: z.string().trim().min(6, 'Telefono invalido').optional(),
+    barberoId: z.string().uuid('Barbero invalido').optional(),
+    tipoCorteId: z.string().uuid('Tipo de corte invalido'),
+    date: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)'),
+    time: z.string().regex(timeRegex, 'Horario invalido (HH:mm)'),
+  })
+  .refine((data) => data.clientId || (data.firstName && data.lastName && data.phone), {
+    message: 'Elegi un cliente o carga nombre, apellido y telefono',
+    path: ['clientId'],
+  });
+
 export const updateAppointmentStatusSchema = z.object({
   status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED']),
 });
@@ -67,6 +85,7 @@ export const updateSettingsSchema = z.object({
 
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 export type CreateAppointmentInput = z.infer<typeof createAppointmentSchema>;
+export type CreatePanelAppointmentInput = z.infer<typeof createPanelAppointmentSchema>;
 export type UpdateAppointmentStatusInput = z.infer<typeof updateAppointmentStatusSchema>;
 export type RescheduleAppointmentInput = z.infer<typeof rescheduleAppointmentSchema>;
 export type CreateWorkScheduleInput = z.infer<typeof createWorkScheduleSchema>;
