@@ -2959,6 +2959,12 @@ button[type='button'] {
   gap: 6px;
 }
 
+.agd-week-days {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .agd-week-head {
   display: flex;
   align-items: center;
@@ -3513,41 +3519,246 @@ button[type='button'] {
   cursor: not-allowed;
 }
 
-/* Provisorio hasta la fase 4 (movil): apila y simplifica. */
+/* Celular: tira de 7 dias, chips de barbero, filas compactas y un solo "Nuevo
+   turno" (el boton + de la barra inferior). Los encabezados del escritorio se
+   funden con la pagina (display: contents) para poder reordenarlos. */
 @media (max-width: 900px) {
   .agd-page {
     margin: 0;
-    padding: 0;
+    padding: 4px 0 112px;
     min-height: 0;
+    gap: 10px;
   }
 
-  .agd-header {
-    height: auto;
-    flex-wrap: wrap;
-  }
-
+  .agd-header,
   .agd-body {
-    flex-direction: column;
+    display: contents;
+  }
+
+  .agd-header-titles,
+  .agd-page .agd-new-btn,
+  .agd-side-card {
+    display: none;
   }
 
   .agd-side {
+    order: 1;
     width: 100%;
     position: static;
   }
 
-  .agd-page .agd-row-main {
-    grid-template-columns: 52px 34px minmax(0, 1fr);
+  .agd-switch {
+    order: 2;
+    width: 100%;
+    padding: 0;
+    gap: 7px;
+    background: none;
+    overflow-x: auto;
   }
 
+  .agd-page .agd-switch-btn {
+    height: 44px;
+    flex: none;
+    padding: 0 16px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background-color: var(--color-surface);
+    font-size: 14px;
+  }
+
+  .agd-page .agd-switch-btn.active {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+  }
+
+  .agd-list {
+    order: 3;
+    width: 100%;
+    gap: 10px;
+  }
+
+  /* Tira de dias: 46 x 62, con el dia, el numero y una barrita de ocupacion. */
+  .agd-week-days {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .agd-week-head {
+    padding: 0 0 0 2px;
+  }
+
+  .agd-page .agd-week-nav button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .agd-page .agd-week-day {
+    width: 46px;
+    height: 62px;
+    padding: 0;
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 14px;
+  }
+
+  .agd-page .agd-week-day[aria-current='date']:not(.active) {
+    border-color: var(--color-accent);
+  }
+
+  .agd-week-label {
+    align-items: center;
+    line-height: 1.1;
+  }
+
+  .agd-week-label strong {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .agd-dow {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .agd-num {
+    font-size: 16px;
+  }
+
+  .agd-hoy,
+  .agd-week-label > span {
+    display: none;
+  }
+
+  .agd-week-track {
+    width: 22px;
+    height: 4px;
+  }
+
+  .agd-banner {
+    padding: 6px 8px 6px 14px;
+  }
+
+  .agd-banner-text {
+    font-size: 14px;
+  }
+
+  .agd-banner-avisar {
+    display: none;
+  }
+
+  .agd-btn.agd-btn {
+    height: 40px;
+  }
+
+  .agd-page .agd-accordion-head {
+    height: 44px;
+  }
+
+  /* Filas: minimo 60px, hora + avatar + quien + accion. */
   .agd-row {
-    grid-template-columns: minmax(0, 1fr) auto;
     height: auto;
     min-height: 60px;
+    padding: 8px 8px 8px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
   }
 
-  .agd-chip,
-  .agd-progress {
+  .agd-page .agd-row-main {
+    min-height: 44px;
+    grid-template-columns: 40px 34px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .agd-time {
+    font-size: 13px;
+  }
+
+  .agd-name {
+    font-size: 14.5px;
+  }
+
+  .agd-chip {
     display: none;
+  }
+
+  .agd-row--atrasado {
+    grid-template-columns: 1fr;
+  }
+
+  .agd-row--atrasado .agd-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .agd-row--atrasado .agd-chip {
+    display: inline-flex;
+    grid-column: 3;
+    margin-top: -4px;
+  }
+
+  .agd-page .agd-row--hueco {
+    padding: 8px 8px 8px 12px;
+  }
+
+  /* Toda la fila es el boton: el circulo "+" alcanza como indicio. */
+  .agd-row--hueco .agd-btn {
+    display: none;
+  }
+
+  /* En silla: 64px, avatar + nombre + barra, y el cobro a un toque. */
+  .agd-row--silla {
+    min-height: 64px;
+    border-radius: 16px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .agd-row--silla .agd-row-main {
+    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-areas:
+      'av who'
+      'av prog';
+    column-gap: 10px;
+    row-gap: 4px;
+    align-items: center;
+  }
+
+  .agd-row--silla .agd-time {
+    display: none;
+  }
+
+  .agd-row--silla .agd-avatar {
+    grid-area: av;
+  }
+
+  .agd-row--silla .agd-who {
+    grid-area: who;
+  }
+
+  .agd-row--silla .agd-progress {
+    grid-area: prog;
+  }
+
+  .agd-row--silla .agd-progress .agd-sub {
+    display: none;
+  }
+
+  .agd-row--silla .agd-name--lg {
+    font-size: 15.5px;
+  }
+
+  .agd-page .agd-row--silla .agd-btn {
+    height: 48px;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+
+  .agd-section-title {
+    margin-top: 2px;
   }
 }
 
@@ -4024,6 +4235,17 @@ button[type='button'] {
 @media (max-width: 900px) {
   .dialog.dialog--stack {
     padding: 0;
+    background-color: var(--color-surface);
+  }
+
+  .dialog--stack:not(.dialog--full-mobile)::before {
+    content: '';
+    flex: none;
+    width: 40px;
+    height: 5px;
+    margin: 10px auto 0;
+    border-radius: 3px;
+    background-color: var(--color-border-strong);
   }
 
   .dr-header {

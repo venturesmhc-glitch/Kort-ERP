@@ -27,6 +27,7 @@ export function AgendaSemana({ fecha, hoy, ocupacion, onSelect, onCambiarSemana 
           </button>
         </span>
       </div>
+      <div className="agd-week-days">
       {ocupacion.map((dia, index) => {
         const { day } = partesFecha(dia.fecha);
         const esHoy = dia.fecha === hoy;
@@ -41,13 +42,14 @@ export function AgendaSemana({ fecha, hoy, ocupacion, onSelect, onCambiarSemana 
             type="button"
             className={`agd-week-day${seleccionado ? ' active' : ''}${dia.cerrado ? ' closed' : ''}`}
             aria-pressed={seleccionado}
+            aria-label={`${DIA_CORTO[index]} ${day}${esHoy ? ', hoy' : ''}, ${sub}`}
             aria-current={esHoy ? 'date' : undefined}
             onClick={() => onSelect(dia.fecha)}
           >
             <span className="agd-week-label">
               <strong>
-                {DIA_CORTO[index]} {day}
-                {esHoy ? ' · hoy' : ''}
+                <span className="agd-dow">{DIA_CORTO[index]}</span> <span className="agd-num">{day}</span>
+                {esHoy ? <span className="agd-hoy"> · hoy</span> : null}
               </strong>
               <span>{sub}</span>
             </span>
@@ -57,6 +59,7 @@ export function AgendaSemana({ fecha, hoy, ocupacion, onSelect, onCambiarSemana 
           </button>
         );
       })}
+      </div>
     </nav>
   );
 }

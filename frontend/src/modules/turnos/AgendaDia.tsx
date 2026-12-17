@@ -246,7 +246,7 @@ export function AgendaDia({
                 <strong>{plural(sinConfirmarN, 'turno sin confirmar', 'turnos sin confirmar')}</strong>{' '}
                 {grupos.esHoy ? 'para hoy' : 'para este día'}
               </span>
-              <button type="button" className="agd-btn agd-btn--ghost" onClick={() => setVariosModo('avisar')}>
+              <button type="button" className="agd-btn agd-btn--ghost agd-banner-avisar" onClick={() => setVariosModo('avisar')}>
                 Avisar por WhatsApp
               </button>
               <button
