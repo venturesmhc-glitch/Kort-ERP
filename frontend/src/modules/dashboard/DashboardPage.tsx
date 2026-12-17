@@ -3,19 +3,23 @@ import { Link } from 'react-router-dom';
 import {
   deleteTurnoRequest,
   getAppointmentSettingsRequest,
+  listHorariosRequest,
   listTurnosRequest,
   updateTurnoEstadoRequest,
   type CobroExtra,
 } from '../turnos/turnos.api';
 import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
 import type { CatalogItem } from '../catalogs/catalogs.types';
-import { TurnoSheet } from '../turnos/TurnoSheet';
+import { CobrarDialog } from '../turnos/CobrarDialog';
+import { TurnoDetalle } from '../turnos/TurnoDetalle';
+import { listBarberosRequest } from '../users/users.api';
+import type { AppUser } from '../users/users.types';
 import { listStockBajoRequest } from '../articulos/articulos.api';
 import { listVentasRequest } from '../ventas/ventas.api';
 import { listCortesRequest } from '../cortes/cortes.api';
-import type { Turno } from '../turnos/turnos.types';
+import type { Horario, Turno } from '../turnos/turnos.types';
 import type { Articulo } from '../articulos/articulos.types';
-import { aroundTodayRange, formatCurrency, todayIso } from '../../lib/format';
+import { aroundTodayRange, formatCurrency, shiftIso, todayIso } from '../../lib/format';
 import { addMinutes, nowMinutes, timeToMinutes } from '../turnos/agenda.utils';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
@@ -47,6 +51,11 @@ export function DashboardPage() {
   const [slotMinutos, setSlotMinutos] = useState(30);
   const [tiposCorte, setTiposCorte] = useState<CatalogItem[]>([]);
   const [turnoAbierto, setTurnoAbierto] = useState<Turno | null>(null);
+  const [cobro, setCobro] = useState<Turno | null>(null);
+  // Para reprogramar / cambiar de barbero desde el detalle del turno.
+  const [turnosRango, setTurnosRango] = useState<Turno[]>([]);
+  const [horarios, setHorarios] = useState<Horario[]>([]);
+  const [barberos, setBarberos] = useState<AppUser[]>([]);
 
   // silent: refresca KPIs y turnos despues de cobrar / eliminar sin volver al
   // skeleton de carga.
@@ -54,15 +63,20 @@ export function DashboardPage() {
       if (!silent) setLoading(true);
       setError(null);
       try {
-        const [turnos, articulosStockBajo, ventas, cortes, settings, tipos] = await Promise.all([
-          listTurnosRequest(aroundTodayRange()),
+        const [turnos, articulosStockBajo, ventas, cortes, settings, tipos, horariosData, barberosData] = await Promise.all([
+          listTurnosRequest({ desde: shiftIso(TODAY, -1), hasta: shiftIso(TODAY, 14) }),
           canSeeStock ? listStockBajoRequest() : Promise.resolve([]),
           canSeeVentas ? listVentasRequest({ fechaDesde: TODAY, fechaHasta: TODAY }) : Promise.resolve([]),
           listCortesRequest(aroundTodayRange()),
           getAppointmentSettingsRequest(),
           listActiveCatalogItemsRequest('tipos-corte').catch(() => [] as CatalogItem[]),
+          listHorariosRequest().catch(() => [] as Horario[]),
+          listBarberosRequest().catch(() => [] as AppUser[]),
         ]);
         setTiposCorte(tipos);
+        setTurnosRango(turnos);
+        setHorarios(horariosData);
+        setBarberos(barberosData);
 
         setTurnosHoy(
           turnos.filter((t) => t.fecha === TODAY).sort((a, b) => a.hora.localeCompare(b.hora))
@@ -94,6 +108,7 @@ export function DashboardPage() {
   // (vuelve al estado anterior) y se avisa el motivo.
   function aplicarCambio(turno: Turno, cambio: (t: Turno) => Turno | null, request: Promise<unknown>, falla: string) {
     setTurnoAbierto(null);
+    setCobro(null);
     setTurnosHoy((prev) =>
       prev.flatMap((t) => {
         if (t.id !== turno.id) return [t];
@@ -241,7 +256,7 @@ export function DashboardPage() {
           </div>
         )}
         <div className="dash-current-actions">
-          <button type="button" className="button-primary" onClick={() => setTurnoAbierto(heroTurno)}>
+          <button type="button" className="button-primary" onClick={() => setCobro(heroTurno)}>
             Cobrar
           </button>
         </div>
@@ -483,14 +498,29 @@ export function DashboardPage() {
       </div>
 
       {turnoAbierto && (
-        <TurnoSheet
+        <TurnoDetalle
           turno={turnoAbierto}
+          barberos={barberos}
+          horarios={horarios}
+          turnos={turnosRango}
+          slotMinutos={slotMinutos}
           tiposCorte={tiposCorte}
+          hoy={TODAY}
+          ahoraMin={nowMinutes()}
+          puedeCambiarBarbero={user?.role !== 'BARBERO'}
           onClose={() => setTurnoAbierto(null)}
           onConfirmar={handleConfirmar}
-          onCobrar={handleCobrar}
+          onCobrar={(turno) => {
+            setTurnoAbierto(null);
+            setCobro(turno);
+          }}
           onEliminar={handleEliminar}
+          onActualizado={() => load(true)}
         />
+      )}
+
+      {cobro && (
+        <CobrarDialog turno={cobro} tiposCorte={tiposCorte} onClose={() => setCobro(null)} onCobrar={handleCobrar} />
       )}
     </div>
   );

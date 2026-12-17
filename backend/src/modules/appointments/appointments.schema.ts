@@ -41,6 +41,7 @@ export const createPanelAppointmentSchema = z
     tipoCorteId: z.string().uuid('Tipo de corte invalido'),
     date: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)'),
     time: z.string().regex(timeRegex, 'Horario invalido (HH:mm)'),
+    notes: z.string().trim().max(500, 'La nota es demasiado larga').optional(),
   })
   .refine((data) => data.clientId || (data.firstName && data.lastName && data.phone), {
     message: 'Elegi un cliente o carga nombre, apellido y telefono',
@@ -59,6 +60,8 @@ export const updateAppointmentStatusSchema = z.object({
 export const rescheduleAppointmentSchema = z.object({
   date: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)'),
   time: z.string().regex(timeRegex, 'Horario invalido (HH:mm)'),
+  // Opcional: "Cambiar barbero" desde el detalle del turno.
+  barberoId: z.string().uuid('Barbero invalido').optional(),
 });
 
 export const createWorkScheduleSchema = z

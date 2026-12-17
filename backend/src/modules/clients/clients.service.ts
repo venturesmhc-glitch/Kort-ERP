@@ -114,3 +114,32 @@ export async function findOrCreateClientByPhone(input: CreateClientInput) {
 
   return prisma.client.create({ data: { ...input, tenantId: getTenantId() } });
 }
+
+// Ultimas visitas (cortes) del cliente, para el detalle del turno en la agenda.
+export async function listClientVisits(id: string, limit: number) {
+  const client = await prisma.client.findUnique({ where: { id }, select: { id: true } });
+  if (!client) {
+    throw new NotFoundError('Cliente no encontrado');
+  }
+  const cuts = await prisma.cut.findMany({
+    where: { clientId: id },
+    orderBy: { cutAt: 'desc' },
+    take: limit,
+    select: {
+      id: true,
+      cutAt: true,
+      price: true,
+      barbero: { select: { id: true, firstName: true, lastName: true } },
+      tipoCorte: { select: { id: true, name: true } },
+    },
+  });
+  return cuts.map((cut) => ({
+    id: cut.id,
+    fecha: cut.cutAt,
+    precio: cut.price,
+    barberoId: cut.barbero.id,
+    barberoNombre: cut.barbero.firstName,
+    tipoCorteId: cut.tipoCorte.id,
+    tipoCorteNombre: cut.tipoCorte.name,
+  }));
+}

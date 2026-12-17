@@ -1,77 +1,101 @@
 :root,
 [data-theme='light'] {
-  --color-bg: #f6f3ec;
-  --color-surface: #fffdf8;
-  --color-surface-alt: #f2eee3;
-  --color-border: #e5e0d5;
-  --color-border-strong: #ddd6c8;
-  --color-text: #1b1a17;
-  --color-text-muted: #6d675d;
-  --color-text-faint: #8d867a;
-  --color-primary: #22423a;
-  --color-primary-contrast: #f6f3ec;
-  --color-primary-soft: #8aa79a;
-  --color-secondary: #2f4a42;
-  --color-accent: #c08a3e;
-  --color-accent-contrast: #241a08;
-  --color-accent-ink: #a2762f;
-  --color-accent-bg: #f7efe0;
-  --color-accent-border: #e9d9b8;
-  --color-danger: #9d4b30;
-  --color-danger-ink: #8a4429;
-  --color-danger-bg: #f3e7e2;
-  --color-danger-border: #e6cec5;
-  --color-success: #3d6b5e;
-  --color-success-bg: #eaf0e7;
-  --color-success-border: #d9e3d4;
+  --color-bg: #f4f3f9;
+  --color-surface: #ffffff;
+  --color-surface-alt: #e9e8f3;
+  --color-border: #e0dfec;
+  --color-border-strong: #d6d5e6;
+  --color-text: #17172b;
+  --color-text-muted: #5d5c78;
+  --color-text-faint: #66658c;
+  --color-primary: #1f2a5a;
+  --color-primary-contrast: #f4f3f9;
+  --color-primary-soft: #b8bde0;
+  /* Version de primary para TEXTO sobre fondos de pagina/superficie: en claro
+     es el mismo navy, en oscuro se aclara (el navy oscuro no se lee). */
+  --color-primary-ink: #1f2a5a;
+  --color-secondary: #2a3770;
+  --color-accent: #f26b4f;
+  --color-accent-contrast: #2a0f08;
+  --color-accent-ink: #9a3a22;
+  --color-accent-bg: #fdece7;
+  --color-accent-border: #f6c9bd;
+  /* Peligro en un rojo frio (no coral) para que no se confunda con el acento. */
+  --color-danger: #b3261e;
+  --color-danger-contrast: #ffffff;
+  --color-danger-ink: #8c1d18;
+  --color-danger-bg: #fbe9ec;
+  --color-danger-border: #efc3ca;
+  --color-success: #1f6b52;
+  --color-success-bg: #e6f4ee;
+  --color-success-border: #c4e3d4;
 
-  --chart-color-1: #22423a;
-  --chart-color-2: #c08a3e;
-  --chart-color-3: #8aa79a;
-  --chart-color-4: #e2dcce;
+  --chart-color-1: #1f2a5a;
+  --chart-color-2: #f26b4f;
+  --chart-color-3: #b8bde0;
+  --chart-color-4: #d6d5e6;
 
-  --shadow-float: 0 10px 34px rgba(34, 66, 58, 0.16);
+  /* Un color por barbero, asignado por indice (ver lib/barberoColors.ts).
+     Todos aguantan texto blanco >= 4,5:1 (avatares) y >= 3:1 como forma. */
+  --barber-1: #1f2a5a;
+  --barber-2: #0f766e;
+  --barber-3: #7a3f8f;
+  --barber-4: #b45309;
+  --barber-5: #0369a1;
+  --barber-6: #be185d;
+
+  --color-scrim: rgba(23, 23, 43, 0.5);
+  --shadow-float: 0 10px 34px rgba(31, 42, 90, 0.16);
   --font-sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
   color-scheme: light;
 }
 
-/* Verde oscuro (no un sage claro) para que los fondos grandes -sidebar,
-   botones, tarjetas destacadas- sigan leyendo como "verde profundo" en vez
-   de brillar como lima contra un fondo casi negro. El texto sobre esos
-   fondos se mantiene claro en los dos temas. */
+/* Oscuro: fondo casi negro con tinte indigo. El primary es un navy mas claro
+   que el fondo para que las filas "en silla" y el riel se distingan, y el texto
+   sobre el sigue siendo claro. Para texto usar --color-primary-ink. */
 [data-theme='dark'] {
-  --color-bg: #101214;
-  --color-surface: #171a1d;
-  --color-surface-alt: #1c2124;
-  --color-border: #24282c;
-  --color-border-strong: #333940;
-  --color-text: #e9edf0;
-  --color-text-muted: #99a3aa;
-  --color-text-faint: #767f86;
-  --color-primary: #2f5346;
-  --color-primary-contrast: #eef3ee;
-  --color-primary-soft: #7f9c8f;
-  --color-secondary: #3a5c4f;
-  --color-accent: #c99a52;
-  --color-accent-contrast: #17110a;
-  --color-accent-ink: #dcb279;
-  --color-accent-bg: #2a2318;
-  --color-accent-border: #3a2f1d;
-  --color-danger: #c17257;
-  --color-danger-ink: #d68b6f;
-  --color-danger-bg: #2a1e19;
-  --color-danger-border: #3d2a22;
-  --color-success: #8fb3a4;
-  --color-success-bg: #1c2b25;
-  --color-success-border: #2c3f36;
+  --color-bg: #0e1020;
+  --color-surface: #171a2e;
+  --color-surface-alt: #1f2340;
+  --color-border: #2a2f4d;
+  --color-border-strong: #3a4066;
+  --color-text: #ecedf7;
+  --color-text-muted: #a6a9c8;
+  --color-text-faint: #8e92b5;
+  --color-primary: #2d3a7c;
+  --color-primary-contrast: #f4f3f9;
+  --color-primary-soft: #aab1e3;
+  --color-primary-ink: #aab1e3;
+  --color-secondary: #3a4890;
+  --color-accent: #f26b4f;
+  --color-accent-contrast: #2a0f08;
+  --color-accent-ink: #ff9a82;
+  --color-accent-bg: #34191a;
+  --color-accent-border: #5c2f2a;
+  --color-danger: #ff6f7d;
+  --color-danger-contrast: #2b0509;
+  --color-danger-ink: #ff9aa4;
+  --color-danger-bg: #3a1520;
+  --color-danger-border: #5e2635;
+  --color-success: #6fcfa6;
+  --color-success-bg: #14291f;
+  --color-success-border: #234636;
 
-  --chart-color-1: #7f9c8f;
-  --chart-color-2: #c99a52;
-  --chart-color-3: #4d6459;
-  --chart-color-4: #333940;
+  --chart-color-1: #aab1e3;
+  --chart-color-2: #f26b4f;
+  --chart-color-3: #5463d0;
+  --chart-color-4: #3a4066;
 
-  --shadow-float: 0 10px 34px rgba(0, 0, 0, 0.45);
+  --barber-1: #5463d0;
+  --barber-2: #0d7d6f;
+  --barber-3: #8e4fa5;
+  --barber-4: #b45309;
+  --barber-5: #0573b3;
+  --barber-6: #c8196a;
+
+  --color-scrim: rgba(5, 6, 14, 0.66);
+  --shadow-float: 0 10px 34px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 
