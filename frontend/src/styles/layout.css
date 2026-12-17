@@ -8,130 +8,135 @@
   background-color: var(--color-bg);
 }
 
-.admin-sidebar {
-  position: relative;
+.admin-rail {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
   width: 68px;
-  flex-shrink: 0;
+  flex: none;
   background-color: var(--color-primary);
-  color: #e9e5d9;
-  padding: 18px 14px;
+  color: var(--color-primary-soft);
+  padding: 18px 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  overflow: hidden;
-  white-space: nowrap;
-  transition: width 0.22s ease;
+  align-items: center;
+  gap: 8px;
   z-index: 20;
 }
 
-.admin-sidebar:hover,
-.admin-sidebar:focus-within {
-  width: 228px;
+.admin-rail [data-tip] {
+  position: relative;
 }
 
-.sidebar-label {
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-
-.admin-sidebar:hover .sidebar-label,
-.admin-sidebar:focus-within .sidebar-label {
-  opacity: 1;
-}
-
-.sidebar-icon-dot {
+/* Tooltip del riel: el riel solo tiene iconos, asi que cada uno dice su nombre
+   al pasar el mouse o al enfocarlo con teclado (ademas del aria-label). */
+.admin-rail [data-tip]:hover::after,
+.admin-rail [data-tip]:focus-visible::after {
+  content: attr(data-tip);
   position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 6px;
-  height: 6px;
-  border-radius: 99px;
-  background-color: var(--color-danger);
-  opacity: 1;
-  transition: opacity 0.18s ease;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background-color: var(--color-text);
+  color: var(--color-bg);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 30;
 }
 
-.admin-sidebar:hover .sidebar-icon-dot,
-.admin-sidebar:focus-within .sidebar-icon-dot {
-  opacity: 0;
-}
-
-.sidebar-logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 2px;
-  text-decoration: none;
-  color: inherit;
+.rail-logo {
+  width: 38px;
+  height: 38px;
   flex: none;
-}
-
-.sidebar-logo-mark {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 9px;
-  background-color: var(--color-accent);
-  color: var(--color-accent-contrast);
+  margin-bottom: 14px;
+  border-radius: 11px;
+  background-color: var(--color-primary-contrast);
+  color: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  text-decoration: none;
+}
+
+.rail-logo-mark {
+  font-size: 19px;
   font-weight: 700;
 }
 
-.sidebar-logo .sidebar-label {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.sidebar-logo-image {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 9px;
+.rail-logo-image {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   object-fit: cover;
 }
 
-.sidebar-nav {
+.admin-rail .rail-items {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  overflow-y: auto;
-  overflow-x: hidden;
+  align-items: center;
+  gap: 8px;
 }
 
-.sidebar-item {
+.admin-rail .rail-item {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-primary-soft);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 9px 6px;
-  border-radius: 10px;
-  color: rgba(233, 229, 217, 0.72);
+  justify-content: center;
   text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-rail .rail-item:hover {
+  background-color: color-mix(in srgb, var(--color-primary-contrast) 12%, transparent);
+}
+
+/* Activo con fondo claro (no solo color), como pide el handoff. */
+.admin-rail .rail-item.active {
+  background-color: var(--color-primary-contrast);
+  color: var(--color-primary);
+}
+
+.admin-rail a:focus-visible,
+.admin-rail button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.rail-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background-color: var(--color-danger);
+  border: 1.5px solid var(--color-primary);
+}
+
+.admin-rail .rail-avatar {
+  margin-top: auto;
+  width: 38px;
+  height: 38px;
   flex: none;
-}
-
-.sidebar-item:hover {
-  background-color: rgba(255, 255, 255, 0.07);
-}
-
-.sidebar-item.active {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #e9e5d9;
-  font-weight: 600;
-}
-
-.sidebar-icon {
-  position: relative;
-  flex: none;
-  width: 18px;
-  height: 18px;
-  display: flex;
-}
-
-.sidebar-item span:not(.sidebar-icon):not(.sidebar-badge) {
-  font-size: 13.5px;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .sidebar-badge {
@@ -140,51 +145,9 @@
   padding: 1px 7px;
   border-radius: 99px;
   background-color: var(--color-danger);
-  color: #fff;
+  color: var(--color-danger-contrast);
   font-size: 10px;
   font-weight: 700;
-}
-
-.sidebar-account {
-  position: relative;
-  margin-top: auto;
-  flex: none;
-}
-
-.sidebar-footer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 6px;
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  border-radius: 10px;
-  text-align: left;
-}
-
-.sidebar-footer:hover {
-  background-color: rgba(255, 255, 255, 0.07);
-}
-
-.sidebar-avatar {
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 9px;
-  background-color: rgba(255, 255, 255, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.sidebar-account-info {
-  display: flex;
-  flex-direction: column;
 }
 
 .sidebar-account-name {
@@ -194,23 +157,15 @@
 
 .sidebar-account-role {
   font-size: 10.5px;
-  color: rgba(233, 229, 217, 0.6);
+  color: var(--color-text-muted);
 }
 
-.account-popover {
-  position: absolute;
-  bottom: 4px;
-  left: calc(100% + 10px);
-  min-width: 200px;
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  box-shadow: var(--shadow-float);
-  padding: 6px;
+.account-flyout-head {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .account-popover-item {
@@ -242,26 +197,34 @@
 
 .admin-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 26px;
-  background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  height: 92px;
+  flex: none;
+  padding: 0 28px 4px;
+}
+
+.admin-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.admin-header-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .admin-header-title {
   margin: 0;
-  font-size: 23px;
+  font-size: 34px;
+  line-height: 1.1;
   font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.admin-header-subtitle {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  color: var(--color-text-muted);
-  text-transform: capitalize;
+  letter-spacing: -0.02em;
 }
 
 .admin-header-actions {
@@ -290,7 +253,7 @@
   padding: 0 4px;
   border-radius: 99px;
   background-color: var(--color-danger);
-  color: #fff;
+  color: var(--color-danger-contrast);
   font-size: 10px;
   font-weight: 700;
   line-height: 16px;
@@ -377,7 +340,14 @@
 
 .admin-main {
   flex: 1;
-  padding: 24px 26px;
+  padding: 16px 28px 24px;
+}
+
+/* El encabezado compartido ya muestra el titulo de la pagina (34px): el h1 de
+   cada .page-header seria un duplicado. En la Agenda no hay encabezado
+   compartido, por eso el selector exige el hermano .admin-header. */
+.admin-header ~ .admin-main .page-header h1 {
+  display: none;
 }
 
 /* Mobile bottom tab bar + FAB ------------------------------------------- */
@@ -386,16 +356,17 @@
   display: none;
 }
 
-.mobile-fab {
-  width: 48px;
-  height: 48px;
+.mobile-tabbar .mobile-fab {
+  width: 64px;
+  height: 64px;
   flex: none;
   border-radius: 99px;
   border: none;
   background-color: var(--color-accent);
   color: var(--color-accent-contrast);
-  font-size: 26px;
+  font-size: 32px;
   line-height: 1;
+  box-shadow: var(--shadow-float);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -407,7 +378,7 @@
 .sheet-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(27, 26, 23, 0.45);
+  background-color: var(--color-scrim);
   display: flex;
   align-items: flex-end;
   z-index: 100;
@@ -415,7 +386,7 @@
 
 .sheet {
   width: 100%;
-  max-height: 78vh;
+  max-height: 92vh;
   overflow-y: auto;
   background-color: var(--color-bg);
   border-radius: 24px 24px 0 0;
@@ -440,8 +411,10 @@
 }
 
 .sheet-close {
-  width: 30px;
-  height: 30px;
+  padding: 0;
+  flex: none;
+  width: 36px;
+  height: 36px;
   border-radius: 99px;
   border: 1px solid var(--color-border);
   background-color: var(--color-surface);
@@ -518,7 +491,7 @@
 }
 
 @media (max-width: 900px) {
-  .admin-sidebar {
+  .admin-rail {
     display: none;
   }
 
@@ -527,7 +500,7 @@
   }
 
   .admin-main {
-    padding: 20px 20px 100px;
+    padding: 18px 18px 110px;
   }
 
   .mobile-header {
@@ -600,8 +573,8 @@
   }
 
   .mobile-header-actions .notification-bell-trigger {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border-radius: 99px;
     justify-content: center;
@@ -612,13 +585,13 @@
   }
 
   .mobile-header-account {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     flex: none;
     border-radius: 99px;
     border: 1px solid var(--color-border);
     background-color: var(--color-surface);
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -626,42 +599,52 @@
 
   .mobile-tabbar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+    height: 64px;
     display: flex;
     gap: 10px;
     align-items: center;
-    padding: 12px 20px 24px;
-    background: linear-gradient(to top, var(--color-bg) 60%, transparent);
     z-index: 50;
   }
 
   .mobile-tabbar-pill {
     flex: 1;
+    height: 64px;
     display: flex;
-    gap: 5px;
-    padding: 5px;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
     border-radius: 99px;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background-color: var(--color-primary);
+    box-shadow: var(--shadow-float);
   }
 
   .mobile-tab {
     flex: 1;
-    text-align: center;
-    padding: 10px 0;
+    min-width: 0;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 99px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
-    color: var(--color-text-muted);
+    color: var(--color-primary-soft);
     text-decoration: none;
   }
 
   .mobile-tab.active {
-    background-color: var(--color-primary);
-    color: var(--color-primary-contrast);
+    background-color: var(--color-primary-contrast);
+    color: var(--color-primary);
     font-weight: 700;
+  }
+
+  .mobile-tabbar a:focus-visible,
+  .mobile-tabbar button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 
   /* El titulo de cada pagina ya lo muestra el mobile-header compartido
@@ -887,7 +870,7 @@
   width: 17px;
   height: 17px;
   border-radius: 99px;
-  background-color: #fff;
+  background-color: var(--color-surface);
   transition: left 0.18s ease;
 }
 
@@ -1439,8 +1422,8 @@ button[type='button'] {
 }
 
 .image-upload-remove:hover {
-  background: var(--color-danger, #d64545);
-  color: #fff;
+  background: var(--color-danger);
+  color: var(--color-danger-contrast);
 }
 
 .image-upload-field {
@@ -1558,7 +1541,7 @@ button[type='button'] {
   flex: none;
   border-radius: 12px;
   background-color: var(--color-surface-alt);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2236,7 +2219,7 @@ button[type='button'] {
 
 .stats-change-pill.down {
   background-color: var(--color-danger);
-  color: #fff;
+  color: var(--color-danger-contrast);
 }
 
 .stats-hero-legend {
@@ -2434,7 +2417,7 @@ button[type='button'] {
 .client-picker-create {
   justify-content: flex-start;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .client-picker-empty {
@@ -2477,7 +2460,7 @@ button[type='button'] {
   border: none;
   background: none;
   padding: 0;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -2542,8 +2525,8 @@ button[type='button'] {
 }
 
 .agenda-gap-action:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  border-color: var(--color-primary-ink);
+  color: var(--color-primary-ink);
   background-color: var(--color-accent-bg);
 }
 
@@ -2598,8 +2581,8 @@ button[type='button'] {
   padding: 9px 14px;
   border-radius: 99px;
   border: none;
-  background-color: #b42318;
-  color: #fff;
+  background-color: var(--color-danger);
+  color: var(--color-danger-contrast);
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -2638,8 +2621,8 @@ button[type='button'] {
   right: 0;
   z-index: 300;
   padding: 8px 14px;
-  background-color: #b42318;
-  color: #fff;
+  background-color: var(--color-danger);
+  color: var(--color-danger-contrast);
   font-size: 12.5px;
   font-weight: 700;
   text-align: center;
@@ -2655,4 +2638,192 @@ button[type='button'] {
   border: 1px solid var(--border-color, rgba(128, 128, 128, 0.25));
   border-radius: 10px;
   font-size: 13.5px;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Dialog: drawers, modales, hojas y paneles flotantes (components/Dialog) */
+/* ---------------------------------------------------------------------- */
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  background-color: var(--color-scrim);
+  animation: dialog-fade 0.16s ease;
+}
+
+.dialog-overlay--modal {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.dialog-overlay--drawer {
+  justify-content: flex-end;
+}
+
+.dialog-overlay--sheet {
+  align-items: flex-end;
+}
+
+/* Panel flotante pegado al riel (Mas / Cuenta): sin scrim, solo atrapa el clic. */
+.dialog-overlay--flyout {
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0 0 18px 78px;
+  background-color: transparent;
+}
+
+.dialog {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.dialog--modal {
+  width: min(var(--dialog-width, 560px), 100%);
+  border-radius: 20px;
+  box-shadow: var(--shadow-float);
+  animation: dialog-pop 0.18s ease;
+}
+
+.dialog--drawer {
+  width: min(var(--dialog-width, 460px), 100%);
+  height: 100%;
+  border-left: 1px solid var(--color-border);
+  box-shadow: var(--shadow-float);
+  animation: dialog-slide 0.2s ease;
+}
+
+.dialog--sheet {
+  width: 100%;
+  max-height: 92vh;
+  padding: 10px 20px 26px;
+  gap: 14px;
+  border-radius: 24px 24px 0 0;
+  background-color: var(--color-bg);
+  animation: dialog-rise 0.2s ease;
+}
+
+.dialog--flyout {
+  width: 288px;
+  max-height: calc(100vh - 36px);
+  padding: 10px;
+  gap: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-float);
+}
+
+.dialog--flyout .sheet-handle,
+.dialog--flyout .sheet-close {
+  display: none;
+}
+
+.dialog--account {
+  width: 232px;
+}
+
+.more-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.more-group-title {
+  margin: 0;
+  padding: 2px 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.more-account-footer {
+  display: none;
+}
+
+.sheet-footer.account-flyout-actions {
+  border-top: none;
+  padding-top: 0;
+}
+
+@keyframes dialog-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes dialog-slide {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes dialog-rise {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* En celular todo dialogo se vuelve una hoja inferior (o pantalla completa
+   cuando se pide con fullOnMobile). */
+@media (max-width: 900px) {
+  .dialog-overlay--modal,
+  .dialog-overlay--drawer,
+  .dialog-overlay--flyout {
+    align-items: flex-end;
+    justify-content: stretch;
+    padding: 0;
+    background-color: var(--color-scrim);
+  }
+
+  .dialog--modal,
+  .dialog--drawer,
+  .dialog--flyout,
+  .dialog--account {
+    width: 100%;
+    height: auto;
+    max-height: 92vh;
+    padding: 10px 20px 26px;
+    gap: 14px;
+    border: none;
+    border-radius: 24px 24px 0 0;
+    background-color: var(--color-bg);
+    animation: dialog-rise 0.2s ease;
+  }
+
+  .dialog--flyout .sheet-handle {
+    display: block;
+  }
+
+  .dialog--flyout .sheet-close {
+    display: flex;
+    width: 44px;
+    height: 44px;
+  }
+
+  .dialog--full-mobile {
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+    background-color: var(--color-surface);
+  }
+
+  .more-account-footer {
+    display: flex;
+  }
+
+  .dialog--account {
+    display: none;
+  }
 }

@@ -6,6 +6,7 @@ import { PublicTenantGate } from './layouts/PublicTenantGate';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoginPage } from './modules/auth/LoginPage';
 import { LazyRoute as Lazy } from './components/LazyRoute';
+import { TurnosRoute } from './modules/turnos/TurnosRoute';
 
 // Code-splitting por ruta: cada pagina del panel admin (y el resto del sitio
 // publico salvo LoginPage/PublicLayout, que son parte del shell inicial) se
@@ -19,7 +20,7 @@ const UsersPage = lazy(() => import('./modules/users/UsersPage').then((m) => ({ 
 const ParametrizadosPage = lazy(() =>
   import('./modules/catalogs/ParametrizadosPage').then((m) => ({ default: m.ParametrizadosPage }))
 );
-const TurnosPage = lazy(() => import('./modules/turnos/TurnosPage').then((m) => ({ default: m.TurnosPage })));
+const HorariosPage = lazy(() => import('./modules/turnos/HorariosPage').then((m) => ({ default: m.HorariosPage })));
 const CortesPage = lazy(() => import('./modules/cortes/CortesPage').then((m) => ({ default: m.CortesPage })));
 const ArticulosPage = lazy(() => import('./modules/articulos/ArticulosPage').then((m) => ({ default: m.ArticulosPage })));
 const VentasPage = lazy(() => import('./modules/ventas/VentasPage').then((m) => ({ default: m.VentasPage })));
@@ -138,12 +139,17 @@ export const router = createBrowserRouter([
           },
           {
             path: 'turnos',
+            element: <TurnosRoute />,
+          },
+          {
+            path: 'equipo/horarios',
             element: (
               <Lazy>
-                <TurnosPage />
+                <HorariosPage />
               </Lazy>
             ),
           },
+          { path: 'horarios', element: <Navigate to="/admin/equipo/horarios" replace /> },
           {
             path: 'cortes',
             element: (

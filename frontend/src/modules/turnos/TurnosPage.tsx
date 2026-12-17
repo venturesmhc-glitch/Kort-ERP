@@ -1,28 +1,21 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  createHorarioRequest,
-  deleteHorarioRequest,
   deleteTurnoRequest,
   getAppointmentSettingsRequest,
   listHorariosRequest,
   listTurnosRequest,
-  updateAppointmentSettingsRequest,
-  updateHorarioRequest,
   updateTurnoEstadoRequest,
   type CobroExtra,
 } from './turnos.api';
-import { HorarioForm } from './HorarioForm';
 import { AgendaTimeline } from './AgendaTimeline';
-import { DIA_LABELS, type Horario, type HorarioInput, type Turno, type TurnoEstado } from './turnos.types';
+import { type Horario, type Turno, type TurnoEstado } from './turnos.types';
 import { diaSemanaFromIso, timeToMinutes } from './agenda.utils';
 import { useTodaySummary } from '../dashboard/useTodaySummary';
 import { useAuth } from '../auth/AuthContext';
 import { formatCurrency, shiftIso, todayIso } from '../../lib/format';
-import { EmptyState, ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
+import { ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
-
-type Tab = 'agenda' | 'horarios';
 
 function sortTurnos(list: Turno[]): Turno[] {
   return [...list].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
@@ -60,15 +53,11 @@ export function TurnosPage() {
   const canSeeVentas = canManageSchedules;
   const canSeeStock = canManageSchedules;
 
-  const [tab, setTab] = useState<Tab>('agenda');
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [horarios, setHorarios] = useState<Horario[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [editingHorario, setEditingHorario] = useState<Horario | null>(null);
   const [slotMinutos, setSlotMinutos] = useState<number | null>(null);
-  const [savingSlot, setSavingSlot] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -156,42 +145,6 @@ export function TurnosPage() {
     return Promise.resolve(true);
   }
 
-  async function handleSlotMinutosSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (!slotMinutos) return;
-    setSavingSlot(true);
-    try {
-      await updateAppointmentSettingsRequest(slotMinutos);
-    } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo guardar la duracion del turno.'));
-    } finally {
-      setSavingSlot(false);
-    }
-  }
-
-  async function handleCreateHorario(values: HorarioInput) {
-    await createHorarioRequest(values);
-    setShowForm(false);
-    await loadAll();
-  }
-
-  async function handleUpdateHorario(values: HorarioInput) {
-    if (!editingHorario) return;
-    await updateHorarioRequest(editingHorario.id, values);
-    setEditingHorario(null);
-    await loadAll();
-  }
-
-  async function handleDeleteHorario(id: string) {
-    if (!confirm('¿Eliminar este horario?')) return;
-    try {
-      await deleteHorarioRequest(id);
-      await loadAll();
-    } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo eliminar el horario.'));
-    }
-  }
-
   function handleCopyBookingLink() {
     const link = `${window.location.origin}/turnos`;
     navigator.clipboard
@@ -218,60 +171,31 @@ export function TurnosPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1>{tab === 'agenda' ? 'Agenda del dia' : 'Horarios de atencion'}</h1>
-          {tab === 'agenda' && (
-            <p className="page-header-subtitle">
-              {HEADER_DATE_LABEL} · {turnosHoy.length} turno{turnosHoy.length === 1 ? '' : 's'}
-              {totalSlotsHoy > 0 && ` · ${ocupacionPct}% de ocupacion`}
-            </p>
-          )}
+          <h1>Agenda del dia</h1>
+          <p className="page-header-subtitle">
+            {HEADER_DATE_LABEL} · {turnosHoy.length} turno{turnosHoy.length === 1 ? '' : 's'}
+            {totalSlotsHoy > 0 && ` · ${ocupacionPct}% de ocupacion`}
+          </p>
         </div>
         <div className="page-header-actions">
-          {tab === 'agenda' ? (
-            canManageSchedules && (
-              <>
-                <Link to="/admin/ventas" className="button-secondary">
-                  Nueva venta
-                </Link>
-                <button
-                  type="button"
-                  className="button-primary"
-                  onClick={() => {
-                    setCopied(false);
-                    setShareOpen(true);
-                  }}
-                >
-                  Link de reserva
-                </button>
-              </>
-            )
-          ) : (
-            canManageSchedules &&
-            !showForm &&
-            !editingHorario && (
-              <button type="button" className="button-primary" onClick={() => setShowForm(true)}>
-                Nuevo horario
+          {canManageSchedules && (
+            <>
+              <Link to="/admin/ventas" className="button-secondary">
+                Nueva venta
+              </Link>
+              <button
+                type="button"
+                className="button-primary"
+                onClick={() => {
+                  setCopied(false);
+                  setShareOpen(true);
+                }}
+              >
+                Link de reserva
               </button>
-            )
+            </>
           )}
         </div>
-      </div>
-
-      <div className="tabs">
-        <button
-          type="button"
-          className={tab === 'agenda' ? 'tab active' : 'tab'}
-          onClick={() => setTab('agenda')}
-        >
-          Agenda
-        </button>
-        <button
-          type="button"
-          className={tab === 'horarios' ? 'tab active' : 'tab'}
-          onClick={() => setTab('horarios')}
-        >
-          Horarios de atencion
-        </button>
       </div>
 
       {loading ? (
@@ -282,10 +206,9 @@ export function TurnosPage() {
         </div>
       ) : error ? (
         <ErrorState message={error} />
-      ) : tab === 'agenda' ? (
+      ) : (
         // Con 0 turnos la agenda igual se muestra: de ahi se carga el primero.
-        (
-          <div className="agenda-layout">
+        <div className="agenda-layout">
             <div className="agenda-layout-main">
               <AgendaTimeline
                 turnos={turnos}
@@ -351,87 +274,6 @@ export function TurnosPage() {
                 )}
               </div>
             </aside>
-          </div>
-        )
-      ) : (
-        <div>
-          {canManageSchedules && slotMinutos !== null && (
-            <form className="client-form" onSubmit={handleSlotMinutosSubmit} style={{ marginBottom: '1.5rem' }}>
-              <label htmlFor="slotMinutos">Duracion del turno para todos los barberos (minutos)</label>
-              <input
-                id="slotMinutos"
-                type="number"
-                min="10"
-                step="5"
-                value={slotMinutos}
-                onChange={(e) => setSlotMinutos(Number(e.target.value))}
-              />
-              <div className="client-form-actions">
-                <button type="submit" disabled={savingSlot}>
-                  {savingSlot ? 'Guardando...' : 'Guardar duracion'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {showForm && (
-            <HorarioForm onSubmit={handleCreateHorario} onCancel={() => setShowForm(false)} />
-          )}
-          {editingHorario && (
-            <HorarioForm
-              initialValues={{
-                barberoId: editingHorario.barberoId,
-                barberoNombre: editingHorario.barberoNombre,
-                dia: editingHorario.dia,
-                horaInicio: editingHorario.horaInicio,
-                horaFin: editingHorario.horaFin,
-              }}
-              onSubmit={handleUpdateHorario}
-              onCancel={() => setEditingHorario(null)}
-            />
-          )}
-          <div className="table-wrap table-wrap--cards">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Barbero</th>
-                  <th>Dia</th>
-                  <th>Horario</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {horarios.map((horario) => (
-                  <tr key={horario.id}>
-                    <td data-label="Barbero">{horario.barberoNombre}</td>
-                    <td data-label="Dia">{DIA_LABELS[horario.dia]}</td>
-                    <td data-label="Horario" className="font-mono">
-                      {horario.horaInicio} - {horario.horaFin}
-                    </td>
-                    <td className="data-table-actions" data-label="">
-                      {canManageSchedules && (
-                        <>
-                          <button type="button" onClick={() => setEditingHorario(horario)}>
-                            Editar
-                          </button>
-                          <button type="button" onClick={() => handleDeleteHorario(horario.id)}>
-                            Eliminar
-                          </button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {horarios.length === 0 && (
-                  <tr>
-                    <td colSpan={4} data-label="">
-                      <EmptyState message="No hay horarios cargados todavia." />
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
         </div>
       )}
 
