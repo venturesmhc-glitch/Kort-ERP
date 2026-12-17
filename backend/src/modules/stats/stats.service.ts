@@ -37,13 +37,14 @@ export async function getClientStats(query: StatsQuery) {
   }
 
   const activeClientIds = await prisma.cut.findMany({
-    where: { cutAt: { gte: from, lte: to } },
+    // Los cortes sin cliente (al paso) no cuentan como clientes activos.
+    where: { cutAt: { gte: from, lte: to }, clientId: { not: null } },
     select: { clientId: true },
     distinct: ['clientId'],
   });
   const activeClients = activeClientIds.length
     ? await prisma.client.findMany({
-        where: { id: { in: activeClientIds.map((c) => c.clientId) } },
+        where: { id: { in: activeClientIds.flatMap((c) => (c.clientId ? [c.clientId] : [])) } },
         select: { createdAt: true },
       })
     : [];

@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
 export const corteFormSchema = z.object({
-  clienteNombre: z.string().min(1, 'El nombre es requerido'),
-  clienteApellido: z.string().min(1, 'El apellido es requerido'),
-  clienteTelefono: z.string().min(6, 'Telefono invalido'),
+  // El cliente es opcional (corte "al paso"); si se carga tiene que estar completo.
+  clienteNombre: z.string().default(''),
+  clienteApellido: z.string().default(''),
+  clienteTelefono: z.string().default(''),
   barberoId: z.string().min(1, 'Selecciona un barbero'),
   barberoNombre: z.string().min(1),
   tipoCorteId: z.string().min(1, 'Selecciona un tipo de corte'),

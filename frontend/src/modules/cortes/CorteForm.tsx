@@ -1,3 +1,4 @@
+import { BarberoChips } from '../../components/BarberoChips';
 import { getLastMetodoPago, rememberMetodoPago, type MetodoPago } from '../../lib/metodoPago';
 import { MetodoPagoChips } from '../../components/MetodoPagoChips';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -48,7 +49,8 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
     listBarberosRequest()
       .then((data) => {
         setBarberos(data);
-        setBarberoId((prev) => prev || data[0]?.id || '');
+        // Por defecto, quien esta usando el sistema si atiende; si no, el primero.
+        setBarberoId((prev) => prev || data.find((b) => b.id === user?.id)?.id || data[0]?.id || '');
       })
       .catch(() => setBarberos([]));
 
@@ -104,6 +106,15 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
     event.preventDefault();
     setIssues(undefined);
 
+    // Sin cliente = corte "al paso". Pero si empezo a cargar uno nuevo y quedo
+    // a medias, se avisa en vez de guardar el corte sin cliente sin querer.
+    if (client && !isClientSelectionComplete(client)) {
+      setIssues([
+        { path: ['clienteNombre'], message: 'Completa nombre, apellido y telefono, o quita el cliente' },
+      ]);
+      return;
+    }
+
     const barbero = barberos.find((b) => b.id === barberoId);
     const tipo = tiposCorte.find((t) => t.id === tipoCorteId);
     const parsed = corteFormSchema.safeParse({
@@ -147,8 +158,8 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
   return (
     <form className="client-form quick-corte-form" onSubmit={handleSubmit}>
       <div className="quick-field">
-        <label>Cliente</label>
-        <ClientPicker value={client} onChange={setClient} autoFocus />
+        <label>Cliente <span className="text-muted">(opcional)</span></label>
+        <ClientPicker value={client} onChange={setClient} />
         {clientError && <p className="form-error">{clientError}</p>}
         {turnoDelCliente && appointmentId !== turnoDelCliente.id && (
           <button type="button" className="client-picker-link" onClick={() => linkTurno(turnoDelCliente)}>
@@ -197,32 +208,26 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
         {getFieldError(issues, 'precio') && <p className="form-error">{getFieldError(issues, 'precio')}</p>}
       </div>
 
+      {!lockedBarberoId && (
+        <>
+          <BarberoChips
+            barberos={barberos}
+            value={barberoId}
+            label="Quien lo hace"
+            onChange={(id) => {
+              setBarberoId(id);
+              // El turno vinculado es de otro barbero: se desvincula.
+              setAppointmentId('');
+            }}
+          />
+          {getFieldError(issues, 'barberoId') && <p className="form-error">{getFieldError(issues, 'barberoId')}</p>}
+        </>
+      )}
+
       <MetodoPagoChips value={metodoPago} onChange={setMetodoPago} />
 
       <details className="quick-more">
         <summary>Mas opciones</summary>
-        {!lockedBarberoId && (
-          <div className="quick-field">
-            <label htmlFor="barbero">Barbero</label>
-            <select
-              id="barbero"
-              value={barberoId}
-              onChange={(e) => {
-                setBarberoId(e.target.value);
-                setAppointmentId('');
-              }}
-            >
-              {barberos.length === 0 && <option value="">Sin barberos cargados</option>}
-              {barberos.map((barbero) => (
-                <option key={barbero.id} value={barbero.id}>
-                  {barbero.firstName} {barbero.lastName}
-                </option>
-              ))}
-            </select>
-            {getFieldError(issues, 'barberoId') && <p className="form-error">{getFieldError(issues, 'barberoId')}</p>}
-          </div>
-        )}
-
         <div className="quick-field">
           <label htmlFor="turno">Vincular turno de hoy</label>
           <select
@@ -250,7 +255,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
         <button type="button" onClick={onCancel} disabled={saving}>
           Cancelar
         </button>
-        <button type="submit" disabled={saving || !isClientSelectionComplete(client)}>
+        <button type="submit" disabled={saving}>
           {saving ? 'Guardando...' : 'Guardar'}
         </button>
       </div>

@@ -238,8 +238,11 @@ model Cut {
   id             String        @id @default(uuid())
   tenantId       String
   tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  clientId       String
-  client         Client        @relation(fields: [clientId], references: [id])
+  // Opcional: un corte "al paso" (Corte rapido) se puede registrar sin cargar
+  // nombre ni telefono del cliente.
+  clientId       String?
+  // Restrict: igual que antes, un cliente con cortes no se puede borrar.
+  client         Client?       @relation(fields: [clientId], references: [id], onDelete: Restrict)
   barberoId      String
   barbero        User          @relation(fields: [barberoId], references: [id])
   tipoCorteId    String

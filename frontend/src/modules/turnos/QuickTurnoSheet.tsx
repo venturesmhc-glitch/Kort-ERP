@@ -1,3 +1,4 @@
+import { BarberoChips } from '../../components/BarberoChips';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppUser } from '../users/users.types';
 import type { CatalogItem } from '../catalogs/catalogs.types';
@@ -149,19 +150,11 @@ export function QuickTurnoSheet({
           </div>
         </div>
 
+        {!lockedBarberoId && (
+          <BarberoChips barberos={barberos} value={barberoId} onChange={setBarberoId} label="Quien lo hace" />
+        )}
+
         <div className="quick-row">
-          {!lockedBarberoId && barberos.length > 1 && (
-            <div className="quick-field">
-              <label htmlFor="quickBarbero">Barbero</label>
-              <select id="quickBarbero" value={barberoId} onChange={(e) => setBarberoId(e.target.value)}>
-                {barberos.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.firstName} {b.lastName}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
           <div className="quick-field">
             <label htmlFor="quickFecha">Fecha</label>
             <input id="quickFecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />

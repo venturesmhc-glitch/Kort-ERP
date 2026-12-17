@@ -2,10 +2,12 @@ import { z } from 'zod';
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
+// El cliente es opcional (corte "al paso" sin nombre ni telefono), pero si se
+// carga tiene que venir completo: nombre, apellido y telefono.
 export const createCutSchema = z.object({
-  firstName: z.string().min(1, 'El nombre es requerido'),
-  lastName: z.string().min(1, 'El apellido es requerido'),
-  phone: z.string().min(6, 'Telefono invalido'),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  phone: z.string().optional(),
   email: z
     .union([z.string().email('Email invalido'), z.literal('')])
     .optional()
@@ -17,6 +19,18 @@ export const createCutSchema = z.object({
   appointmentId: z.string().uuid('Turno invalido').optional(),
   paymentMethod: z.enum(['CASH', 'TRANSFER', 'CARD']).optional(),
   cutAt: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
+}).superRefine((value, ctx) => {
+  const campos = [
+    { key: 'firstName', value: value.firstName?.trim(), message: 'El nombre es requerido' },
+    { key: 'lastName', value: value.lastName?.trim(), message: 'El apellido es requerido' },
+    { key: 'phone', value: value.phone?.trim(), message: 'Telefono invalido' },
+  ];
+  if (!campos.some((c) => c.value)) return;
+  for (const campo of campos) {
+    if (!campo.value || (campo.key === 'phone' && campo.value.length < 6)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [campo.key], message: campo.message });
+    }
+  }
 });
 
 export type CreateCutInput = z.infer<typeof createCutSchema>;

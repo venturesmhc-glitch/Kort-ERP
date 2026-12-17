@@ -37,12 +37,16 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
     );
   }
 
-  const client = await findOrCreateClientByPhone({
-    firstName: input.firstName,
-    lastName: input.lastName,
-    phone: input.phone,
-    email: input.email,
-  });
+  // Sin datos de cliente = corte "al paso" (queda sin cliente asociado).
+  const client =
+    input.firstName && input.lastName && input.phone
+      ? await findOrCreateClientByPhone({
+          firstName: input.firstName,
+          lastName: input.lastName,
+          phone: input.phone,
+          email: input.email,
+        })
+      : null;
 
   const cutAt = input.cutAt ? new Date(`${input.cutAt}T12:00:00`) : new Date();
 
@@ -51,6 +55,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
       let finalPrice = price;
       let discountId: string | undefined;
       let discountAmount: number | undefined;
+      let appointmentClientId: string | null = null;
 
       if (input.appointmentId) {
         const appointment = await tx.appointment.findUnique({
@@ -60,7 +65,8 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
         if (!appointment) {
           throw new NotFoundError('Turno no encontrado');
         }
-        if (appointment.barberoId !== input.barberoId || appointment.clientId !== client.id) {
+        appointmentClientId = appointment.clientId;
+        if (appointment.barberoId !== input.barberoId || (client && appointment.clientId !== client.id)) {
           throw new ConflictError('El turno no pertenece a ese barbero y cliente');
         }
 
@@ -87,7 +93,8 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
       const created = await tx.cut.create({
         data: {
           tenantId: getTenantId(),
-          clientId: client.id,
+          // Con turno vinculado y sin cliente cargado, se usa el del turno.
+          clientId: client?.id ?? appointmentClientId,
           barberoId: input.barberoId,
           tipoCorteId: input.tipoCorteId,
           price: finalPrice,
