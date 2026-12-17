@@ -33,3 +33,18 @@ export async function searchClientsRequest(q: string, limit = 8): Promise<Client
   );
   return items;
 }
+
+export interface ClientVisit {
+  id: string;
+  fecha: string;
+  precio: number;
+  barberoId: string;
+  barberoNombre: string;
+  tipoCorteId: string;
+  tipoCorteNombre: string;
+}
+
+// Ultimas visitas (cortes) del cliente, para el detalle del turno.
+export function listClientVisitsRequest(id: string, limit = 3) {
+  return apiRequest<ClientVisit[]>(`/clients/${id}/visits?limit=${limit}`);
+}

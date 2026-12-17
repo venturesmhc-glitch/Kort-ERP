@@ -47,3 +47,17 @@ export function freeSlots(
   }
   return slots;
 }
+
+/** Todas las horas de inicio del horario de un barbero (libres u ocupadas). */
+export function allSlots(
+  horario: { horaInicio: string; horaFin: string } | undefined,
+  slotMinutos: number
+): string[] {
+  if (!horario || slotMinutos <= 0) return [];
+  const slots: string[] = [];
+  const end = timeToMinutes(horario.horaFin);
+  for (let m = timeToMinutes(horario.horaInicio); m + slotMinutos <= end; m += slotMinutos) {
+    slots.push(minutesToTime(m));
+  }
+  return slots;
+}

@@ -174,7 +174,8 @@ interface FilaHuecoProps {
   fila: HuecoFila;
   ctx: FilaCtx;
   slotMinutos: number;
-  onCargar: (barberoId: string, hora: string) => void;
+  // Con varios barberos libres no se fija ninguno: se carga como "Cualquiera".
+  onCargar: (barberoId: string | undefined, hora: string) => void;
 }
 
 export function FilaHueco({ fila, ctx, slotMinutos, onCargar }: FilaHuecoProps) {
@@ -193,7 +194,7 @@ export function FilaHueco({ fila, ctx, slotMinutos, onCargar }: FilaHuecoProps) 
     <button
       type="button"
       className="agd-row agd-row--hueco"
-      onClick={() => onCargar(fila.barberoIds[0], fila.hora)}
+      onClick={() => onCargar(fila.barberoIds.length === 1 ? fila.barberoIds[0] : undefined, fila.hora)}
     >
       <span className="agd-row-main agd-row-main--static">
         <span className="agd-time">{fila.hora}</span>

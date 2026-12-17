@@ -40,6 +40,7 @@ export const TURNO_ESTADO_LABELS: Record<TurnoEstado, string> = {
 export interface Turno {
   id: string;
   codigo: string;
+  clienteId?: string;
   clienteNombre: string;
   clienteApellido: string;
   clienteTelefono: string;
@@ -51,9 +52,11 @@ export interface Turno {
   tipoCorteId: string;
   tipoCorteNombre: string;
   estado: TurnoEstado;
+  // Nota libre cargada desde el panel (solo lectura en el detalle).
+  notas?: string;
 }
 
-export type TurnoInput = Omit<Turno, 'id' | 'codigo' | 'estado'> & {
+export type TurnoInput = Omit<Turno, 'id' | 'codigo' | 'estado' | 'clienteId' | 'notas'> & {
   // Vinculo opcional con un pedido de merch ya confirmado (ver
   // public-store/store.types.ts), cuando el cliente paso por "ver mercancia"
   // antes de confirmar el turno.

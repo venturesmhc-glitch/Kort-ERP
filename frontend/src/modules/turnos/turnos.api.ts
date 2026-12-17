@@ -59,6 +59,8 @@ interface AppointmentDto {
   code: string;
   scheduledAt: string;
   status: string;
+  clientId: string;
+  notes: string | null;
   client: { firstName: string; lastName: string; phone: string; email: string | null };
   barberoId: string;
   barbero: { firstName: string; lastName: string };
@@ -93,6 +95,7 @@ function toTurno(dto: AppointmentDto): Turno {
   return {
     id: dto.id,
     codigo: dto.code,
+    clienteId: dto.clientId,
     clienteNombre: dto.client.firstName,
     clienteApellido: dto.client.lastName,
     clienteTelefono: dto.client.phone,
@@ -104,6 +107,7 @@ function toTurno(dto: AppointmentDto): Turno {
     tipoCorteId: dto.tipoCorteId,
     tipoCorteNombre: dto.tipoCorte.name,
     estado: ESTADO_FROM_BACKEND[dto.status] ?? 'pendiente',
+    notas: dto.notes ?? undefined,
   };
 }
 
@@ -234,6 +238,7 @@ export interface TurnoPanelInput {
   tipoCorteId: string;
   fecha: string;
   hora: string;
+  notas?: string;
 }
 
 export async function crearTurnoPanelRequest(input: TurnoPanelInput): Promise<Turno> {
@@ -248,7 +253,20 @@ export async function crearTurnoPanelRequest(input: TurnoPanelInput): Promise<Tu
       tipoCorteId: input.tipoCorteId,
       date: input.fecha,
       time: input.hora,
+      notes: input.notas || undefined,
     },
+  });
+  return toTurno(dto);
+}
+
+// Reprogramar un turno (el estado vuelve a pendiente) y/o pasarlo a otro barbero.
+export async function reprogramarTurnoRequest(
+  id: string,
+  input: { fecha: string; hora: string; barberoId?: string }
+): Promise<Turno> {
+  const dto = await apiRequest<AppointmentDto>(`/appointments/${id}/reschedule`, {
+    method: 'PUT',
+    body: { date: input.fecha, time: input.hora, barberoId: input.barberoId },
   });
   return toTurno(dto);
 }

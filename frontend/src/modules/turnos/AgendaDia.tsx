@@ -6,6 +6,7 @@ import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
 import type { CatalogItem } from '../catalogs/catalogs.types';
 import { listCortesRequest } from '../cortes/cortes.api';
 import { useAuth } from '../auth/AuthContext';
+import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
 import { EmptyState } from '../../components/AsyncState';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { barberoColorMap } from '../../lib/barberoColors';
@@ -18,8 +19,10 @@ import { Acordeon, FilaAtrasado, FilaEnSilla, FilaHueco, FilaTurno, TituloSeccio
 import { AgendaSemana } from './AgendaSemana';
 import { inicioSemana } from './agenda.week';
 import { BarberoSwitch } from './BarberoSwitch';
-import { QuickTurnoSheet } from './QuickTurnoSheet';
-import { TurnoSheet } from './TurnoSheet';
+import { CobrarDialog } from './CobrarDialog';
+import { ConfirmarVariosDialog } from './ConfirmarVariosDialog';
+import { NuevoTurnoDrawer } from './NuevoTurnoDrawer';
+import { TurnoDetalle } from './TurnoDetalle';
 import { useNow } from './useNow';
 
 interface AgendaDiaProps {
@@ -29,6 +32,8 @@ interface AgendaDiaProps {
   onEstadoChange: (id: string, estado: TurnoEstado, cobro?: CobroExtra) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
   onCreated: (turno: Turno) => void;
+  // Un turno cambio de dia/hora o de barbero (reprogramar / cambiar barbero).
+  onActualizado: (turno: Turno) => void;
   // Avisa que fecha se esta mirando, para cargar a demanda el mes si falta.
   onVisibleDateChange?: (fecha: string) => void;
   // Abre el link de reserva para compartir (solo Encargado/Dev).
@@ -56,10 +61,12 @@ export function AgendaDia({
   onEstadoChange,
   onDelete,
   onCreated,
+  onActualizado,
   onVisibleDateChange,
   onCompartir,
 }: AgendaDiaProps) {
   const { user } = useAuth();
+  const { settings } = useBusinessSettings();
   const lockedBarberoId = user?.role === 'BARBERO' ? user.id : undefined;
   const { ahoraMin, hoy } = useNow();
 
@@ -73,7 +80,9 @@ export function AgendaDia({
   const [ocupadoId, setOcupadoId] = useState<string | null>(null);
   const [turnoAbierto, setTurnoAbierto] = useState<Turno | null>(null);
   const [noVino, setNoVino] = useState<Turno | null>(null);
-  const [quick, setQuick] = useState<{ barberoId: string; fecha: string; hora?: string } | null>(null);
+  const [cobro, setCobro] = useState<Turno | null>(null);
+  const [variosModo, setVariosModo] = useState<'confirmar' | 'avisar' | null>(null);
+  const [quick, setQuick] = useState<{ barberoId?: string; fecha: string; hora?: string } | null>(null);
   const [precioCobrado, setPrecioCobrado] = useState<Map<string, number>>(new Map());
 
   useEffect(() => {
@@ -143,9 +152,11 @@ export function AgendaDia({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, barberos, tiposCorte]);
 
+  // Desde un hueco llega con la hora (y el barbero si es uno solo); desde el
+  // boton, con el barbero filtrado si lo hay.
   function abrirNuevo(hora?: string, barberoId?: string) {
-    const barbero = barberoId ?? lockedBarberoId ?? (filtro !== 'todos' ? filtro : barberos[0]?.id) ?? '';
-    setQuick({ barberoId: barbero, fecha, hora });
+    const barbero = barberoId ?? lockedBarberoId ?? (hora ? undefined : filtro !== 'todos' ? filtro : undefined);
+    setQuick({ barberoId: barbero, fecha: fecha < hoy ? hoy : fecha, hora });
   }
 
   async function conOcupado(id: string, accion: () => Promise<unknown>) {
@@ -160,8 +171,8 @@ export function AgendaDia({
 
   const confirmar = (turno: Turno) => conOcupado(turno.id, () => onEstadoChange(turno.id, 'confirmado'));
 
-  function confirmarTodos() {
-    return Promise.all(grupos.sinConfirmar.map((t) => onEstadoChange(t.id, 'confirmado')));
+  async function confirmarVarios(ids: string[]) {
+    await Promise.all(ids.map((id) => onEstadoChange(id, 'confirmado')));
   }
 
   const ctx: FilaCtx = { colores, barberos: barberoPorId, precioDe, ocupadoId };
@@ -235,7 +246,14 @@ export function AgendaDia({
                 <strong>{plural(sinConfirmarN, 'turno sin confirmar', 'turnos sin confirmar')}</strong>{' '}
                 {grupos.esHoy ? 'para hoy' : 'para este día'}
               </span>
-              <button type="button" className="agd-btn agd-btn--solid" onClick={confirmarTodos}>
+              <button type="button" className="agd-btn agd-btn--ghost" onClick={() => setVariosModo('avisar')}>
+                Avisar por WhatsApp
+              </button>
+              <button
+                type="button"
+                className="agd-btn agd-btn--solid"
+                onClick={() => (sinConfirmarN === 1 ? confirmar(grupos.sinConfirmar[0]) : setVariosModo('confirmar'))}
+              >
                 {sinConfirmarN === 1 ? 'Confirmar' : `Confirmar los ${sinConfirmarN}`}
               </button>
             </div>
@@ -264,7 +282,7 @@ export function AgendaDia({
                   turno={turno}
                   ctx={ctx}
                   onAbrir={setTurnoAbierto}
-                  onCobrar={setTurnoAbierto}
+                  onCobrar={setCobro}
                   onNoVino={setNoVino}
                 />
               ))}
@@ -278,7 +296,7 @@ export function AgendaDia({
                 <EmptyState message="Nadie en la silla en este momento." />
               ) : (
                 grupos.enSilla.map((item) => (
-                  <FilaEnSilla key={item.turno.id} item={item} ctx={ctx} onAbrir={setTurnoAbierto} onCobrar={setTurnoAbierto} />
+                  <FilaEnSilla key={item.turno.id} item={item} ctx={ctx} onAbrir={setTurnoAbierto} onCobrar={setCobro} />
                 ))
               )}
             </>
@@ -325,19 +343,50 @@ export function AgendaDia({
       </div>
 
       {turnoAbierto && (
-        <TurnoSheet
-          turno={turnoAbierto}
+        <TurnoDetalle
+          turno={turnos.find((t) => t.id === turnoAbierto.id) ?? turnoAbierto}
+          barberos={barberos}
+          horarios={horarios}
+          turnos={turnos}
+          slotMinutos={slotMinutos}
           tiposCorte={tiposCorte}
+          hoy={hoy}
+          ahoraMin={ahoraMin}
+          puedeCambiarBarbero={!lockedBarberoId}
           onClose={() => setTurnoAbierto(null)}
           onConfirmar={async (turno) => {
             if (await onEstadoChange(turno.id, 'confirmado')) setTurnoAbierto(null);
           }}
-          onCobrar={async (turno, cobro) => {
-            if (await onEstadoChange(turno.id, 'completado', cobro)) setTurnoAbierto(null);
+          onCobrar={(turno) => {
+            setTurnoAbierto(null);
+            setCobro(turno);
           }}
           onEliminar={async (turno) => {
             if (await onDelete(turno.id)) setTurnoAbierto(null);
           }}
+          onActualizado={onActualizado}
+        />
+      )}
+
+      {cobro && (
+        <CobrarDialog
+          turno={cobro}
+          tiposCorte={tiposCorte}
+          onClose={() => setCobro(null)}
+          onCobrar={async (turno, datos) => {
+            if (await onEstadoChange(turno.id, 'completado', datos)) setCobro(null);
+          }}
+        />
+      )}
+
+      {variosModo && (
+        <ConfirmarVariosDialog
+          turnos={grupos.sinConfirmar}
+          negocio={settings.name}
+          hoy={hoy}
+          modo={variosModo}
+          onConfirmar={confirmarVarios}
+          onClose={() => setVariosModo(null)}
         />
       )}
 
@@ -356,12 +405,14 @@ export function AgendaDia({
       )}
 
       {quick && (
-        <QuickTurnoSheet
+        <NuevoTurnoDrawer
           barberos={barberos}
           horarios={horarios}
           turnos={turnos}
           slotMinutos={slotMinutos}
           tiposCorte={tiposCorte}
+          hoy={hoy}
+          ahoraMin={ahoraMin}
           lockedBarberoId={lockedBarberoId}
           initial={quick}
           onClose={() => setQuick(null)}

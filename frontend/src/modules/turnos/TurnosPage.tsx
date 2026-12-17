@@ -180,6 +180,7 @@ export function TurnosPage() {
         onEstadoChange={handleEstadoChange}
         onDelete={handleEliminarTurno}
         onCreated={(turno) => setTurnos((prev) => sortTurnos([...prev, turno]))}
+        onActualizado={(turno) => setTurnos((prev) => sortTurnos(prev.map((t) => (t.id === turno.id ? turno : t))))}
         onVisibleDateChange={ensureMonthLoaded}
         onCompartir={
           canManageSchedules
