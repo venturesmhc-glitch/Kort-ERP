@@ -2827,3 +2827,726 @@ button[type='button'] {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------- */
+/* Agenda "Lista viva" (modules/turnos/AgendaDia)                          */
+/* ---------------------------------------------------------------------- */
+
+.agd-page {
+  /* Anula el padding de .admin-main: la agenda arma su propio encabezado de 92px. */
+  margin: -16px -28px -24px;
+  padding: 0 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 100vh;
+}
+
+.agd-header {
+  height: 92px;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+
+.agd-header-titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.agd-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.agd-eyebrow--lg {
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+}
+
+.agd-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.agd-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.agd-switch {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background-color: var(--color-surface-alt);
+}
+
+.agd-page .agd-switch-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agd-page .agd-switch-btn.active {
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.agd-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--agd-barber);
+  /* Anillo claro: el punto sigue viendose sobre el boton activo (mismo tono que el fondo). */
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+}
+
+.agd-page .agd-new-btn {
+  height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 12px;
+  background-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: 14.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.agd-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 24px;
+}
+
+.agd-side {
+  width: 232px;
+  flex: none;
+  align-self: flex-start;
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agd-week {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agd-week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 4px 4px;
+}
+
+.agd-week-nav {
+  display: flex;
+  gap: 2px;
+}
+
+.agd-page .agd-week-nav button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.agd-page .agd-week-nav button:hover {
+  background-color: var(--color-surface-alt);
+}
+
+.agd-page .agd-week-day {
+  height: 56px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-weight: 400;
+}
+
+.agd-page .agd-week-day.closed {
+  color: var(--color-text-muted);
+}
+
+.agd-page .agd-week-day.active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.agd-week-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.agd-week-label strong {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.agd-week-label span {
+  font-size: 12px;
+}
+
+.agd-week-track {
+  width: 48px;
+  height: 6px;
+  flex: none;
+  border-radius: 3px;
+  background-color: var(--color-surface-alt);
+  overflow: hidden;
+}
+
+.agd-week-track span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background-color: var(--color-primary-ink);
+}
+
+.agd-week-day.active .agd-week-track {
+  background-color: color-mix(in srgb, var(--color-primary-contrast) 25%, transparent);
+}
+
+.agd-week-day.active .agd-week-track span {
+  background-color: var(--color-accent);
+}
+
+.agd-side-card {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background-color: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.agd-page .agd-link {
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary-ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.agd-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.agd-banner {
+  min-height: 52px;
+  flex: none;
+  padding: 0 14px;
+  border: 1px solid var(--color-accent-border);
+  border-radius: 14px;
+  background-color: var(--color-accent-bg);
+  color: var(--color-accent-ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.agd-banner-text {
+  flex: 1;
+  font-size: 14.5px;
+}
+
+/* Botones de fila (36px): mismo lenguaje en filas, avisos y hojas. */
+.agd-page .agd-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.agd-page .agd-btn:hover {
+  background-color: var(--color-surface-alt);
+  filter: none;
+}
+
+.agd-page .agd-btn--primary,
+.agd-page .agd-btn--solid {
+  border-color: transparent;
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.agd-page .agd-btn--primary:hover,
+.agd-page .agd-btn--solid:hover {
+  background-color: var(--color-primary);
+  filter: brightness(1.12);
+}
+
+.agd-page .agd-btn--accent {
+  border-color: transparent;
+  background-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.agd-page .agd-btn--accent:hover {
+  background-color: var(--color-accent);
+  filter: brightness(1.06);
+}
+
+.agd-page .agd-btn--ghost {
+  border-color: var(--color-primary-ink);
+  color: var(--color-primary-ink);
+}
+
+.agd-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: none;
+}
+
+.agd-page .agd-accordion-head {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.agd-accordion-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agd-chevron {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.agd-accordion-head[aria-expanded='true'] .agd-chevron {
+  transform: rotate(90deg);
+}
+
+.agd-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.agd-section-title {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.agd-rule {
+  flex: 1;
+  height: 1px;
+  background-color: var(--color-border-strong);
+}
+
+.agd-rule--now {
+  height: 2px;
+  background-color: var(--color-accent);
+}
+
+.agd-now-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Filas ------------------------------------------------------------------- */
+
+.agd-row {
+  height: 50px;
+  flex: none;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: center;
+  gap: 14px;
+}
+
+.agd-page .agd-row-main {
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 72px 36px minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.agd-page .agd-row-main--static {
+  cursor: inherit;
+}
+
+.agd-page .agd-row-main:focus-visible,
+.agd-page .agd-row--hueco:focus-visible {
+  outline: 2px solid var(--color-primary-ink);
+  outline-offset: 2px;
+}
+
+.agd-page .agd-row-main:hover {
+  filter: none;
+}
+
+.agd-row--pendiente {
+  border: 1.5px dashed var(--color-accent);
+  background-color: var(--color-accent-bg);
+}
+
+.agd-row--atrasado {
+  border: 1.5px solid var(--color-accent);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.agd-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.agd-row--cobrado {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.agd-price {
+  font-weight: 600;
+}
+
+.agd-page .agd-row--hueco {
+  width: 100%;
+  padding: 0 14px;
+  border: 1px dashed var(--color-border-strong);
+  background-color: color-mix(in srgb, var(--color-primary-ink) 5%, transparent);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+.agd-page .agd-row--hueco:hover {
+  background-color: color-mix(in srgb, var(--color-primary-ink) 9%, transparent);
+  filter: none;
+}
+
+.agd-row--silla {
+  height: 72px;
+  border: none;
+  border-radius: 16px;
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  grid-template-columns: minmax(0, 1fr) 160px;
+}
+
+.agd-row--silla .agd-row-main {
+  grid-template-columns: 72px 36px minmax(0, 1fr) minmax(120px, 190px);
+}
+
+.agd-row--silla .agd-sub {
+  color: var(--color-primary-soft);
+}
+
+.agd-row--silla .agd-row-main:focus-visible {
+  outline-color: var(--color-accent);
+}
+
+.agd-page .agd-row--silla .agd-btn {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.agd-time {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.agd-time--lg {
+  font-size: 16px;
+}
+
+.agd-who {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.agd-name {
+  font-size: 15.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agd-name--lg {
+  font-size: 18px;
+}
+
+.agd-sub {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agd-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--agd-barber);
+  color: var(--color-primary-contrast);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.agd-avatar--inverso {
+  background-color: var(--color-primary-contrast);
+  color: var(--agd-barber);
+}
+
+.agd-avatar--hueco {
+  border: 1.5px dashed var(--color-text-faint);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 18px;
+}
+
+.agd-chip {
+  justify-self: start;
+  padding: 3px 11px;
+  border: 1.5px solid var(--color-text-faint);
+  border-radius: 99px;
+  color: var(--color-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.agd-chip--pendiente {
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent-bg);
+  color: var(--color-accent-ink);
+}
+
+.agd-chip--atrasado {
+  border-color: transparent;
+  background-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.agd-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.agd-row--silla .agd-progress .agd-sub {
+  font-size: 12.5px;
+}
+
+.agd-progress-track {
+  height: 5px;
+  border-radius: 5px;
+  background-color: color-mix(in srgb, var(--color-primary-contrast) 22%, transparent);
+  overflow: hidden;
+}
+
+.agd-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background-color: var(--color-accent);
+}
+
+.agd-closed {
+  height: 50px;
+  padding: 0 14px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 14px;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.agd-closed .agd-time {
+  width: 72px;
+}
+
+/* Confirmaciones cortas (ConfirmDialog) ---------------------------------- */
+
+.confirm-dialog {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm-dialog-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.confirm-dialog-message {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.confirm-dialog-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.confirm-dialog .button-danger,
+.button-danger {
+  padding: 11px 15px;
+  border: none;
+  border-radius: 12px;
+  background-color: var(--color-danger);
+  color: var(--color-danger-contrast);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm-dialog .button-danger:disabled,
+.button-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Provisorio hasta la fase 4 (movil): apila y simplifica. */
+@media (max-width: 900px) {
+  .agd-page {
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+  }
+
+  .agd-header {
+    height: auto;
+    flex-wrap: wrap;
+  }
+
+  .agd-body {
+    flex-direction: column;
+  }
+
+  .agd-side {
+    width: 100%;
+    position: static;
+  }
+
+  .agd-page .agd-row-main {
+    grid-template-columns: 52px 34px minmax(0, 1fr);
+  }
+
+  .agd-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    min-height: 60px;
+  }
+
+  .agd-chip,
+  .agd-progress {
+    display: none;
+  }
+}

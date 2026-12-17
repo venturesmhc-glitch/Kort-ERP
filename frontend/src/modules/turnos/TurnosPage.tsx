@@ -8,13 +8,12 @@ import {
   updateTurnoEstadoRequest,
   type CobroExtra,
 } from './turnos.api';
-import { AgendaTimeline } from './AgendaTimeline';
+import { AgendaDia } from './AgendaDia';
 import { type Horario, type Turno, type TurnoEstado } from './turnos.types';
-import { diaSemanaFromIso, timeToMinutes } from './agenda.utils';
-import { useTodaySummary } from '../dashboard/useTodaySummary';
 import { useAuth } from '../auth/AuthContext';
-import { formatCurrency, shiftIso, todayIso } from '../../lib/format';
+import { shiftIso, todayIso } from '../../lib/format';
 import { ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
+import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/toast/ToastProvider';
 
 function sortTurnos(list: Turno[]): Turno[] {
@@ -38,20 +37,10 @@ function monthRange(key: string): { desde: string; hasta: string } {
   return { desde: shiftIso(`${key}-01`, -1), hasta: shiftIso(`${key}-${String(lastDay).padStart(2, '0')}`, 1) };
 }
 
-const TODAY = todayIso();
-const DIA_SEMANA_HOY = diaSemanaFromIso(TODAY);
-const HEADER_DATE_LABEL = new Intl.DateTimeFormat('es-AR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-}).format(new Date());
-
 export function TurnosPage() {
   const toast = useToast();
   const { user } = useAuth();
   const canManageSchedules = user?.role === 'DEV' || user?.role === 'ENCARGADO';
-  const canSeeVentas = canManageSchedules;
-  const canSeeStock = canManageSchedules;
 
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [horarios, setHorarios] = useState<Horario[]>([]);
@@ -61,12 +50,11 @@ export function TurnosPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const summary = useTodaySummary(canSeeVentas, canSeeStock);
   const loadedMonths = useRef<Set<string>>(new Set());
 
   // silent: refresco en segundo plano (ej. tras cargar un turno) sin volver al
-  // skeleton - si no, AgendaTimeline se desmonta y pierde el dia y el barbero
-  // que el usuario tenia elegidos.
+  // skeleton - si no, la agenda se desmonta y pierde el dia y el barbero que el
+  // usuario tenia elegidos.
   async function loadAll(silent = false) {
     if (!silent) setLoading(true);
     setError(null);
@@ -108,7 +96,7 @@ export function TurnosPage() {
       });
     } catch {
       loadedMonths.current.delete(key);
-      toast.error('No se pudieron cargar los turnos de ese mes. Volve a intentar.');
+      toast.error('No se pudieron cargar los turnos de ese mes. Volvé a intentar.');
     }
   }
 
@@ -124,7 +112,6 @@ export function TurnosPage() {
     updateTurnoEstadoRequest(id, estado, cobro)
       .then((updated) => {
         setTurnos((prev) => sortTurnos(prev.map((t) => (t.id === id ? updated : t))));
-        summary.refresh();
       })
       .catch((err) => {
         setTurnos((prev) => prev.map((t) => (t.id === id ? previo : t)));
@@ -146,158 +133,83 @@ export function TurnosPage() {
   }
 
   function handleCopyBookingLink() {
-    const link = `${window.location.origin}/turnos`;
+    // El sitio de cada barberia vive bajo /t/:slug (ver router.tsx).
+    const link = `${window.location.origin}/t/${user?.tenantSlug}/turnos`;
     navigator.clipboard
       .writeText(link)
       .then(() => setCopied(true))
       .catch(() => toast.error('No se pudo copiar el link.'));
   }
 
-  const turnosHoy = turnos.filter((t) => t.fecha === TODAY && t.estado !== 'cancelado');
-  const pendientesConfirmar = turnos.filter((t) => t.fecha === TODAY && t.estado === 'pendiente').length;
-  const totalSlotsHoy =
-    slotMinutos && slotMinutos > 0
-      ? horarios
-          .filter((h) => h.dia === DIA_SEMANA_HOY)
-          .reduce(
-            (sum, h) => sum + Math.max(0, Math.floor((timeToMinutes(h.horaFin) - timeToMinutes(h.horaInicio)) / slotMinutos)),
-            0
-          )
-      : 0;
-  const ocupacionPct = totalSlotsHoy > 0 ? Math.round((turnosHoy.length / totalSlotsHoy) * 100) : 0;
-  const maxCortes = Math.max(1, ...summary.cortesEquipo.map((item) => item.cantidad));
-
-  return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Agenda del dia</h1>
-          <p className="page-header-subtitle">
-            {HEADER_DATE_LABEL} · {turnosHoy.length} turno{turnosHoy.length === 1 ? '' : 's'}
-            {totalSlotsHoy > 0 && ` · ${ocupacionPct}% de ocupacion`}
-          </p>
-        </div>
-        <div className="page-header-actions">
-          {canManageSchedules && (
-            <>
-              <Link to="/admin/ventas" className="button-secondary">
-                Nueva venta
-              </Link>
-              <button
-                type="button"
-                className="button-primary"
-                onClick={() => {
-                  setCopied(false);
-                  setShareOpen(true);
-                }}
-              >
-                Link de reserva
-              </button>
-            </>
-          )}
-        </div>
+  if (loading) {
+    return (
+      <div className="agd-page">
+        <div className="agd-header" />
+        <Skeleton style={{ height: 52, marginBottom: 9 }} />
+        <Skeleton style={{ height: 50, marginBottom: 9 }} />
+        <Skeleton style={{ height: 50, marginBottom: 9 }} />
+        <Skeleton style={{ height: 50 }} />
       </div>
+    );
+  }
 
-      {loading ? (
-        <div>
-          <Skeleton style={{ height: 60, marginBottom: 9 }} />
-          <Skeleton style={{ height: 60, marginBottom: 9 }} />
-          <Skeleton style={{ height: 60 }} />
-        </div>
-      ) : error ? (
-        <ErrorState message={error} />
-      ) : (
-        // Con 0 turnos la agenda igual se muestra: de ahi se carga el primero.
-        <div className="agenda-layout">
-            <div className="agenda-layout-main">
-              <AgendaTimeline
-                turnos={turnos}
-                horarios={horarios}
-                slotMinutos={slotMinutos ?? 30}
-                onEstadoChange={handleEstadoChange}
-                onDelete={handleEliminarTurno}
-                onCreated={(turno) => setTurnos((prev) => sortTurnos([...prev, turno]))}
-                onVisibleDateChange={ensureMonthLoaded}
-              />
-            </div>
-            <aside className="agenda-side">
-              {canSeeVentas && (
-                <div className="dash-side-card primary">
-                  <div className="dash-kpi-label">Cobrado hoy</div>
-                  <div className="dash-kpi-value">{formatCurrency(summary.totalVentas)}</div>
-                  <div className="dash-kpi-sub">
-                    {summary.ventasCount} operaciones
-                    {summary.ventasCount > 0 && ` · ticket ${formatCurrency(summary.totalVentas / summary.ventasCount)}`}
-                  </div>
-                </div>
-              )}
-
-              <div className="dash-side-card">
-                <h2>Pendientes</h2>
-                <div className="dash-pending-rows">
-                  <div className="dash-pending-row">
-                    <span>Turnos a confirmar</span>
-                    <strong>{pendientesConfirmar}</strong>
-                  </div>
-                  {canSeeStock && (
-                    <div className="dash-pending-row">
-                      <span>Articulos bajo minimo</span>
-                      <strong className="danger">{summary.stockBajoCount}</strong>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="dash-side-card">
-                <h2>Equipo hoy</h2>
-                {summary.cortesEquipo.length === 0 ? (
-                  <p className="text-muted" style={{ marginTop: 12 }}>
-                    Todavia no hay cortes registrados hoy.
-                  </p>
-                ) : (
-                  <div className="dash-team-rows">
-                    {summary.cortesEquipo.map((item) => (
-                      <div key={item.nombre}>
-                        <div className="dash-team-row-head">
-                          <span>{item.nombre}</span>
-                          <strong>{item.cantidad}</strong>
-                        </div>
-                        <div className="dash-team-bar-track">
-                          <div
-                            className="dash-team-bar-fill"
-                            style={{ width: `${(item.cantidad / maxCortes) * 100}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </aside>
-        </div>
-      )}
-
-      {shareOpen && (
-        <div className="sheet-overlay" role="dialog" aria-modal="true" onClick={() => setShareOpen(false)}>
-          <div className="sheet" onClick={(event) => event.stopPropagation()}>
-            <div className="sheet-handle" />
-            <div className="sheet-header">
-              <span className="sidebar-account-name">Link de reserva</span>
-            </div>
-            <p className="text-muted">
-              Los turnos los reserva el cliente desde su link de reserva. Compartilo por WhatsApp o donde prefieras.
-            </p>
-            <div className="sheet-actions">
-              <button type="button" className="sheet-action-pill" onClick={handleCopyBookingLink}>
-                {copied ? 'Link copiado' : 'Copiar link de reserva'}
-              </button>
-              <Link to="/admin/clientes" className="sheet-action-pill" onClick={() => setShareOpen(false)}>
-                Cargar cliente nuevo
-              </Link>
-            </div>
+  if (error) {
+    return (
+      <div className="agd-page">
+        <div className="agd-header">
+          <div className="agd-header-titles">
+            <h1 className="agd-title">Agenda</h1>
           </div>
         </div>
+        <ErrorState message={error} />
+        <div>
+          <button type="button" className="button-secondary" onClick={() => loadAll()}>
+            Reintentar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <AgendaDia
+        turnos={turnos}
+        horarios={horarios}
+        slotMinutos={slotMinutos ?? 30}
+        onEstadoChange={handleEstadoChange}
+        onDelete={handleEliminarTurno}
+        onCreated={(turno) => setTurnos((prev) => sortTurnos([...prev, turno]))}
+        onVisibleDateChange={ensureMonthLoaded}
+        onCompartir={
+          canManageSchedules
+            ? () => {
+                setCopied(false);
+                setShareOpen(true);
+              }
+            : undefined
+        }
+      />
+
+      {shareOpen && (
+        <Dialog variant="sheet" label="Link de reserva" onClose={() => setShareOpen(false)}>
+          <div className="sheet-handle" />
+          <div className="sheet-header">
+            <span className="sidebar-account-name">Link de reserva</span>
+          </div>
+          <p className="text-muted">
+            Los turnos los reserva el cliente desde su link de reserva. Compartilo por WhatsApp o donde prefieras.
+          </p>
+          <div className="sheet-actions">
+            <button type="button" className="sheet-action-pill" onClick={handleCopyBookingLink}>
+              {copied ? 'Link copiado' : 'Copiar link de reserva'}
+            </button>
+            <Link to="/admin/clientes" className="sheet-action-pill" onClick={() => setShareOpen(false)}>
+              Cargar cliente nuevo
+            </Link>
+          </div>
+        </Dialog>
       )}
-    </div>
+    </>
   );
 }
