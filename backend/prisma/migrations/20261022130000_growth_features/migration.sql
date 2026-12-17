@@ -15,6 +15,7 @@ ADD COLUMN     "loyaltyPoints" INTEGER NOT NULL DEFAULT 0;
 -- CreateTable
 CREATE TABLE "loyalty_transactions" (
     "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
     "clientId" TEXT NOT NULL,
     "type" "LoyaltyTransactionType" NOT NULL,
     "points" INTEGER NOT NULL,
@@ -30,6 +31,7 @@ CREATE TABLE "loyalty_transactions" (
 -- CreateTable
 CREATE TABLE "scheduled_client_messages" (
     "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
     "kind" "ClientMessageKind" NOT NULL,
     "clientId" TEXT NOT NULL,
     "cutId" TEXT,
@@ -45,7 +47,7 @@ CREATE TABLE "scheduled_client_messages" (
 
 -- CreateTable
 CREATE TABLE "growth_settings" (
-    "id" INTEGER NOT NULL DEFAULT 1,
+    "tenantId" TEXT NOT NULL,
     "loyaltyEnabled" BOOLEAN NOT NULL DEFAULT false,
     "loyaltyEarnRatio" INTEGER NOT NULL DEFAULT 100,
     "loyaltyRedeemRatio" INTEGER NOT NULL DEFAULT 10,
@@ -58,11 +60,14 @@ CREATE TABLE "growth_settings" (
     "googleReviewUrl" TEXT,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "growth_settings_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "growth_settings_pkey" PRIMARY KEY ("tenantId")
 );
 
 -- CreateIndex
 CREATE INDEX "loyalty_transactions_clientId_idx" ON "loyalty_transactions"("clientId");
+
+-- CreateIndex
+CREATE INDEX "loyalty_transactions_tenantId_idx" ON "loyalty_transactions"("tenantId");
 
 -- CreateIndex
 CREATE INDEX "scheduled_client_messages_status_sendAt_idx" ON "scheduled_client_messages"("status", "sendAt");
@@ -70,8 +75,20 @@ CREATE INDEX "scheduled_client_messages_status_sendAt_idx" ON "scheduled_client_
 -- CreateIndex
 CREATE INDEX "scheduled_client_messages_clientId_idx" ON "scheduled_client_messages"("clientId");
 
+-- CreateIndex
+CREATE INDEX "scheduled_client_messages_tenantId_idx" ON "scheduled_client_messages"("tenantId");
+
 -- AddForeignKey
 ALTER TABLE "loyalty_transactions" ADD CONSTRAINT "loyalty_transactions_clientId_fkey" FOREIGN KEY ("clientId") REFERENCES "clients"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "scheduled_client_messages" ADD CONSTRAINT "scheduled_client_messages_clientId_fkey" FOREIGN KEY ("clientId") REFERENCES "clients"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "loyalty_transactions" ADD CONSTRAINT "loyalty_transactions_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "scheduled_client_messages" ADD CONSTRAINT "scheduled_client_messages_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "growth_settings" ADD CONSTRAINT "growth_settings_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE;

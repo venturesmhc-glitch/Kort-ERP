@@ -1,19 +1,18 @@
-import type { Prisma } from '@prisma/client';
-import { prisma } from '../../lib/prisma.js';
+import { prisma, type Db } from '../../lib/prisma.js';
+import { getTenantId } from '../../lib/tenantContext.js';
 import { AppError } from '../../utils/errors.js';
 import type { UpdateGrowthSettingsInput } from './growth-settings.schema.js';
 
-type Db = Prisma.TransactionClient | typeof prisma;
-
-// Fila unica (id fijo en 1), mismo patron que AppointmentSettings/
-// OrganizationSettings: el upsert evita depender de un seed, la primera
+// Una fila por tenant (tenantId es la primary key), mismo patron que
+// AppointmentSettings/OrganizationSettings: el upsert evita depender de un seed, la primera
 // lectura ya crea la fila con los defaults del schema. db es opcional para
 // poder leerla desde dentro de la transaccion de Cortes/Ventas/Merch sin
 // abrir una conexion aparte (ver loyalty.service.ts).
 export function getGrowthSettings(db: Db = prisma) {
+  const tenantId = getTenantId();
   return db.growthSettings.upsert({
-    where: { id: 1 },
-    create: { id: 1 },
+    where: { tenantId },
+    create: { tenantId },
     update: {},
   });
 }
@@ -45,9 +44,10 @@ export async function updateGrowthSettings(input: UpdateGrowthSettingsInput) {
     googleReviewUrl: input.googleReviewUrl || null,
   };
 
+  const tenantId = getTenantId();
   return prisma.growthSettings.upsert({
-    where: { id: 1 },
-    create: { id: 1, ...data },
+    where: { tenantId },
+    create: { tenantId, ...data },
     update: data,
   });
 }

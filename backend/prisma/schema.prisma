@@ -30,13 +30,59 @@ enum AppointmentStatus {
   COMPLETED
 }
 
+// Modulo Multi-tenant: una fila por barberia/negocio contratado. Es la raiz
+// de todo el resto del modelo - no es tenant-scoped (no tiene tenantId
+// propio). slug identifica al tenant en las rutas publicas del wizard de
+// turnos (ver app.ts /api/public/t/:tenantSlug) y active permite
+// suspender el acceso de un cliente sin borrar sus datos (ej. falta de
+// pago). Se crea con el script backend/scripts/create-tenant.ts, no hay
+// alta de self-signup todavia (ver skills.md y plan de comercializacion:
+// la venta es manual/alto-contacto para los primeros clientes).
+model Tenant {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users                User[]
+  clients              Client[]
+  workSchedules        WorkSchedule[]
+  appointmentSettings  AppointmentSettings[]
+  appointments         Appointment[]
+  cuts                 Cut[]
+  parameterCategories  ParameterCategory[]
+  parameterItems       ParameterItem[]
+  articles             Article[]
+  stockMovements       StockMovement[]
+  sales                Sale[]
+  saleItems            SaleItem[]
+  workSessions         WorkSession[]
+  treasuryEntries      TreasuryEntry[]
+  organizationSettings OrganizationSettings[]
+  proveedores          Proveedor[]
+  proveedorProductos   ProveedorProducto[]
+  ordenesCompra        OrdenCompra[]
+  ordenCompraItems     OrdenCompraItem[]
+  businessSettings     BusinessSettings[]
+  discounts            Discount[]
+  loyaltyTransactions  LoyaltyTransaction[]
+  clientMessages       ScheduledClientMessage[]
+  growthSettings       GrowthSettings[]
+
+  @@map("tenants")
+}
+
 model User {
-  id             String   @id @default(uuid())
-  email          String   @unique
-  password       String
-  firstName      String
-  lastName       String
-  role           Role
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      Role
   // Independiente del rol: un Encargado (o Dev) puede tambien atender turnos
   // y cortes como si fuera Barbero. role=BARBERO siempre implica esBarbero=true
   // (forzado en users.service.ts); para el resto de los roles es un toggle
@@ -60,14 +106,17 @@ model User {
   sales         Sale[]
   workSessions  WorkSession[]
 
+  @@index([tenantId])
   @@map("users")
 }
 
 model Client {
   id                     String    @id @default(uuid())
+  tenantId               String
+  tenant                 Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   firstName              String
   lastName               String
-  phone                  String    @unique
+  phone                  String
   email                  String?
   // Fidelizacion y retencion (ver modulo Growth/loyalty.service.ts):
   // loyaltyPoints es un contador cacheado (mismo patron que Article.stock),
@@ -88,7 +137,9 @@ model Client {
   loyaltyTransactions     LoyaltyTransaction[]
   scheduledClientMessages ScheduledClientMessage[]
 
+  @@unique([tenantId, phone])
   @@index([createdAt])
+  @@index([tenantId])
   @@map("clients")
 }
 
@@ -106,6 +157,8 @@ enum LoyaltyTransactionType {
 // generado). points siempre se guarda positivo, el signo lo da el type.
 model LoyaltyTransaction {
   id          String                 @id @default(uuid())
+  tenantId    String
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   clientId    String
   client      Client                 @relation(fields: [clientId], references: [id], onDelete: Cascade)
   type        LoyaltyTransactionType
@@ -117,6 +170,7 @@ model LoyaltyTransaction {
   createdAt   DateTime               @default(now())
 
   @@index([clientId])
+  @@index([tenantId])
   @@map("loyalty_transactions")
 }
 
@@ -132,8 +186,14 @@ enum ClientMessageKind {
 // ScheduledNotification (el proceso puede reiniciarse, Render free duerme
 // el servicio) - ver notifications/clientMessages.service.ts. cutId es solo
 // trazabilidad (no FK, un Corte puede borrarse sin arrastrar este registro).
+// tenantId esta para que el scheduler (que barre todos los tenants a la vez,
+// igual que ScheduledNotification) sepa en que tenant ejecutar cada envio;
+// por eso el modelo NO esta en TENANT_SCOPED_MODELS (ver lib/prisma.ts) y
+// quien lo crea setea tenantId a mano con getTenantId().
 model ScheduledClientMessage {
   id        String                      @id @default(uuid())
+  tenantId  String
+  tenant    Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   kind      ClientMessageKind
   clientId  String
   client    Client                      @relation(fields: [clientId], references: [id], onDelete: Cascade)
@@ -147,18 +207,21 @@ model ScheduledClientMessage {
 
   @@index([status, sendAt])
   @@index([clientId])
+  @@index([tenantId])
   @@map("scheduled_client_messages")
 }
 
 // Configuracion global de Fidelizacion y Retencion (ver skills.md: fuera
-// del spec original, modulo nuevo de venta/retencion). Fila unica (id fijo
-// en 1), mismo patron singleton que AppointmentSettings/OrganizationSettings.
+// del spec original, modulo nuevo de venta/retencion). Una fila por tenant
+// (tenantId es la propia primary key), mismo patron que AppointmentSettings/
+// OrganizationSettings.
 // reactivationDiscountId no es FK (mismo criterio que
 // Discount.applicableItems): se valida contra el catalogo real en
 // growth-settings.service.ts antes de guardar, sin atar el modelo a un
 // borrado en cascada.
 model GrowthSettings {
-  id                       Int      @id @default(1)
+  tenantId                 String   @id
+  tenant                   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   loyaltyEnabled           Boolean  @default(false)
   // Pesos gastados (en Cortes/Ventas/Merch) por cada punto otorgado.
   loyaltyEarnRatio         Int      @default(100)
@@ -183,6 +246,8 @@ model GrowthSettings {
 // (slotMinutes) es una configuracion global, ver AppointmentSettings.
 model WorkSchedule {
   id        String    @id @default(uuid())
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   barberoId String
   barbero   User      @relation(fields: [barberoId], references: [id], onDelete: Cascade)
   dayOfWeek DayOfWeek
@@ -192,12 +257,16 @@ model WorkSchedule {
   updatedAt DateTime  @updatedAt
 
   @@unique([barberoId, dayOfWeek])
+  @@index([tenantId])
   @@map("work_schedules")
 }
 
-// Configuracion global del modulo Turnos. Fila unica (id fijo en 1).
+// Configuracion global del modulo Turnos. Una fila por tenant (tenantId es
+// la propia primary key) - antes era una fila unica global (id fijo en 1)
+// cuando cada barberia era un deploy propio.
 model AppointmentSettings {
-  id          Int      @id @default(1)
+  tenantId    String   @id
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   slotMinutes Int      @default(30)
   updatedAt   DateTime @updatedAt
 
@@ -206,7 +275,9 @@ model AppointmentSettings {
 
 model Appointment {
   id              String            @id @default(uuid())
-  code            String            @unique
+  tenantId        String
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code            String
   clientId        String
   client          Client            @relation(fields: [clientId], references: [id])
   barberoId       String
@@ -230,10 +301,12 @@ model Appointment {
   merchSale              Sale?
   scheduledNotifications ScheduledNotification[]
 
+  @@unique([tenantId, code])
   @@unique([barberoId, scheduledAt])
   @@index([clientId])
   @@index([tipoCorteId])
   @@index([discountId])
+  @@index([tenantId])
   @@map("appointments")
 }
 
@@ -256,6 +329,11 @@ enum ScheduledNotificationStatus {
 // notifications/scheduler.service.ts) barre los pendientes vencidos cada
 // pocos minutos. La confirmacion por mail es sincrona (se envia al crear el
 // turno) y no pasa por esta tabla.
+//
+// No tiene tenantId propio: el scheduler barre TODOS los tenants en cada
+// corrida (es la unica query intencionalmente cross-tenant del sistema, ver
+// scheduler.service.ts) y resuelve el tenant de cada recordatorio via
+// appointment.tenantId cuando lo necesita (ej. personalizar la plantilla).
 model ScheduledNotification {
   id            String                      @id @default(uuid())
   appointmentId String
@@ -276,6 +354,8 @@ model ScheduledNotification {
 // ParameterItem.price al momento del corte, no una referencia (ver Cut.price).
 model Cut {
   id             String        @id @default(uuid())
+  tenantId       String
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   clientId       String
   client         Client        @relation(fields: [clientId], references: [id])
   barberoId      String
@@ -302,6 +382,7 @@ model Cut {
   @@index([barberoId])
   @@index([tipoCorteId])
   @@index([discountId])
+  @@index([tenantId])
   @@map("cuts")
 }
 
@@ -309,7 +390,9 @@ model Cut {
 // sumar catalogos nuevos sin migracion. Ver skills.md #5.11 y #8.
 model ParameterCategory {
   id          String          @id @default(uuid())
-  key         String          @unique
+  tenantId    String
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  key         String
   name        String
   description String?
   isSystem    Boolean         @default(false)
@@ -319,11 +402,15 @@ model ParameterCategory {
   updatedAt   DateTime        @updatedAt
   items       ParameterItem[]
 
+  @@unique([tenantId, key])
+  @@index([tenantId])
   @@map("parameter_categories")
 }
 
 model ParameterItem {
   id              String            @id @default(uuid())
+  tenantId        String
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   categoryId      String
   category        ParameterCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   name            String
@@ -343,6 +430,7 @@ model ParameterItem {
   treasuryEntries TreasuryEntry[]
 
   @@unique([categoryId, name])
+  @@index([tenantId])
   @@map("parameter_items")
 }
 
@@ -358,6 +446,8 @@ enum StockMovementType {
 // amarilla, bajo critico = alerta roja y dispara borrador de compra.
 model Article {
   id             String              @id @default(uuid())
+  tenantId       String
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   name           String
   description    String?
   tipoProductoId String
@@ -375,11 +465,14 @@ model Article {
   proveedores    ProveedorProducto[]
   ordenItems     OrdenCompraItem[]
 
+  @@index([tenantId])
   @@map("articles")
 }
 
 model StockMovement {
   id        String            @id @default(uuid())
+  tenantId  String
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   articleId String
   article   Article           @relation(fields: [articleId], references: [id], onDelete: Cascade)
   type      StockMovementType
@@ -388,6 +481,7 @@ model StockMovement {
   createdAt DateTime          @default(now())
 
   @@index([articleId])
+  @@index([tenantId])
   @@map("stock_movements")
 }
 
@@ -417,6 +511,8 @@ enum SaleStatus {
 // mercancia" del wizard publico (ver appointments.service.ts).
 model Sale {
   id             String       @id @default(uuid())
+  tenantId       String
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   channel        SaleChannel  @default(POS)
   status         SaleStatus   @default(COMPLETED)
   clientId       String?
@@ -441,11 +537,14 @@ model Sale {
   @@index([clientId])
   @@index([sellerId])
   @@index([discountId])
+  @@index([tenantId])
   @@map("sales")
 }
 
 model SaleItem {
   id        String  @id @default(uuid())
+  tenantId  String
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   saleId    String
   sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
   articleId String
@@ -455,6 +554,7 @@ model SaleItem {
   subtotal  Int
 
   @@index([articleId])
+  @@index([tenantId])
   @@map("sale_items")
 }
 
@@ -471,6 +571,8 @@ enum WorkSessionCloseReason {
 // de horas trabajadas aplica la regla de 2hs en vez de confiar en logoutAt.
 model WorkSession {
   id             String                  @id @default(uuid())
+  tenantId       String
+  tenant         Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   userId         String
   user           User                    @relation(fields: [userId], references: [id])
   loginAt        DateTime                @default(now())
@@ -480,6 +582,7 @@ model WorkSession {
   createdAt      DateTime                @default(now())
 
   @@index([userId, loginAt])
+  @@index([tenantId])
   @@map("work_sessions")
 }
 
@@ -506,6 +609,8 @@ enum TreasuryEntrySource {
 // Cortes/Ventas (cutId/saleId), ver TreasuryService.
 model TreasuryEntry {
   id              String               @id @default(uuid())
+  tenantId        String
+  tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   type            TreasuryEntryType
   expenseKind     TreasuryExpenseKind?
   categoryId      String
@@ -522,6 +627,7 @@ model TreasuryEntry {
   createdAt       DateTime             @default(now())
 
   @@index([categoryId])
+  @@index([tenantId])
   @@map("treasury_entries")
 }
 
@@ -530,13 +636,13 @@ enum Plan {
   INTEGRAL
 }
 
-// Modulo Plan Integral: fila unica por instalacion (mismo patron singleton
-// que AppointmentSettings). No hay multi-tenancy real de datos - cada
-// barberia es un deploy propio, este flag solo prende/apaga las
-// funcionalidades premium (proveedores, ordenes de compra, reportes). Lo
-// setea el rol DEV desde /admin/plan.
+// Modulo Plan Integral: una fila por tenant (tenantId es la propia primary
+// key) - antes era singleton global (id fijo en 1) cuando no habia
+// multi-tenancy real. Lo setea el rol DEV de cada barberia desde
+// /admin/plan.
 model OrganizationSettings {
-  id        Int      @id @default(1)
+  tenantId  String   @id
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   plan      Plan     @default(BASICO)
   updatedAt DateTime @updatedAt
 
@@ -549,6 +655,8 @@ model OrganizationSettings {
 // Article.
 model Proveedor {
   id              String   @id @default(uuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   nombre          String
   contacto        String?
   telefono        String?
@@ -561,6 +669,7 @@ model Proveedor {
   productos ProveedorProducto[]
   ordenes   OrdenCompra[]
 
+  @@index([tenantId])
   @@map("proveedores")
 }
 
@@ -569,6 +678,8 @@ model Proveedor {
 // proveedor en las ordenes de compra automaticas.
 model ProveedorProducto {
   id                String    @id @default(uuid())
+  tenantId          String
+  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   proveedorId       String
   proveedor         Proveedor @relation(fields: [proveedorId], references: [id], onDelete: Cascade)
   articleId         String
@@ -580,6 +691,7 @@ model ProveedorProducto {
   updatedAt         DateTime  @updatedAt
 
   @@unique([proveedorId, articleId])
+  @@index([tenantId])
   @@map("proveedor_productos")
 }
 
@@ -597,6 +709,8 @@ enum OrdenCompraEstado {
 // BORRADOR; RECIBIDA da de alta el stock via StockService.increaseStock.
 model OrdenCompra {
   id                String            @id @default(uuid())
+  tenantId          String
+  tenant            Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   proveedorId       String
   proveedor         Proveedor         @relation(fields: [proveedorId], references: [id])
   estado            OrdenCompraEstado @default(BORRADOR)
@@ -609,18 +723,19 @@ model OrdenCompra {
 
   items OrdenCompraItem[]
 
+  @@index([tenantId])
   @@map("ordenes_compra")
 }
 
-// Modulo Landing publica: nombre, contacto y tema de marca del tenant. Fila
-// unica (id fijo en 1), mismo patron singleton que OrganizationSettings/
-// AppointmentSettings. Reemplaza el config que vivia hardcodeado en el
-// frontend (business.config.ts): con eso, personalizar una instalacion
-// implicaba tocar codigo y redeployar, lo cual no escala a multi-tenant.
+// Modulo Landing publica: nombre, contacto y tema de marca del tenant. Una
+// fila por tenant (tenantId es la propia primary key) - antes era singleton
+// global (id fijo en 1), lo cual asumia un solo negocio por deploy.
 // Editable desde /admin/negocio (Dev y Encargado), lectura publica sin auth
-// (la landing no tiene sesion) via publicBusinessSettingsRouter.
+// (la landing no tiene sesion) via publicBusinessSettingsRouter resolviendo
+// el tenant por slug (ver app.ts).
 model BusinessSettings {
-  id               Int      @id @default(1)
+  tenantId         String   @id
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   name             String   @default("Mi Barberia")
   tagline          String   @default("")
   logoUrl          String?
@@ -654,6 +769,8 @@ model BusinessSettings {
 
 model OrdenCompraItem {
   id             String      @id @default(uuid())
+  tenantId       String
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   ordenId        String
   orden          OrdenCompra @relation(fields: [ordenId], references: [id], onDelete: Cascade)
   articleId      String
@@ -663,6 +780,7 @@ model OrdenCompraItem {
   createdAt      DateTime    @default(now())
 
   @@unique([ordenId, articleId])
+  @@index([tenantId])
   @@map("orden_compra_items")
 }
 
@@ -700,7 +818,9 @@ enum DiscountType {
 // maxUsesPerUser queda sin aplicar por ahora (ver discounts.service.ts).
 model Discount {
   id                   String        @id @default(uuid())
-  code                 String        @unique
+  tenantId             String
+  tenant               Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  code                 String
   name                 String
   type                 DiscountType
   scope                DiscountScope @default(MERCH)
@@ -723,6 +843,8 @@ model Discount {
   cuts         Cut[]
   sales        Sale[]
 
+  @@unique([tenantId, code])
+  @@index([tenantId])
   @@map("discounts")
 }
 

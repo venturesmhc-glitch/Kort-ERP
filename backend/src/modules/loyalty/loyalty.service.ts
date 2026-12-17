@@ -1,10 +1,10 @@
-import type { Prisma } from '@prisma/client';
-import { prisma } from '../../lib/prisma.js';
+import { prisma, type Db } from '../../lib/prisma.js';
+import { getTenantId } from '../../lib/tenantContext.js';
 import { AppError, NotFoundError } from '../../utils/errors.js';
 import { getGrowthSettings } from '../growth-settings/growth-settings.service.js';
 import { createDiscount, deleteDiscount } from '../discounts/discounts.service.js';
 
-type TxClient = Prisma.TransactionClient;
+type TxClient = Db;
 
 interface ActivitySource {
   cutId?: string;
@@ -41,7 +41,7 @@ export async function recordClientActivity(
 
   await tx.client.update({ where: { id: clientId }, data: { loyaltyPoints: { increment: points } } });
   await tx.loyaltyTransaction.create({
-    data: { clientId, type: 'EARN', points, description, ...source },
+    data: { tenantId: getTenantId(), clientId, type: 'EARN', points, description, ...source },
   });
 }
 
@@ -88,6 +88,7 @@ export async function redeemPoints(clientId: string, points: number) {
       prisma.client.update({ where: { id: clientId }, data: { loyaltyPoints: { decrement: points } } }),
       prisma.loyaltyTransaction.create({
         data: {
+          tenantId: getTenantId(),
           clientId,
           type: 'REDEEM',
           points,

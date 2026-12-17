@@ -1,5 +1,6 @@
 import cron from 'node-cron';
-import { prisma } from '../../lib/prisma.js';
+import { prisma, prismaUnscoped } from '../../lib/prisma.js';
+import { getTenantId, runWithTenant } from '../../lib/tenantContext.js';
 import { env } from '../../config/env.js';
 import { normalizeWhatsappPhone, sendWhatsappTemplate } from '../../lib/notifications/whatsappProvider.js';
 import { getBusinessSettings } from '../business-settings/business-settings.service.js';
@@ -21,6 +22,7 @@ export async function scheduleReviewRequest(cut: { id: string; clientId: string 
 
     await prisma.scheduledClientMessage.create({
       data: {
+        tenantId: getTenantId(),
         kind: 'REVIEW_REQUEST',
         clientId: cut.clientId,
         cutId: cut.id,
@@ -32,12 +34,12 @@ export async function scheduleReviewRequest(cut: { id: string; clientId: string 
   }
 }
 
-// Barrido diario de clientes inactivos (ver Client.lastVisitAt): programa un
-// mensaje de reactivacion inmediato (sendAt = ahora) por cada cliente
-// elegible y marca lastReactivationSentAt ya mismo (no al enviarse) para que
-// una corrida que se superponga con la siguiente no lo vuelva a tomar antes
-// del cooldown.
-export async function runReactivationSweep(): Promise<void> {
+// Barrido de clientes inactivos de UN tenant (ver Client.lastVisitAt):
+// programa un mensaje de reactivacion inmediato (sendAt = ahora) por cada
+// cliente elegible y marca lastReactivationSentAt ya mismo (no al enviarse)
+// para que una corrida que se superponga con la siguiente no lo vuelva a
+// tomar antes del cooldown. Debe correr dentro de runWithTenant.
+async function runReactivationSweepForTenant(): Promise<void> {
   const settings = await getGrowthSettings();
   if (!settings.reactivationEnabled) return;
 
@@ -59,10 +61,24 @@ export async function runReactivationSweep(): Promise<void> {
     try {
       await prisma.client.update({ where: { id: candidate.id }, data: { lastReactivationSentAt: now } });
       await prisma.scheduledClientMessage.create({
-        data: { kind: 'REACTIVATION', clientId: candidate.id, sendAt: now },
+        data: { tenantId: getTenantId(), kind: 'REACTIVATION', clientId: candidate.id, sendAt: now },
       });
     } catch (error) {
       console.error('[RetentionService] No se pudo programar la reactivacion del cliente', candidate.id, error);
+    }
+  }
+}
+
+// Barrido diario sobre todos los tenants activos: cada uno se procesa dentro
+// de su propio contexto de tenant (settings, clientes y cupones son por
+// tenant). Un fallo en un tenant no frena a los demas.
+export async function runReactivationSweep(): Promise<void> {
+  const tenants = await prismaUnscoped.tenant.findMany({ where: { active: true }, select: { id: true } });
+  for (const tenant of tenants) {
+    try {
+      await runWithTenant(tenant.id, runReactivationSweepForTenant);
+    } catch (error) {
+      console.error('[RetentionService] Error en el barrido de reactivacion del tenant', tenant.id, error);
     }
   }
 }
@@ -136,8 +152,10 @@ export async function processDueClientMessages(): Promise<void> {
     include: { client: { select: { firstName: true, lastName: true, phone: true } } },
   });
 
+  // Cada mensaje se envia dentro del contexto de SU tenant (settings,
+  // cupones y datos del negocio se leen por tenant).
   for (const message of due) {
-    await processDueClientMessage(message);
+    await runWithTenant(message.tenantId, () => processDueClientMessage(message));
   }
 }
 
