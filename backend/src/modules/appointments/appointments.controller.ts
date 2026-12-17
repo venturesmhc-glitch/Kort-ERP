@@ -51,6 +51,11 @@ export async function updateAppointmentStatusHandler(req: Request, res: Response
   res.json(appointment);
 }
 
+export async function deleteAppointmentHandler(req: Request, res: Response) {
+  await appointmentsService.deleteAppointment(req.params.id, req.user!);
+  res.status(204).send();
+}
+
 export async function rescheduleAppointmentHandler(req: Request, res: Response) {
   const input = rescheduleAppointmentSchema.parse(req.body);
   const appointment = await appointmentsService.rescheduleAppointment(

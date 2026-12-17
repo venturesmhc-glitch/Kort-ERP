@@ -7,6 +7,7 @@ import {
   createAppointmentHandler,
   createPanelAppointmentHandler,
   createWorkScheduleHandler,
+  deleteAppointmentHandler,
   deleteWorkScheduleHandler,
   getAvailabilityHandler,
   getSettingsHandler,
@@ -26,6 +27,7 @@ appointmentsRouter.use(verifyToken, authorize('DEV', 'ENCARGADO', 'BARBERO'));
 appointmentsRouter.get('/', asyncHandler(listAppointmentsHandler));
 appointmentsRouter.post('/', asyncHandler(createPanelAppointmentHandler));
 appointmentsRouter.put('/:id/status', asyncHandler(updateAppointmentStatusHandler));
+appointmentsRouter.delete('/:id', asyncHandler(deleteAppointmentHandler));
 appointmentsRouter.put('/:id/reschedule', asyncHandler(rescheduleAppointmentHandler));
 
 appointmentsRouter.get('/schedules', asyncHandler(listWorkSchedulesHandler));

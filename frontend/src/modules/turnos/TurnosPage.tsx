@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   createHorarioRequest,
   deleteHorarioRequest,
+  deleteTurnoRequest,
   getAppointmentSettingsRequest,
   listHorariosRequest,
   listTurnosRequest,
@@ -84,13 +85,28 @@ export function TurnosPage() {
   // reemplazarlo en el estado local; el resumen lateral (que si puede
   // cambiar, ej. "Cobrado hoy" al completar un turno) se refresca en
   // segundo plano sin tapar la pantalla.
-  async function handleEstadoChange(id: string, estado: TurnoEstado) {
+  // Devuelven true si salio bien, para que la hoja del turno solo se cierre
+  // cuando corresponde (si falla queda abierta con el aviso de error).
+  async function handleEstadoChange(id: string, estado: TurnoEstado, tipoCorteId?: string): Promise<boolean> {
     try {
-      const updated = await updateTurnoEstadoRequest(id, estado);
+      const updated = await updateTurnoEstadoRequest(id, estado, tipoCorteId);
       setTurnos((prev) => [...prev.map((t) => (t.id === id ? updated : t))].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)));
       summary.refresh();
+      return true;
     } catch (err) {
       toast.error(toErrorMessage(err, 'No se pudo actualizar el estado del turno.'));
+      return false;
+    }
+  }
+
+  async function handleEliminarTurno(id: string): Promise<boolean> {
+    try {
+      await deleteTurnoRequest(id);
+      setTurnos((prev) => prev.filter((t) => t.id !== id));
+      return true;
+    } catch (err) {
+      toast.error(toErrorMessage(err, 'No se pudo eliminar el turno.'));
+      return false;
     }
   }
 
@@ -230,6 +246,7 @@ export function TurnosPage() {
                 horarios={horarios}
                 slotMinutos={slotMinutos ?? 30}
                 onEstadoChange={handleEstadoChange}
+                onDelete={handleEliminarTurno}
                 onCreated={async () => {
                   await loadAll(true);
                   summary.refresh();

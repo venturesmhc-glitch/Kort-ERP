@@ -569,6 +569,31 @@ export async function updateAppointmentStatus(
   user: AuthUser
 ) {
   const appointment = await getOwnedAppointment(id, user);
+
+  if (input.tipoCorteId && input.tipoCorteId !== appointment.tipoCorteId) {
+    const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: input.tipoCorteId } });
+    if (!tipoCorte || tipoCorte.deletedAt || !tipoCorte.active) {
+      throw new NotFoundError('Tipo de corte no encontrado');
+    }
+    const alreadyCut = await prisma.cut.findUnique({ where: { appointmentId: appointment.id } });
+    if (alreadyCut) {
+      throw new ConflictError('El turno ya fue cobrado, no se puede cambiar el servicio');
+    }
+    await prisma.appointment.update({
+      where: { id: appointment.id },
+      data: { tipoCorteId: input.tipoCorteId },
+    });
+  }
+
+  // Completar un turno desde la Agenda tiene que generar el corte (y su
+  // ingreso en Tesoreria) igual que completarlo desde Cortes vinculando el
+  // turno del dia. Se crea ANTES de marcar COMPLETED: si falla (ej. el tipo de
+  // corte no tiene precio) el turno no queda "completado" sin corte.
+  // createCutFromAppointment es idempotente (no duplica si ya existe).
+  if (input.status === 'COMPLETED') {
+    await createCutFromAppointment(appointment.id);
+  }
+
   const updated = await prisma.appointment.update({
     where: { id: appointment.id },
     data: { status: input.status as AppointmentStatus },
@@ -579,16 +604,27 @@ export async function updateAppointmentStatus(
     await NotificationService.cancelPendingReminders(updated.id);
   }
 
-  // Completar un turno desde la Agenda tiene que generar el corte (y su
-  // ingreso en Tesoreria) igual que completarlo desde Cortes vinculando el
-  // turno del dia - antes solo cambiaba el status y el corte nunca se
-  // registraba. createCutFromAppointment es idempotente (no duplica si ya
-  // existe un corte vinculado a este turno).
-  if (input.status === 'COMPLETED') {
-    await createCutFromAppointment(updated.id);
+  return updated;
+}
+
+// "No vino" / turno que ya no corresponde: se elimina (no se cancela) porque
+// el unique [barberoId, scheduledAt] haria que un turno cancelado siga
+// bloqueando ese horario para un walk-in o una reserva nueva. Un turno ya
+// cobrado (con corte) no se puede eliminar: el corte se corrige desde Cortes.
+export async function deleteAppointment(id: string, user: AuthUser) {
+  const appointment = await getOwnedAppointment(id, user);
+
+  const cut = await prisma.cut.findUnique({ where: { appointmentId: appointment.id } });
+  if (cut) {
+    throw new ConflictError('El turno ya fue cobrado, no se puede eliminar');
   }
 
-  return updated;
+  await prisma.$transaction([
+    // Pedido de merch vinculado: queda como pedido suelto, no se pierde.
+    prisma.sale.updateMany({ where: { appointmentId: appointment.id }, data: { appointmentId: null } }),
+    // Los recordatorios programados se borran en cascada con el turno.
+    prisma.appointment.delete({ where: { id: appointment.id } }),
+  ]);
 }
 
 export async function rescheduleAppointment(

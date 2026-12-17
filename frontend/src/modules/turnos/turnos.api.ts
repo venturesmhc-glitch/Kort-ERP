@@ -161,12 +161,22 @@ export async function listTurnosRequest(): Promise<Turno[]> {
   return dtos.map(toTurno);
 }
 
-export async function updateTurnoEstadoRequest(id: string, estado: TurnoEstado): Promise<Turno> {
+// tipoCorteId: solo al completar, si el servicio realmente hecho difiere del
+// reservado (ej. pidio corte y se hizo corte + barba).
+export async function updateTurnoEstadoRequest(
+  id: string,
+  estado: TurnoEstado,
+  tipoCorteId?: string
+): Promise<Turno> {
   const dto = await apiRequest<AppointmentDto>(`/appointments/${id}/status`, {
     method: 'PUT',
-    body: { status: ESTADO_TO_BACKEND[estado] },
+    body: { status: ESTADO_TO_BACKEND[estado], tipoCorteId },
   });
   return toTurno(dto);
+}
+
+export function deleteTurnoRequest(id: string): Promise<void> {
+  return apiRequest<void>(`/appointments/${id}`, { method: 'DELETE' });
 }
 
 // --- Wizard publico (sin auth) ---

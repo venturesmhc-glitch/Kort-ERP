@@ -49,6 +49,9 @@ export const createPanelAppointmentSchema = z
 
 export const updateAppointmentStatusSchema = z.object({
   status: z.enum(['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED']),
+  // Al completar, el barbero puede cambiar el servicio realmente hecho (ej.
+  // pidio corte y se hizo corte + barba): el corte se registra con este.
+  tipoCorteId: z.string().uuid('Tipo de corte invalido').optional(),
 });
 
 export const rescheduleAppointmentSchema = z.object({

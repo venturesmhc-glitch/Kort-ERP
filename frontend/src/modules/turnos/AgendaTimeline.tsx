@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { listBarberosRequest } from '../users/users.api';
 import type { AppUser } from '../users/users.types';
-import { TURNO_ESTADO_LABELS, type Horario, type Turno, type TurnoEstado } from './turnos.types';
+import type { Horario, Turno, TurnoEstado } from './turnos.types';
 import { diaSemanaFromIso, minutesToTime, nowMinutes, timeToMinutes } from './agenda.utils';
-import { formatCurrency, formatDate, shiftIso, todayIso } from '../../lib/format';
+import { formatDate, shiftIso, todayIso } from '../../lib/format';
 import { EmptyState } from '../../components/AsyncState';
 import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
 import type { CatalogItem } from '../catalogs/catalogs.types';
 import { useAuth } from '../auth/AuthContext';
 import { QuickTurnoSheet } from './QuickTurnoSheet';
+import { TurnoSheet } from './TurnoSheet';
 
 const HOUR_HEIGHT = 60;
 const DEFAULT_START_HOUR = 9;
@@ -18,7 +19,8 @@ interface AgendaTimelineProps {
   turnos: Turno[];
   horarios: Horario[];
   slotMinutos: number;
-  onEstadoChange: (id: string, estado: TurnoEstado) => Promise<void>;
+  onEstadoChange: (id: string, estado: TurnoEstado, tipoCorteId?: string) => Promise<boolean>;
+  onDelete: (id: string) => Promise<boolean>;
   // Recarga la agenda despues de cargar un turno desde la carga rapida.
   onCreated: () => Promise<void>;
 }
@@ -34,7 +36,7 @@ function computeFreeGaps(rangeStart: number, rangeEnd: number, occupied: [number
   return gaps.filter(([start, end]) => end - start >= minGap);
 }
 
-export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, onCreated }: AgendaTimelineProps) {
+export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, onDelete, onCreated }: AgendaTimelineProps) {
   const { user } = useAuth();
   const lockedBarberoId = user?.role === 'BARBERO' ? user.id : undefined;
   const [tiposCorte, setTiposCorte] = useState<CatalogItem[]>([]);
@@ -64,8 +66,6 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
       .then(setTiposCorte)
       .catch(() => undefined);
   }, []);
-
-  const precioPorTipo = useMemo(() => new Map(tiposCorte.map((t) => [t.id, t.precio])), [tiposCorte]);
 
   function openQuick(hora?: string, barberoId?: string) {
     const defaultBarbero =
@@ -185,8 +185,19 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
               estado === 'current'
                 ? Math.min(100, Math.max(0, ((nowM - timeToMinutes(turno.hora)) / slotMinutos) * 100))
                 : 0;
-            const proximoEstado: TurnoEstado | null =
-              turno.estado === 'pendiente' ? 'confirmado' : turno.estado === 'confirmado' ? 'completado' : null;
+            // Accion rapida del turno: un pendiente futuro se confirma con un
+            // toque; si ya es la hora (o confirmado) el toque abre la hoja de
+            // cobro, donde se puede ajustar el servicio o marcar "no vino".
+            const llego =
+              turno.fecha < todayIso() || (turno.fecha === todayIso() && timeToMinutes(turno.hora) <= nowM);
+            const accion: 'confirmar' | 'cobrar' | null =
+              turno.estado === 'confirmado'
+                ? 'cobrar'
+                : turno.estado === 'pendiente'
+                  ? llego
+                    ? 'cobrar'
+                    : 'confirmar'
+                  : null;
             return (
               <div
                 key={turno.id}
@@ -213,16 +224,23 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
                     <div className="agenda-event-progress-fill" style={{ width: `${progresoPct}%` }} />
                   </div>
                 )}
-                {proximoEstado && (
+                {accion && (
                   <button
                     type="button"
                     className="agenda-event-quick-action"
-                    title={proximoEstado === 'confirmado' ? 'Confirmar turno' : 'Marcar como completado'}
-                    aria-label={proximoEstado === 'confirmado' ? 'Confirmar turno' : 'Marcar como completado'}
+                    title={accion === 'confirmar' ? 'Confirmar turno' : 'Cobrar'}
+                    aria-label={accion === 'confirmar' ? 'Confirmar turno' : 'Cobrar'}
                     disabled={actualizandoId === turno.id}
-                    onClick={(event) => handleQuickEstadoChange(event, turno, proximoEstado)}
+                    onClick={(event) => {
+                      if (accion === 'confirmar') {
+                        handleQuickEstadoChange(event, turno, 'confirmado');
+                      } else {
+                        event.stopPropagation();
+                        setTurnoAbierto(turno);
+                      }
+                    }}
                   >
-                    {actualizandoId === turno.id ? '…' : '✓'}
+                    {actualizandoId === turno.id ? '…' : accion === 'confirmar' ? '✓' : '$'}
                   </button>
                 )}
               </div>
@@ -293,77 +311,20 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
       )}
 
       {turnoAbierto && (
-        <div className="sheet-overlay" role="dialog" aria-modal="true" onClick={() => setTurnoAbierto(null)}>
-          <div className="sheet" onClick={(event) => event.stopPropagation()}>
-            <div className="sheet-handle" />
-            <div className="sheet-header">
-              <span className="sidebar-account-name">
-                {turnoAbierto.clienteNombre} {turnoAbierto.clienteApellido}
-              </span>
-            </div>
-            <div>
-              <div className="agenda-detail-row">
-                <span className="agenda-detail-label">Codigo</span>
-                <span className="font-mono">{turnoAbierto.codigo}</span>
-              </div>
-              <div className="agenda-detail-row">
-                <span className="agenda-detail-label">Cuando</span>
-                <span>
-                  {formatDate(turnoAbierto.fecha)} · {turnoAbierto.hora}
-                </span>
-              </div>
-              <div className="agenda-detail-row">
-                <span className="agenda-detail-label">Con</span>
-                <span>{turnoAbierto.barberoNombre}</span>
-              </div>
-              <div className="agenda-detail-row">
-                <span className="agenda-detail-label">Servicio</span>
-                <span>
-                  {turnoAbierto.tipoCorteNombre}
-                  {precioPorTipo.get(turnoAbierto.tipoCorteId)
-                    ? ` · ${formatCurrency(precioPorTipo.get(turnoAbierto.tipoCorteId) as number)}`
-                    : ''}
-                </span>
-              </div>
-              <div className="agenda-detail-row">
-                <span className="agenda-detail-label">Telefono</span>
-                <span>{turnoAbierto.clienteTelefono}</span>
-              </div>
-            </div>
-            {(turnoAbierto.estado === 'pendiente' || turnoAbierto.estado === 'confirmado') && (
-              <button
-                type="button"
-                className="button-primary button-block"
-                style={{ marginTop: 14 }}
-                onClick={async () => {
-                  await onEstadoChange(turnoAbierto.id, 'completado');
-                  setTurnoAbierto(null);
-                }}
-              >
-                Cobrar y completar
-                {precioPorTipo.get(turnoAbierto.tipoCorteId)
-                  ? ` · ${formatCurrency(precioPorTipo.get(turnoAbierto.tipoCorteId) as number)}`
-                  : ''}
-              </button>
-            )}
-            <div className="agenda-status-actions">
-              {Object.entries(TURNO_ESTADO_LABELS).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`agenda-status-pill${turnoAbierto.estado === key ? ' active' : ''}`}
-                  disabled={turnoAbierto.estado === key}
-                  onClick={async () => {
-                    await onEstadoChange(turnoAbierto.id, key as TurnoEstado);
-                    setTurnoAbierto(null);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <TurnoSheet
+          turno={turnoAbierto}
+          tiposCorte={tiposCorte}
+          onClose={() => setTurnoAbierto(null)}
+          onConfirmar={async (turno) => {
+            if (await onEstadoChange(turno.id, 'confirmado')) setTurnoAbierto(null);
+          }}
+          onCobrar={async (turno, tipoCorteId) => {
+            if (await onEstadoChange(turno.id, 'completado', tipoCorteId)) setTurnoAbierto(null);
+          }}
+          onEliminar={async (turno) => {
+            if (await onDelete(turno.id)) setTurnoAbierto(null);
+          }}
+        />
       )}
 
       {quick && (
