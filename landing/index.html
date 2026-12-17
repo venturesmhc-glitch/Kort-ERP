@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kort — El sistema de gestión para barberías y centros de estética</title>
+  <meta name="description" content="Kort reúne turnos online, clientes, caja, stock, ventas y reportes en un solo sistema pensado para el celular. Hecho en Mendoza por Kort Studios." />
+  <meta name="theme-color" content="#1f2a5a" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Kort — Gestión integral para barberías" />
+  <meta property="og:description" content="Turnos online, clientes, caja, stock, ventas y reportes en un solo lugar. Pedí una demo para tu barbería." />
+  <meta property="og:locale" content="es_AR" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f2a5a'/%3E%3Cg fill='none' stroke='%23f26b4f' stroke-width='4' stroke-linecap='round'%3E%3Ccircle cx='19' cy='20' r='6'/%3E%3Ccircle cx='19' cy='44' r='6'/%3E%3Cpath d='M24 24 50 50M24 40 50 14'/%3E%3C/g%3E%3C/svg%3E" />
+
+  <style>
+    /* ---------- Tokens (misma identidad visual que el sistema Kort) ---------- */
+    :root {
+      --bg: #f4f3f9;
+      --surface: #ffffff;
+      --surface-alt: #e9e8f3;
+      --border: #e0dfec;
+      --text: #17172b;
+      --muted: #5d5c78;
+      --primary: #1f2a5a;
+      --primary-soft: #b8bde0;
+      --on-primary: #f4f3f9;
+      --accent: #f26b4f;
+      --accent-ink: #9a3a22;
+      --accent-bg: #fdece7;
+      --success: #1f6b52;
+      --success-bg: #e6f4ee;
+      --wa: #1faa59;
+      --radius: 18px;
+      --shadow: 0 1px 2px rgba(23, 23, 43, .06), 0 12px 32px -12px rgba(31, 42, 90, .22);
+      --max: 1120px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    img, svg { display: block; max-width: 100%; }
+    a { color: inherit; }
+    h1, h2, h3 { line-height: 1.15; margin: 0; letter-spacing: -0.02em; }
+    p { margin: 0; }
+    ul { margin: 0; padding: 0; list-style: none; }
+
+    .wrap { width: min(100% - 40px, var(--max)); margin-inline: auto; }
+    section { padding: 88px 0; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--accent-ink);
+      background: var(--accent-bg);
+      padding: 6px 12px; border-radius: 999px;
+    }
+    .section-head { max-width: 680px; margin-bottom: 48px; }
+    .section-head h2 { font-size: clamp(28px, 4.2vw, 42px); margin: 16px 0 14px; }
+    .section-head p { color: var(--muted); font-size: 18px; }
+    .section-head.center { margin-inline: auto; text-align: center; }
+
+    /* ---------- Botones ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 52px; padding: 0 26px;
+      border-radius: 999px; border: 2px solid transparent;
+      font: inherit; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:focus-visible, a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .btn-wa { background: var(--wa); color: #fff; box-shadow: 0 10px 24px -10px rgba(31, 170, 89, .7); }
+    .btn-wa:hover { background: #189a4e; }
+    .btn-ghost { border-color: rgba(244, 243, 249, .35); color: var(--on-primary); }
+    .btn-ghost:hover { background: rgba(255, 255, 255, .08); }
+    .btn-outline { border-color: var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary); color: var(--on-primary); }
+    .btn svg { width: 22px; height: 22px; flex: none; }
+
+    /* ---------- Header ---------- */
+    header.top {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(244, 243, 249, .9);
+      backdrop-filter: saturate(1.4) blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .top-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 22px; letter-spacing: -0.03em; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: var(--accent); display: grid; place-items: center; }
+    .brand-mark svg { width: 20px; height: 20px; }
+    nav.main { display: flex; align-items: center; gap: 28px; }
+    nav.main a:not(.btn) { text-decoration: none; font-weight: 600; font-size: 15px; color: var(--muted); }
+    nav.main a:not(.btn):hover { color: var(--primary); }
+    nav.main .btn { min-height: 44px; padding: 0 20px; font-size: 15px; }
+    .menu-toggle { display: none; background: none; border: 0; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; color: var(--primary); place-items: center; }
+    .menu-toggle svg { width: 26px; height: 26px; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      background:
+        radial-gradient(900px 480px at 85% -10%, rgba(242, 107, 79, .28), transparent 60%),
+        radial-gradient(700px 420px at -5% 110%, rgba(184, 189, 224, .18), transparent 60%),
+        var(--primary);
+      color: var(--on-primary);
+      padding: 72px 0 96px;
+      overflow: hidden;
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: center; }
+    .hero .eyebrow { background: rgba(242, 107, 79, .18); color: #ffc2b5; }
+    .hero h1 { font-size: clamp(36px, 6vw, 62px); margin: 20px 0 20px; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p.lead { font-size: clamp(18px, 2.2vw, 21px); color: var(--primary-soft); max-width: 540px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
+    .hero-points { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 30px; font-size: 15px; color: var(--primary-soft); }
+    .hero-points li { display: flex; align-items: center; gap: 8px; }
+    .hero-points svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+
+    /* Maqueta de celular (HTML/CSS, sin imagenes) */
+    .phone-stage { position: relative; display: grid; place-items: center; min-height: 520px; }
+    .phone {
+      width: 290px; background: #0e1020; border-radius: 40px; padding: 11px;
+      box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08);
+      transform: rotate(3deg);
+    }
+    .screen { background: var(--bg); color: var(--text); border-radius: 30px; padding: 18px 14px 16px; min-height: 500px; }
+    .screen-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .screen-top strong { font-size: 18px; letter-spacing: -.02em; }
+    .screen-top span { font-size: 12px; color: var(--muted); }
+    .chips { display: flex; gap: 6px; margin-bottom: 14px; }
+    .chip { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--surface-alt); color: var(--muted); }
+    .chip.on { background: var(--primary); color: var(--on-primary); }
+    .turno { display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+    .turno time { font-size: 13px; font-weight: 800; color: var(--primary); }
+    .turno b { display: block; font-size: 13px; }
+    .turno small { color: var(--muted); font-size: 11px; }
+    .tag { font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 999px; }
+    .tag.ok { background: var(--success-bg); color: var(--success); }
+    .tag.wait { background: var(--accent-bg); color: var(--accent-ink); }
+    .turno.now { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(242, 107, 79, .15); }
+    .caja { margin-top: 12px; background: var(--primary); color: var(--on-primary); border-radius: 16px; padding: 14px; display: flex; justify-content: space-between; align-items: end; }
+    .caja small { color: var(--primary-soft); font-size: 11px; display: block; }
+    .caja strong { font-size: 22px; letter-spacing: -.02em; }
+    .float-card {
+      position: absolute; background: var(--surface); color: var(--text);
+      border-radius: 16px; padding: 12px 16px; box-shadow: var(--shadow);
+      display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700;
+    }
+    .float-card small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+    .float-card .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+    .float-card .ic svg { width: 20px; height: 20px; }
+    .fc-1 { left: -14px; top: 70px; } .fc-1 .ic { background: var(--success-bg); color: var(--success); }
+    .fc-2 { right: -10px; bottom: 80px; } .fc-2 .ic { background: var(--accent-bg); color: var(--accent-ink); }
+
+    /* ---------- Franja ---------- */
+    .strip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 28px 0; }
+    .strip ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; }
+    .strip strong { display: block; font-size: 22px; color: var(--primary); letter-spacing: -.02em; }
+    .strip span { font-size: 14px; color: var(--muted); }
+
+    /* ---------- Antes / despues ---------- */
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .panel { border-radius: var(--radius); padding: 32px; }
+    .panel h3 { font-size: 22px; margin-bottom: 18px; }
+    .panel li { display: flex; gap: 12px; padding: 9px 0; font-size: 16px; }
+    .panel li svg { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+    .panel.before { background: var(--surface); border: 1px solid var(--border); }
+    .panel.before li { color: var(--muted); }
+    .panel.before svg { color: #b3261e; }
+    .panel.after { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow); }
+    .panel.after svg { color: var(--accent); }
+
+    /* ---------- Funciones ---------- */
+    #funciones { background: var(--surface); }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 28px; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--primary-soft); }
+    .ico { width: 52px; height: 52px; border-radius: 15px; background: var(--primary); color: var(--accent); display: grid; place-items: center; margin-bottom: 20px; }
+    .ico svg { width: 26px; height: 26px; }
+    .card h3 { font-size: 20px; margin-bottom: 10px; }
+    .card p { color: var(--muted); font-size: 16px; }
+    .badge { display: inline-block; margin-top: 14px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--accent-ink); background: var(--accent-bg); padding: 4px 10px; border-radius: 999px; }
+
+    /* ---------- Reserva online ---------- */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+    .split h2 { font-size: clamp(28px, 4.2vw, 42px); margin: 16px 0 16px; }
+    .split > div > p { color: var(--muted); font-size: 18px; }
+    .checks { margin-top: 24px; display: grid; gap: 14px; }
+    .checks li { display: flex; gap: 12px; align-items: flex-start; }
+    .checks svg { width: 24px; height: 24px; color: var(--success); flex: none; margin-top: 1px; }
+    .checks b { display: block; }
+    .checks span { color: var(--muted); font-size: 15px; }
+    .booking { background: var(--surface); border: 1px solid var(--border); border-radius: 26px; padding: 26px; box-shadow: var(--shadow); max-width: 420px; margin-inline: auto; width: 100%; }
+    .booking .steps { display: flex; gap: 6px; margin-bottom: 20px; }
+    .booking .steps i { flex: 1; height: 5px; border-radius: 9px; background: var(--surface-alt); }
+    .booking .steps i.on { background: var(--accent); }
+    .booking h4 { margin: 0 0 14px; font-size: 18px; }
+    .opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 16px; margin-bottom: 10px; font-weight: 600; font-size: 15px; }
+    .opt small { color: var(--muted); font-weight: 500; }
+    .opt.sel { border-color: var(--primary); background: var(--surface-alt); }
+    .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0 18px; }
+    .slots span { text-align: center; padding: 9px 0; border-radius: 10px; border: 1.5px solid var(--border); font-size: 14px; font-weight: 700; }
+    .slots .sel { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .booking .fake-btn { display: block; text-align: center; background: var(--accent); color: #2a0f08; font-weight: 800; padding: 14px; border-radius: 999px; }
+
+    /* ---------- Roles ---------- */
+    #equipo { background: var(--primary); color: var(--on-primary); }
+    #equipo .section-head p { color: var(--primary-soft); }
+    #equipo .eyebrow { background: rgba(242, 107, 79, .18); color: #ffc2b5; }
+    .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .role { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); border-radius: var(--radius); padding: 28px; }
+    .role h3 { font-size: 22px; margin-bottom: 6px; }
+    .role > p { color: var(--primary-soft); font-size: 15px; margin-bottom: 18px; }
+    .role li { display: flex; gap: 10px; padding: 6px 0; font-size: 15px; }
+    .role li svg { width: 20px; height: 20px; color: var(--accent); flex: none; margin-top: 2px; }
+
+    /* ---------- Como empezar ---------- */
+    .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; counter-reset: paso; }
+    .step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px 28px; counter-increment: paso; }
+    .step::before {
+      content: counter(paso); display: grid; place-items: center;
+      width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #2a0f08; font-weight: 800; font-size: 20px; margin-bottom: 18px;
+    }
+    .step h3 { font-size: 20px; margin-bottom: 8px; }
+    .step p { color: var(--muted); }
+
+    /* ---------- Planes ---------- */
+    #planes { background: var(--surface); }
+    .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 880px; margin-inline: auto; }
+    .plan { position: relative; background: var(--bg); border: 1.5px solid var(--border); border-radius: 24px; padding: 36px 32px; display: flex; flex-direction: column; }
+    .plan.featured { background: var(--primary); color: var(--on-primary); border-color: var(--primary); box-shadow: var(--shadow); }
+    .plan .tagline { color: var(--muted); font-size: 15px; margin-top: 6px; }
+    .plan.featured .tagline { color: var(--primary-soft); }
+    .plan h3 { font-size: 26px; }
+    .plan .pop { position: absolute; top: -14px; right: 24px; background: var(--accent); color: #2a0f08; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 6px 14px; border-radius: 999px; }
+    .price { margin: 22px 0; padding: 16px 0; border-block: 1px solid var(--border); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+    .plan.featured .price { border-color: rgba(255, 255, 255, .15); }
+    .price small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+    .plan.featured .price small { color: var(--primary-soft); }
+    .plan ul { display: grid; gap: 11px; margin-bottom: 28px; flex: 1; align-content: start; }
+    .plan li { display: flex; gap: 10px; font-size: 15.5px; }
+    .plan li svg { width: 20px; height: 20px; color: var(--success); flex: none; margin-top: 2px; }
+    .plan.featured li svg { color: var(--accent); }
+    .plan .plus { font-weight: 800; color: #ffc2b5; }
+    .plans-note { text-align: center; color: var(--muted); margin-top: 28px; font-size: 15px; }
+
+    /* ---------- FAQ ---------- */
+    .faq { max-width: 780px; margin-inline: auto; display: grid; gap: 12px; }
+    .faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 4px 22px; }
+    .faq summary { cursor: pointer; font-weight: 700; padding: 18px 0; list-style: none; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; font-size: 26px; color: var(--accent); line-height: 1; transition: transform .2s; flex: none; }
+    .faq details[open] summary::after { transform: rotate(45deg); }
+    .faq details p { color: var(--muted); padding: 0 0 18px; }
+
+    /* ---------- Contacto ---------- */
+    #contacto { background-color: var(--primary); color: var(--on-primary); padding-bottom: 72px;
+      background-image: radial-gradient(800px 420px at 100% 0%, rgba(242, 107, 79, .25), transparent 60%); }
+    .contact-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+    .contact-grid h2 { font-size: clamp(30px, 4.6vw, 46px); margin-bottom: 16px; }
+    .contact-grid > div > p { color: var(--primary-soft); font-size: 19px; max-width: 480px; }
+    .contact-grid .btn { margin-top: 28px; }
+    .contact-list { display: grid; gap: 14px; }
+    .contact-item { display: flex; align-items: center; gap: 16px; text-decoration: none; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; padding: 18px 20px; transition: background .15s; }
+    a.contact-item:hover { background: rgba(255, 255, 255, .13); }
+    .contact-item .ic { width: 46px; height: 46px; border-radius: 14px; background: var(--accent); color: #2a0f08; display: grid; place-items: center; flex: none; }
+    .contact-item .ic svg { width: 22px; height: 22px; }
+    .contact-item small { display: block; color: var(--primary-soft); font-size: 13px; }
+    .contact-item b { font-size: 17px; overflow-wrap: anywhere; }
+
+    footer { background: #141b3d; color: var(--primary-soft); padding: 28px 0; font-size: 14px; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    footer a { text-decoration: none; } footer a:hover { color: #fff; }
+
+    /* Boton flotante de WhatsApp (solo celular) */
+    .wa-float { display: none; position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 60px; height: 60px; border-radius: 50%; background: var(--wa); color: #fff; place-items: center; box-shadow: 0 10px 26px -6px rgba(0, 0, 0, .45); }
+    .wa-float svg { width: 32px; height: 32px; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 980px) {
+      section { padding: 68px 0; }
+      .hero-grid, .split, .contact-grid { grid-template-columns: 1fr; gap: 44px; }
+      .grid, .roles, .how { grid-template-columns: 1fr 1fr; }
+      .phone-stage { min-height: 0; padding: 20px 0; }
+      .fc-1 { left: 0; } .fc-2 { right: 0; }
+    }
+    @media (max-width: 720px) {
+      body { font-size: 16px; }
+      .menu-toggle { display: grid; }
+      nav.main {
+        position: absolute; top: 68px; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0;
+        background: var(--bg); border-bottom: 1px solid var(--border); padding: 8px 20px 16px;
+        display: none;
+      }
+      nav.main.open { display: flex; }
+      nav.main a:not(.btn) { padding: 14px 0; font-size: 17px; border-bottom: 1px solid var(--border); }
+      nav.main .btn { margin-top: 14px; }
+      .hero { padding: 48px 0 64px; }
+      .hero-actions .btn { width: 100%; }
+      .strip ul { grid-template-columns: 1fr 1fr; }
+      .compare, .grid, .roles, .how, .plans { grid-template-columns: 1fr; }
+      .panel, .plan { padding: 26px 22px; }
+      .float-card { display: none; }
+      .phone { transform: none; }
+      .wa-float { display: grid; }
+      .contact-grid .btn { width: 100%; }
+      footer .wrap { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Iconos reutilizables -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10" stroke-width="2"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></symbol>
+      <symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+      <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+      <symbol id="i-scissors" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="4.5" cy="5" r="1.8"/><circle cx="4.5" cy="13" r="1.8"/><path d="M6 6.2 15.5 15.5M6 11.8 15.5 2.5"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></symbol>
+      <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M11 18.5h2"/></symbol>
+      <symbol id="i-wa" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.25-1.38A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.2 15.04l-.3-.18-3.1.82.83-3.03-.2-.31A8.1 8.1 0 0 1 12.04 3.8zm-3.2 3.9c-.2 0-.5.07-.76.35-.26.29-1 .98-1 2.4s1.03 2.78 1.17 2.97c.15.2 2 3.2 4.9 4.36 2.4.95 2.9.76 3.42.71.52-.05 1.68-.69 1.92-1.35.23-.66.23-1.23.16-1.35-.07-.12-.26-.19-.54-.33s-1.68-.83-1.94-.92c-.26-.1-.45-.14-.64.14-.19.29-.73.92-.9 1.1-.16.2-.33.22-.62.07-.28-.14-1.2-.44-2.28-1.4-.84-.75-1.41-1.68-1.58-1.96-.16-.29-.02-.44.12-.58.13-.13.28-.33.43-.5.14-.17.19-.29.28-.48.1-.2.05-.36-.02-.5-.07-.15-.64-1.58-.9-2.16-.23-.5-.47-.5-.64-.51z"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ===== Header ===== -->
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#inicio" aria-label="Kort, ir al inicio">
+        <span class="brand-mark"><svg><use href="#i-scissors"/></svg></span>
+        Kort
+      </a>
+      <nav class="main" id="menu" aria-label="Principal">
+        <a href="#funciones">Funciones</a>
+        <a href="#reserva">Reserva online</a>
+        <a href="#planes">Planes</a>
+        <a href="#preguntas">Preguntas</a>
+        <a href="#contacto">Contacto</a>
+        <a class="btn btn-wa" href="https://wa.me/5492634754788?text=Hola!%20Quiero%20conocer%20Kort%20para%20mi%20barber%C3%ADa" target="_blank" rel="noopener">
+          <svg><use href="#i-wa"/></svg> Escribinos
+        </a>
+      </nav>
+      <button class="menu-toggle" id="menuBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== Hero ===== -->
+    <div class="hero" id="inicio">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow">Sistema para barberías y centros de estética</span>
+          <h1>Tu barbería, <em>ordenada</em> y llena de turnos.</h1>
+          <p class="lead">Kort junta la agenda, los clientes, la caja, el stock y las ventas en un solo lugar. Lo manejás desde el celular, sin planillas ni cuadernos.</p>
+          <div class="hero-actions">
+            <a class="btn btn-wa" href="https://wa.me/5492634754788?text=Hola!%20Quiero%20conocer%20Kort%20para%20mi%20barber%C3%ADa" target="_blank" rel="noopener">
+              <svg><use href="#i-wa"/></svg> Pedí una demo por WhatsApp
+            </a>
+            <a class="btn btn-ghost" href="#funciones">Ver qué incluye</a>
+          </div>
+          <ul class="hero-points">
+            <li><svg><use href="#i-check"/></svg> Pensado para usar desde el celular</li>
+            <li><svg><use href="#i-check"/></svg> Tus clientes reservan solos</li>
+            <li><svg><use href="#i-check"/></svg> Sin instalar nada</li>
+          </ul>
+        </div>
+
+        <div class="phone-stage" aria-hidden="true">
+          <div class="phone">
+            <div class="screen">
+              <div class="screen-top"><strong>Agenda de hoy</strong><span>Ejemplo</span></div>
+              <div class="chips"><span class="chip on">Todos</span><span class="chip">Barbero 1</span><span class="chip">Barbero 2</span></div>
+              <div class="turno"><time>10:00</time><div><b>Nicolás R.</b><small>Corte + barba</small></div><span class="tag ok">Cobrado</span></div>
+              <div class="turno now"><time>11:00</time><div><b>Franco M.</b><small>Corte clásico</small></div><span class="tag wait">En curso</span></div>
+              <div class="turno"><time>11:45</time><div><b>Agustín P.</b><small>Perfilado</small></div><span class="tag wait">Pendiente</span></div>
+              <div class="turno"><time>12:30</time><div><b>Tomás G.</b><small>Corte + barba</small></div><span class="tag wait">Pendiente</span></div>
+              <div class="caja"><div><small>Caja del día</small><strong>Al instante</strong></div><small>Siempre actualizada</small></div>
+            </div>
+          </div>
+          <div class="float-card fc-1"><span class="ic"><svg><use href="#i-check"/></svg></span><div>Turno confirmado<small>Reservó desde su celular</small></div></div>
+          <div class="float-card fc-2"><span class="ic"><svg><use href="#i-bell"/></svg></span><div>Recordatorio enviado<small>WhatsApp, 6 hs antes</small></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Franja ===== -->
+    <div class="strip">
+      <div class="wrap">
+        <ul>
+          <li><strong>1 solo sistema</strong><span>para todo el negocio</span></li>
+          <li><strong>24/7</strong><span>reservas online abiertas</span></li>
+          <li><strong>3 roles</strong><span>dueño, encargado y barbero</span></li>
+          <li><strong>100% celular</strong><span>y también en la compu</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ===== Antes / despues ===== -->
+    <section>
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow">El cambio</span>
+          <h2>Dejá de apagar incendios y empezá a manejar tu negocio</h2>
+          <p>Si hoy llevás todo entre WhatsApp, un cuaderno y la memoria, Kort te ahorra horas y evita errores.</p>
+        </div>
+        <div class="compare">
+          <div class="panel before">
+            <h3>Sin Kort</h3>
+            <ul>
+              <li><svg><use href="#i-x"/></svg> Turnos anotados en el cuaderno o perdidos en el chat</li>
+              <li><svg><use href="#i-x"/></svg> Clientes que se olvidan y no vienen</li>
+              <li><svg><use href="#i-x"/></svg> No sabés cuánto se hizo en el día hasta cerrar la caja</li>
+              <li><svg><use href="#i-x"/></svg> Te enterás de que falta un producto cuando ya no hay</li>
+              <li><svg><use href="#i-x"/></svg> Cuentas de cada barbero hechas a mano</li>
+            </ul>
+          </div>
+          <div class="panel after">
+            <h3>Con Kort</h3>
+            <ul>
+              <li><svg><use href="#i-check"/></svg> Agenda clara, por barbero, siempre al día</li>
+              <li><svg><use href="#i-check"/></svg> Recordatorios automáticos por WhatsApp</li>
+              <li><svg><use href="#i-check"/></svg> Caja, ventas y cortes registrados al momento</li>
+              <li><svg><use href="#i-check"/></svg> Alertas de stock crítico antes de quedarte sin nada</li>
+              <li><svg><use href="#i-check"/></svg> Estadísticas y reportes listos para consultar</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Funciones ===== -->
+    <section id="funciones">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Todo lo que incluye</span>
+          <h2>Un sistema completo, explicado simple</h2>
+          <p>Cada parte de tu negocio tiene su lugar. Esto es lo que vas a poder hacer con Kort.</p>
+        </div>
+
+        <div class="grid">
+          <article class="card">
+            <div class="ico"><svg><use href="#i-cal"/></svg></div>
+            <h3>Agenda de turnos</h3>
+            <p>Mirá el día o la semana completa, filtrá por barbero, confirmá turnos, agregá notas y cobrá directo desde el turno.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-phone"/></svg></div>
+            <h3>Reserva online para tus clientes</h3>
+            <p>Tu negocio tiene su propio link. El cliente elige barbero, servicio y horario libre, sin llamadas ni mensajes.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-bell"/></svg></div>
+            <h3>Confirmaciones y recordatorios</h3>
+            <p>El cliente recibe la confirmación por mail y un recordatorio por WhatsApp 6 horas antes. Menos faltazos.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-users"/></svg></div>
+            <h3>Clientes</h3>
+            <p>Ficha de cada cliente y contacto por WhatsApp con un toque. Tené a mano a quién atendés y a quién no viene hace tiempo.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-scissors"/></svg></div>
+            <h3>Cortes y servicios</h3>
+            <p>Registrá cada servicio con su barbero y su medio de pago. También podés cargarlos sin cliente asignado.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-cash"/></svg></div>
+            <h3>Caja y tesorería</h3>
+            <p>Ingresos y egresos ordenados, con el detalle de cómo se cobró cada cosa. Sabés cuánto hay en caja en cualquier momento.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-bag"/></svg></div>
+            <h3>Ventas y tienda online</h3>
+            <p>Vendé productos en el local y mostrá una tienda de merchandising (cosmética, indumentaria, accesorios) en tu sitio.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-box"/></svg></div>
+            <h3>Artículos y stock</h3>
+            <p>Controlá existencias y movimientos de cada producto. Te avisa cuando algo queda por debajo del mínimo.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-tag"/></svg></div>
+            <h3>Descuentos y promociones</h3>
+            <p>Armá descuentos y aplicalos al cobrar, sin hacer cuentas de cabeza.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-clock"/></svg></div>
+            <h3>Horarios y jornadas laborales</h3>
+            <p>Definí los horarios de atención de cada barbero y registrá las jornadas de trabajo del equipo.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-chart"/></svg></div>
+            <h3>Inicio del día y estadísticas</h3>
+            <p>Un resumen al abrir la app: turnos de hoy, ingresos y alertas. Y estadísticas para ver cómo crece tu negocio.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-truck"/></svg></div>
+            <h3>Proveedores y órdenes de compra</h3>
+            <p>Cargá tus proveedores y generá órdenes de compra automáticas cuando el stock baja del mínimo. Incluye reportes con exportación.</p>
+            <span class="badge">PLAN INTEGRAL</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Reserva online ===== -->
+    <section id="reserva">
+      <div class="wrap split">
+        <div>
+          <span class="eyebrow">Reserva online</span>
+          <h2>Tus clientes reservan solos, a cualquier hora</h2>
+          <p>Compartí tu link en Instagram, WhatsApp o tu perfil de Google. Sin descargar nada y sin crear cuenta.</p>
+          <ul class="checks">
+            <li><svg><use href="#i-check"/></svg><div><b>Solo ven horarios libres</b><span>Se respetan los horarios y la agenda de cada barbero.</span></div></li>
+            <li><svg><use href="#i-check"/></svg><div><b>Reserva en menos de un minuto</b><span>Barbero, servicio, horario y listo. Pensado para el celular.</span></div></li>
+            <li><svg><use href="#i-check"/></svg><div><b>Se ve como tu marca</b><span>Con tus colores, tu dirección y el mapa para llegar.</span></div></li>
+            <li><svg><use href="#i-check"/></svg><div><b>Confirmación y recordatorio automáticos</b><span>Mail al reservar y aviso por WhatsApp antes del turno.</span></div></li>
+          </ul>
+        </div>
+
+        <div class="booking" aria-hidden="true">
+          <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+          <h4>Elegí tu horario</h4>
+          <div class="opt sel"><span>Corte + barba</span><small>Ejemplo</small></div>
+          <div class="opt"><span>Corte clásico</span><small>Ejemplo</small></div>
+          <div class="slots"><span>10:00</span><span>10:30</span><span class="sel">11:00</span><span>11:30</span><span>12:00</span><span>12:30</span><span>15:00</span><span>15:30</span></div>
+          <span class="fake-btn">Confirmar turno</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Equipo / roles ===== -->
+    <section id="equipo">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Para todo tu equipo</span>
+          <h2>Cada persona ve solo lo que necesita</h2>
+          <p>Kort maneja tres tipos de usuario, así cada uno trabaja tranquilo y la información sensible queda protegida.</p>
+        </div>
+        <div class="roles">
+          <div class="role">
+            <h3>Dueño</h3>
+            <p>Control total del sistema.</p>
+            <ul>
+              <li><svg><use href="#i-check"/></svg> Acceso a todas las secciones</li>
+              <li><svg><use href="#i-check"/></svg> Gestiona usuarios y configuración</li>
+              <li><svg><use href="#i-check"/></svg> Caja, estadísticas y reportes</li>
+            </ul>
+          </div>
+          <div class="role">
+            <h3>Encargado</h3>
+            <p>Gestión del día a día.</p>
+            <ul>
+              <li><svg><use href="#i-check"/></svg> Agenda, clientes y ventas</li>
+              <li><svg><use href="#i-check"/></svg> Stock, caja y descuentos</li>
+              <li><svg><use href="#i-check"/></svg> Jornadas y horarios del equipo</li>
+            </ul>
+          </div>
+          <div class="role">
+            <h3>Barbero</h3>
+            <p>Lo justo para trabajar.</p>
+            <ul>
+              <li><svg><use href="#i-check"/></svg> Ve su agenda y sus clientes</li>
+              <li><svg><use href="#i-check"/></svg> Registra sus cortes en segundos</li>
+              <li><svg><use href="#i-check"/></svg> Sin acceso a caja ni a la configuración</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Como empezar ===== -->
+    <section>
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow">Cómo empezar</span>
+          <h2>Funcionando en tu negocio en 3 pasos</h2>
+        </div>
+        <div class="how">
+          <div class="step"><h3>Hablamos</h3><p>Nos escribís por WhatsApp, te mostramos el sistema y vemos qué necesita tu barbería.</p></div>
+          <div class="step"><h3>Lo configuramos</h3><p>Cargamos tus servicios, barberos, horarios y los datos de tu negocio.</p></div>
+          <div class="step"><h3>Empezás a usarlo</h3><p>Compartís tu link de reservas y tu equipo ya trabaja desde el celular.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Planes ===== -->
+    <section id="planes">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow">Planes</span>
+          <h2>Elegí el que se adapta a tu negocio</h2>
+          <p>Empezá con lo esencial y sumá más herramientas cuando lo necesites.</p>
+        </div>
+
+        <div class="plans">
+          <!-- PRECIOS: reemplazar "Consultá el precio" y su <small> por el valor real, ej. "$ 25.000" + "por mes" -->
+          <div class="plan">
+            <h3>Plan Básico</h3>
+            <p class="tagline">Todo para ordenar tu barbería.</p>
+            <div class="price">Consultá el precio<small>Escribinos y te pasamos el valor</small></div>
+            <ul>
+              <li><svg><use href="#i-check"/></svg> Agenda de turnos y reserva online</li>
+              <li><svg><use href="#i-check"/></svg> Clientes</li>
+              <li><svg><use href="#i-check"/></svg> Cortes y servicios</li>
+              <li><svg><use href="#i-check"/></svg> Ventas y tienda online</li>
+              <li><svg><use href="#i-check"/></svg> Empleados con roles</li>
+              <li><svg><use href="#i-check"/></svg> Caja y tesorería</li>
+            </ul>
+            <a class="btn btn-outline" href="https://wa.me/5492634754788?text=Hola!%20Me%20interesa%20el%20Plan%20B%C3%A1sico%20de%20Kort" target="_blank" rel="noopener">Quiero el Plan Básico</a>
+          </div>
+
+          <div class="plan featured">
+            <span class="pop">Más completo</span>
+            <h3>Plan Integral</h3>
+            <p class="tagline">Para crecer con todo bajo control.</p>
+            <div class="price">Consultá el precio<small>Escribinos y te pasamos el valor</small></div>
+            <ul>
+              <li class="plus"><svg><use href="#i-check"/></svg> Todo lo del Plan Básico, y además:</li>
+              <li><svg><use href="#i-check"/></svg> Alertas de stock avanzadas</li>
+              <li><svg><use href="#i-check"/></svg> Proveedores</li>
+              <li><svg><use href="#i-check"/></svg> Órdenes de compra automáticas</li>
+              <li><svg><use href="#i-check"/></svg> Reportes con exportación</li>
+            </ul>
+            <a class="btn btn-wa" href="https://wa.me/5492634754788?text=Hola!%20Me%20interesa%20el%20Plan%20Integral%20de%20Kort" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg> Quiero el Plan Integral</a>
+          </div>
+        </div>
+        <p class="plans-note">¿Dudas sobre cuál te conviene? Escribinos y lo vemos juntos.</p>
+      </div>
+    </section>
+
+    <!-- ===== FAQ ===== -->
+    <section id="preguntas">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow">Preguntas frecuentes</span>
+          <h2>Lo que más nos preguntan</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>¿Necesito instalar algo?</summary>
+            <p>No. Kort funciona desde el navegador del celular o de la computadora, sin descargar ninguna aplicación.</p>
+          </details>
+          <details>
+            <summary>¿Mis clientes tienen que crearse una cuenta para reservar?</summary>
+            <p>No. Entran a tu link, eligen barbero, servicio y horario, y reservan. Sin registros ni contraseñas.</p>
+          </details>
+          <details>
+            <summary>¿Puedo usarlo si tengo más de un barbero?</summary>
+            <p>Sí. Cada barbero tiene su propio usuario y sus horarios, y vos ves todo junto.</p>
+          </details>
+          <details>
+            <summary>¿Sirve también para centros de estética?</summary>
+            <p>Sí. Los servicios, horarios y profesionales se configuran a tu medida, así que se adapta a cualquier negocio que trabaje con turnos.</p>
+          </details>
+          <details>
+            <summary>¿Me ayudan a cargar mis datos y empezar?</summary>
+            <p>Sí. Te acompañamos en la puesta en marcha para que arranques sin complicaciones.</p>
+          </details>
+          <details>
+            <summary>¿Cuánto cuesta?</summary>
+            <p>Depende del plan que elijas. Escribinos por WhatsApp y te pasamos los valores actualizados.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Contacto ===== -->
+    <section id="contacto">
+      <div class="wrap contact-grid">
+        <div>
+          <h2>Llevemos tu barbería al siguiente nivel</h2>
+          <p>Escribinos y te mostramos Kort funcionando. Sin compromiso.</p>
+          <a class="btn btn-wa" href="https://wa.me/5492634754788?text=Hola!%20Quiero%20conocer%20Kort%20para%20mi%20barber%C3%ADa" target="_blank" rel="noopener">
+            <svg><use href="#i-wa"/></svg> Hablar por WhatsApp
+          </a>
+        </div>
+        <div class="contact-list">
+          <a class="contact-item" href="https://wa.me/5492634754788" target="_blank" rel="noopener">
+            <span class="ic"><svg><use href="#i-wa"/></svg></span>
+            <span><small>WhatsApp</small><b>263 475-4788</b></span>
+          </a>
+          <a class="contact-item" href="mailto:venturesmhc@gmail.com">
+            <span class="ic"><svg><use href="#i-mail"/></svg></span>
+            <span><small>Email</small><b>venturesmhc@gmail.com</b></span>
+          </a>
+          <div class="contact-item">
+            <span class="ic"><svg><use href="#i-pin"/></svg></span>
+            <span><small>Ubicación</small><b>Mendoza, Argentina</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© <span id="year">2026</span> Kort Studios · Mendoza, Argentina</span>
+      <span><a href="mailto:venturesmhc@gmail.com">venturesmhc@gmail.com</a> · <a href="https://wa.me/5492634754788" target="_blank" rel="noopener">WhatsApp</a></span>
+    </div>
+  </footer>
+
+  <a class="wa-float" href="https://wa.me/5492634754788?text=Hola!%20Quiero%20conocer%20Kort%20para%20mi%20barber%C3%ADa" target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp">
+    <svg><use href="#i-wa"/></svg>
+  </a>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('menuBtn');
+      var menu = document.getElementById('menu');
+      function setOpen(open) {
+        menu.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      btn.addEventListener('click', function () { setOpen(!menu.classList.contains('open')); });
+      menu.addEventListener('click', function (e) { if (e.target.closest('a')) setOpen(false); });
+      document.getElementById('year').textContent = new Date().getFullYear();
+    })();
+  </script>
+</body>
+</html>
