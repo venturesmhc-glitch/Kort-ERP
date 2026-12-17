@@ -169,6 +169,8 @@ model Appointment {
   scheduledAt     DateTime
   durationMinutes Int
   status          AppointmentStatus @default(PENDING)
+  // Nota libre del turno (ej. "degradé bajo, sin tijera"), cargada desde el panel.
+  notes           String?
   // Reserva del cupon aplicado al confirmar el turno (ver
   // discounts.service.ts / appointments.service.ts createAppointment): solo
   // fija la intencion, el corte todavia no tiene precio. El monto real y el

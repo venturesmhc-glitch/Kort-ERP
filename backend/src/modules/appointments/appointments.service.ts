@@ -418,6 +418,7 @@ async function insertAppointment(params: {
   scheduledAt: Date;
   slotMinutes: number;
   status: AppointmentStatus;
+  notes?: string;
 }) {
   let appointment = null;
   for (let attempt = 1; attempt <= MAX_CODE_ATTEMPTS && !appointment; attempt += 1) {
@@ -429,6 +430,7 @@ async function insertAppointment(params: {
           clientId: params.clientId,
           barberoId: params.barberoId,
           tipoCorteId: params.tipoCorteId,
+          notes: params.notes || undefined,
           scheduledAt: params.scheduledAt,
           durationMinutes: params.slotMinutes,
           status: params.status,
@@ -538,6 +540,7 @@ export async function createPanelAppointment(input: CreatePanelAppointmentInput,
     scheduledAt,
     slotMinutes,
     status: 'CONFIRMED',
+    notes: input.notes,
   });
 
   await NotificationService.scheduleAppointmentReminder(appointment);
@@ -653,9 +656,18 @@ export async function rescheduleAppointment(
 ) {
   const appointment = await getOwnedAppointment(id, user);
 
+  // Cambiar de barbero: lo decide el encargado; un barbero no pasa sus turnos a otro.
+  const barberoId = input.barberoId ?? appointment.barberoId;
+  if (barberoId !== appointment.barberoId) {
+    if (user.role === 'BARBERO') {
+      throw new ConflictError('Un barbero no puede cambiar el barbero de un turno');
+    }
+    await getBarbero(barberoId);
+  }
+
   const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${input.date}T00:00:00`).getDay()];
   const schedule = await prisma.workSchedule.findUnique({
-    where: { barberoId_dayOfWeek: { barberoId: appointment.barberoId, dayOfWeek } },
+    where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
   if (!schedule || input.time < schedule.startTime || input.time >= schedule.endTime) {
     throw new ConflictError('El horario elegido esta fuera de la disponibilidad del barbero');
@@ -667,7 +679,7 @@ export async function rescheduleAppointment(
   try {
     updated = await prisma.appointment.update({
       where: { id: appointment.id },
-      data: { scheduledAt, status: 'PENDING' },
+      data: { scheduledAt, barberoId, status: 'PENDING' },
       include: APPOINTMENT_INCLUDE,
     });
   } catch (error) {
