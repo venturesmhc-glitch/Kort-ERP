@@ -101,6 +101,7 @@ function toConfig(row: BusinessSettingsRow): BusinessSettings {
     },
     contact: {
       address: row.contactAddress ?? '',
+      mapUrl: row.contactMapUrl ?? '',
       phone: row.contactPhone ?? '',
       whatsapp: row.contactWhatsapp ?? '',
       email: row.contactEmail ?? '',
@@ -137,6 +138,7 @@ function fromConfig(input: BusinessSettings) {
     badgeColor: input.badge.color || null,
     badgeIcon: input.badge.icon || null,
     contactAddress: input.contact.address || null,
+    contactMapUrl: input.contact.mapUrl || null,
     contactPhone: input.contact.phone || null,
     contactWhatsapp: input.contact.whatsapp || null,
     contactEmail: input.contact.email || null,

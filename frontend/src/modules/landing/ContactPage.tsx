@@ -1,3 +1,4 @@
+import { resolveMapLinks } from '../../lib/maps';
 import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
 import { PageSkeleton } from '../../components/AsyncState';
 
@@ -40,6 +41,7 @@ export function ContactPage() {
   const { settings, loading } = useBusinessSettings();
   const { name, contact } = settings;
   const { address, phone, whatsapp, email, hours, socials } = contact;
+  const { embedSrc, href: mapsHref } = resolveMapLinks(contact.mapUrl, address);
   const hasSocials = socials && (socials.instagram || socials.facebook || socials.tiktok);
 
   if (loading) {
@@ -64,6 +66,13 @@ export function ContactPage() {
           <h2>{name}</h2>
 
           {address && <p className="contact-row">{address}</p>}
+          {mapsHref && (
+            <p className="contact-row">
+              <a href={mapsHref} target="_blank" rel="noreferrer">
+                Como llegar
+              </a>
+            </p>
+          )}
           {phone && (
             <p className="contact-row">
               <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>
@@ -103,11 +112,11 @@ export function ContactPage() {
           )}
         </div>
 
-        {address && (
+        {embedSrc && (
           <div className="contact-map">
             <iframe
               title="Ubicacion en el mapa"
-              src={`https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`}
+              src={embedSrc}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />

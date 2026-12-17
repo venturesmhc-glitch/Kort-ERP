@@ -1,3 +1,4 @@
+import { normalizeMapInput } from '../../lib/maps';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { BusinessSettings } from '@kort/shared';
 import { useBusinessSettings } from './BusinessSettingsContext';
@@ -202,6 +203,23 @@ export function BusinessSettingsPage() {
           value={values.contact.address ?? ''}
           onChange={(e) => setValues((prev) => ({ ...prev, contact: { ...prev.contact, address: e.target.value } }))}
         />
+
+        <label htmlFor="mapUrl">Link de Google Maps (opcional)</label>
+        <input
+          id="mapUrl"
+          value={values.contact.mapUrl ?? ''}
+          placeholder="https://maps.app.goo.gl/..."
+          onChange={(e) =>
+            setValues((prev) => ({ ...prev, contact: { ...prev.contact, mapUrl: normalizeMapInput(e.target.value) } }))
+          }
+        />
+        <p className="text-muted">
+          Para marcar el punto exacto del local: en Google Maps toca Compartir y pega el link aca. Se usa en el mapa y
+          en "Como llegar" del sitio publico; sin link se busca por la direccion.
+        </p>
+        {issues?.some((issue) => issue.path.join('.') === 'contact.mapUrl') && (
+          <p className="form-error">{issues.find((issue) => issue.path.join('.') === 'contact.mapUrl')?.message}</p>
+        )}
 
         <label htmlFor="phone">Telefono (opcional)</label>
         <input

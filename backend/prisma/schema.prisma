@@ -642,6 +642,9 @@ model BusinessSettings {
   badgeColor       String?
   badgeIcon        String?
   contactAddress   String?
+  // Link de Google Maps con el punto exacto del local (opcional); si no hay, el
+  // mapa se arma buscando contactAddress.
+  contactMapUrl    String?
   contactPhone     String?
   contactWhatsapp  String?
   contactEmail     String?

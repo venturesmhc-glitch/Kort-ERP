@@ -13,6 +13,7 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   badge: { enabled: false, text: '', color: '', icon: '' },
   contact: {
     address: '',
+    mapUrl: '',
     phone: '',
     whatsapp: '',
     email: '',
