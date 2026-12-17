@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AdminLayout } from './layouts/AdminLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { PublicTenantGate } from './layouts/PublicTenantGate';
@@ -53,6 +53,13 @@ const BusinessSettingsPage = lazy(() =>
 const DiscountsPage = lazy(() => import('./modules/discounts/DiscountsPage').then((m) => ({ default: m.DiscountsPage })));
 
 export const router = createBrowserRouter([
+  // Desde el pasaje a multi-tenant el sitio publico vive bajo /t/:slug, asi
+  // que la raiz del dominio no tiene contenido propio: se manda al login del
+  // panel (antes quedaba sin ruta y React Router mostraba "404 Not Found").
+  {
+    path: '/',
+    element: <Navigate to="/admin/login" replace />,
+  },
   {
     path: '/admin/login',
     element: <LoginPage />,
@@ -273,5 +280,11 @@ export const router = createBrowserRouter([
         ],
       },
     ],
+  },
+  // Cualquier otra URL (typos, slugs mal escritos sin /t/) vuelve a la raiz
+  // en vez de mostrar el error crudo de React Router.
+  {
+    path: '*',
+    element: <Navigate to="/" replace />,
   },
 ]);
