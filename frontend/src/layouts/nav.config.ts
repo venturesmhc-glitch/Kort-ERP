@@ -54,7 +54,7 @@ export const NAV_ITEMS: NavItem[] = [
 
   {
     to: '/admin/articulos',
-    label: 'Articulos y stock',
+    label: 'Artículos y stock',
     roles: GESTION,
     icon: IconStock,
     group: 'inventario',
@@ -62,12 +62,12 @@ export const NAV_ITEMS: NavItem[] = [
   },
   // Plan Integral: visible a los 3 roles (el gating es por plan, no por rol, ver PlanGate).
   { to: '/admin/proveedores', label: 'Proveedores', roles: TODOS, icon: IconSuppliers, group: 'inventario' },
-  { to: '/admin/ordenes-compra', label: 'Ordenes de compra', roles: TODOS, icon: IconPurchaseOrders, group: 'inventario' },
+  { to: '/admin/ordenes-compra', label: 'Órdenes de compra', roles: TODOS, icon: IconPurchaseOrders, group: 'inventario' },
 
   { to: '/admin/ventas', label: 'Ventas', roles: GESTION, icon: IconSales, group: 'dinero' },
   { to: '/admin/descuentos', label: 'Descuentos', roles: GESTION, icon: IconDiscount, group: 'dinero' },
   { to: '/admin/reportes', label: 'Reportes', roles: TODOS, icon: IconReports, group: 'dinero' },
-  { to: '/admin/estadisticas', label: 'Estadisticas', roles: GESTION, icon: IconStats, group: 'dinero' },
+  { to: '/admin/estadisticas', label: 'Estadísticas', roles: GESTION, icon: IconStats, group: 'dinero' },
 
   { to: '/admin/usuarios', label: 'Usuarios', roles: GESTION, icon: IconUsers, group: 'equipo' },
   { to: '/admin/equipo/horarios', label: 'Horarios', roles: TODOS, icon: IconClock, group: 'equipo' },

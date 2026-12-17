@@ -111,7 +111,7 @@ export function AdminLayout() {
   return (
     <div className="admin-layout">
       <OfflineBanner />
-      <nav className="admin-rail" aria-label="Navegacion principal">
+      <nav className="admin-rail" aria-label="Navegación principal">
         <NavLink to="/admin" end className="rail-logo" aria-label="Ir al inicio" data-tip="Inicio">
           {logo}
         </NavLink>
@@ -135,10 +135,10 @@ export function AdminLayout() {
           <button
             type="button"
             className={`rail-item${moreIsActive ? ' active' : ''}`}
-            aria-label="Mas secciones"
+            aria-label="Más secciones"
             aria-haspopup="dialog"
             aria-expanded={moreOpen}
-            data-tip="Mas secciones"
+            data-tip="Más secciones"
             onClick={() => setMoreOpen(true)}
           >
             <IconMore width={21} height={21} />
@@ -183,7 +183,7 @@ export function AdminLayout() {
               type="button"
               className="mobile-header-account"
               onClick={() => setMoreOpen(true)}
-              aria-label="Cuenta y mas opciones"
+              aria-label="Cuenta y más opciones"
               aria-haspopup="dialog"
             >
               {initialsOf(user?.firstName, user?.lastName)}
@@ -211,7 +211,7 @@ export function AdminLayout() {
           <Outlet />
         </main>
 
-        <nav className="mobile-tabbar" aria-label="Navegacion principal">
+        <nav className="mobile-tabbar" aria-label="Navegación principal">
           <div className="mobile-tabbar-pill">
             {fixedItems.map((item) => (
               <NavLink
@@ -224,17 +224,17 @@ export function AdminLayout() {
               </NavLink>
             ))}
           </div>
-          <button type="button" className="mobile-fab" onClick={() => setFabOpen(true)} aria-label="Acciones rapidas" aria-haspopup="dialog">
+          <button type="button" className="mobile-fab" onClick={() => setFabOpen(true)} aria-label="Acciones rápidas" aria-haspopup="dialog">
             +
           </button>
         </nav>
       </div>
 
       {fabOpen && (
-        <Dialog variant="sheet" label="Acciones rapidas" onClose={() => setFabOpen(false)}>
+        <Dialog variant="sheet" label="Acciones rápidas" onClose={() => setFabOpen(false)}>
           <div className="sheet-handle" />
           <div className="sheet-header">
-            <span className="sidebar-account-name">Acciones rapidas</span>
+            <span className="sidebar-account-name">Acciones rápidas</span>
             <button type="button" className="sheet-close" onClick={() => setFabOpen(false)} aria-label="Cerrar">
               <IconClose />
             </button>
@@ -257,7 +257,7 @@ export function AdminLayout() {
       )}
 
       {moreOpen && (
-        <Dialog variant="flyout" className="dialog--more" label="Mas secciones" onClose={() => setMoreOpen(false)}>
+        <Dialog variant="flyout" className="dialog--more" label="Más secciones" onClose={() => setMoreOpen(false)}>
           <div className="sheet-handle" />
           <div className="sheet-header">
             <span className="sidebar-account-name">
