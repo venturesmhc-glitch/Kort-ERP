@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getAppointmentSettingsRequest, listTurnosRequest } from '../turnos/turnos.api';
+import {
+  deleteTurnoRequest,
+  getAppointmentSettingsRequest,
+  listTurnosRequest,
+  updateTurnoEstadoRequest,
+} from '../turnos/turnos.api';
+import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
+import type { CatalogItem } from '../catalogs/catalogs.types';
+import { TurnoSheet } from '../turnos/TurnoSheet';
 import { listStockBajoRequest } from '../articulos/articulos.api';
 import { listVentasRequest } from '../ventas/ventas.api';
 import { listCortesRequest } from '../cortes/cortes.api';
@@ -10,6 +18,7 @@ import { formatCurrency, todayIso } from '../../lib/format';
 import { addMinutes, nowMinutes, timeToMinutes } from '../turnos/agenda.utils';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
+import { useToast } from '../../components/toast/ToastProvider';
 
 const TODAY = todayIso();
 const DATE_LABEL = new Intl.DateTimeFormat('es-AR', { weekday: 'short', day: 'numeric', month: 'long' })
@@ -23,6 +32,7 @@ function initialsOf(firstName?: string, lastName?: string) {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const canSeeStock = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const canSeeVentas = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [loading, setLoading] = useState(true);
@@ -34,19 +44,24 @@ export function DashboardPage() {
   const [cortesHoyCount, setCortesHoyCount] = useState(0);
   const [cortesEquipo, setCortesEquipo] = useState<{ nombre: string; cantidad: number }[]>([]);
   const [slotMinutos, setSlotMinutos] = useState(30);
+  const [tiposCorte, setTiposCorte] = useState<CatalogItem[]>([]);
+  const [turnoAbierto, setTurnoAbierto] = useState<Turno | null>(null);
 
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
+  // silent: refresca KPIs y turnos despues de cobrar / eliminar sin volver al
+  // skeleton de carga.
+  async function load(silent = false) {
+      if (!silent) setLoading(true);
       setError(null);
       try {
-        const [turnos, articulosStockBajo, ventas, cortes, settings] = await Promise.all([
+        const [turnos, articulosStockBajo, ventas, cortes, settings, tipos] = await Promise.all([
           listTurnosRequest(),
           canSeeStock ? listStockBajoRequest() : Promise.resolve([]),
           canSeeVentas ? listVentasRequest({ fechaDesde: TODAY, fechaHasta: TODAY }) : Promise.resolve([]),
           listCortesRequest(),
           getAppointmentSettingsRequest(),
+          listActiveCatalogItemsRequest('tipos-corte').catch(() => [] as CatalogItem[]),
         ]);
+        setTiposCorte(tipos);
 
         setTurnosHoy(
           turnos.filter((t) => t.fecha === TODAY).sort((a, b) => a.hora.localeCompare(b.hora))
@@ -66,10 +81,42 @@ export function DashboardPage() {
       } finally {
         setLoading(false);
       }
-    }
+  }
+
+  useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canSeeStock, canSeeVentas]);
+
+  async function handleCobrar(turno: Turno, tipoCorteId?: string) {
+    try {
+      await updateTurnoEstadoRequest(turno.id, 'completado', tipoCorteId);
+      setTurnoAbierto(null);
+      await load(true);
+    } catch (err) {
+      toast.error(toErrorMessage(err, 'No se pudo cobrar el turno.'));
+    }
+  }
+
+  async function handleConfirmar(turno: Turno) {
+    try {
+      await updateTurnoEstadoRequest(turno.id, 'confirmado');
+      setTurnoAbierto(null);
+      await load(true);
+    } catch (err) {
+      toast.error(toErrorMessage(err, 'No se pudo confirmar el turno.'));
+    }
+  }
+
+  async function handleEliminar(turno: Turno) {
+    try {
+      await deleteTurnoRequest(turno.id);
+      setTurnoAbierto(null);
+      await load(true);
+    } catch (err) {
+      toast.error(toErrorMessage(err, 'No se pudo eliminar el turno.'));
+    }
+  }
 
   if (error) {
     return (
@@ -111,6 +158,21 @@ export function DashboardPage() {
     .filter((t) => t.id !== turnoEnCurso?.id && timeToMinutes(t.hora) >= nowM)
     .slice(0, 3);
 
+  // Turnos de hoy cuya hora ya paso y siguen sin cerrar (ni cobrados ni
+  // eliminados): tipicamente los que reservaron por la web y no vinieron. Se
+  // resuelven con un toque desde aca para que no ensucien la agenda.
+  const sinCerrar = activos.filter(
+    (t) =>
+      t.id !== turnoEnCurso?.id &&
+      (t.estado === 'pendiente' || t.estado === 'confirmado') &&
+      timeToMinutes(t.hora) + slotMinutos <= nowM
+  );
+
+  // Tarjeta principal: lo que se esta atendiendo o, si no hay nada en curso, lo proximo.
+  const heroTurno = turnoEnCurso ?? siguientes[0];
+  const heroEsProximo = !turnoEnCurso && !!heroTurno;
+  const restoSiguientes = siguientes.filter((t) => t.id !== heroTurno?.id);
+
   const progresoPct = turnoEnCurso
     ? Math.min(100, Math.max(0, ((nowM - timeToMinutes(turnoEnCurso.hora)) / slotMinutos) * 100))
     : 0;
@@ -140,42 +202,105 @@ export function DashboardPage() {
   const maxCortes = Math.max(1, ...cortesEquipo.map((item) => item.cantidad));
 
   function renderCurrentCard() {
-    if (!turnoEnCurso) return null;
+    if (!heroTurno) return null;
     return (
       <div className="dash-current">
         <div className="dash-current-head">
-          <span className="dash-current-label">En curso</span>
+          <span className="dash-current-label">{heroEsProximo ? 'Proximo' : 'En curso'}</span>
           <span className="dash-current-time font-mono">
-            {turnoEnCurso.hora} - {addMinutes(turnoEnCurso.hora, slotMinutos)}
+            {heroTurno.hora} - {addMinutes(heroTurno.hora, slotMinutos)}
           </span>
         </div>
         <div className="dash-current-name">
-          {turnoEnCurso.clienteNombre} {turnoEnCurso.clienteApellido}
+          {heroTurno.clienteNombre} {heroTurno.clienteApellido}
         </div>
         <div className="dash-current-service">
-          {turnoEnCurso.tipoCorteNombre} · {turnoEnCurso.barberoNombre}
+          {heroTurno.tipoCorteNombre} · {heroTurno.barberoNombre}
         </div>
-        <div className="dash-progress">
-          <div className="dash-progress-fill" style={{ width: `${progresoPct}%` }} />
-        </div>
+        {!heroEsProximo && (
+          <div className="dash-progress">
+            <div className="dash-progress-fill" style={{ width: `${progresoPct}%` }} />
+          </div>
+        )}
         <div className="dash-current-actions">
-          <Link to="/admin/cortes" className="button-primary">
-            Registrar servicio
-          </Link>
-          {canSeeVentas && (
-            <Link to="/admin/ventas" className="button-secondary">
-              Cobrar
-            </Link>
-          )}
+          <button type="button" className="button-primary" onClick={() => setTurnoAbierto(heroTurno)}>
+            Cobrar
+          </button>
         </div>
       </div>
     );
   }
 
+  function renderQuickActions() {
+    return (
+      <div className="dash-quick-actions">
+        <Link to="/admin/turnos?nuevo=1" className="button-primary">
+          + Turno
+        </Link>
+        <Link to="/admin/cortes?nuevo=1" className="button-secondary">
+          + Corte rapido
+        </Link>
+      </div>
+    );
+  }
+
+  function renderSinCerrar() {
+    if (sinCerrar.length === 0) return null;
+    return (
+      <>
+        <div className="dash-section-title">
+          <h2>Sin cerrar ({sinCerrar.length})</h2>
+        </div>
+        <div className="dash-rows">
+          {sinCerrar.map((turno) => (
+            <div
+              key={turno.id}
+              className="dash-row overdue dash-row-clickable"
+              role="button"
+              tabIndex={0}
+              onClick={() => setTurnoAbierto(turno)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setTurnoAbierto(turno);
+                }
+              }}
+            >
+              <span className="dash-row-time">{turno.hora}</span>
+              <div>
+                <div className="dash-row-name">
+                  {turno.clienteNombre} {turno.clienteApellido}
+                </div>
+                <div className="dash-row-sub">
+                  {turno.tipoCorteNombre} · cobrar o marcar "no vino"
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  }
+
   function rowClassFor(turno: Turno) {
-    if (turno.id === turnoEnCurso?.id) return 'dash-row current';
-    if (turno.estado === 'pendiente') return 'dash-row pending';
-    return 'dash-row';
+    if (turno.id === turnoEnCurso?.id) return 'dash-row current dash-row-clickable';
+    if (turno.estado === 'pendiente') return 'dash-row pending dash-row-clickable';
+    return 'dash-row dash-row-clickable';
+  }
+
+  // Props comunes de una fila tocable: abre la hoja del turno (cobrar / no vino).
+  function rowProps(turno: Turno) {
+    return {
+      role: 'button' as const,
+      tabIndex: 0,
+      onClick: () => setTurnoAbierto(turno),
+      onKeyDown: (event: React.KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          setTurnoAbierto(turno);
+        }
+      },
+    };
   }
 
   return (
@@ -204,20 +329,24 @@ export function DashboardPage() {
           </div>
         </div>
 
+        {renderQuickActions()}
+
         {renderCurrentCard()}
+
+        {renderSinCerrar()}
 
         <div className="dash-section-title">
           <h2>Siguientes</h2>
           <Link to="/admin/turnos">Ver agenda</Link>
         </div>
-        {siguientes.length === 0 ? (
+        {restoSiguientes.length === 0 ? (
           <p className="text-muted" style={{ marginBottom: 20 }}>
             No hay mas turnos agendados para hoy.
           </p>
         ) : (
           <div className="dash-rows">
-            {siguientes.map((turno) => (
-              <div key={turno.id} className={rowClassFor(turno)}>
+            {restoSiguientes.map((turno) => (
+              <div key={turno.id} className={rowClassFor(turno)} {...rowProps(turno)}>
                 <span className="dash-row-time">{turno.hora}</span>
                 <div>
                   <div className="dash-row-name">
@@ -248,6 +377,7 @@ export function DashboardPage() {
       <div className="dash-desktop-only">
         <div className="page-header">
           <h1>Inicio</h1>
+          {renderQuickActions()}
         </div>
 
         <div className="dash-kpi-grid">
@@ -262,6 +392,7 @@ export function DashboardPage() {
 
         <div className="dash-desktop-layout">
           <div>
+            {renderSinCerrar()}
             <div className="dash-section-title">
               <h2>Agenda del dia</h2>
               <Link to="/admin/turnos">Ver agenda</Link>
@@ -271,7 +402,7 @@ export function DashboardPage() {
             ) : (
               <div className="dash-rows">
                 {turnosHoy.map((turno) => (
-                  <div key={turno.id} className={rowClassFor(turno)}>
+                  <div key={turno.id} className={rowClassFor(turno)} {...rowProps(turno)}>
                     <span className="dash-row-time">{turno.hora}</span>
                     <div>
                       <div className="dash-row-name">
@@ -332,6 +463,17 @@ export function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {turnoAbierto && (
+        <TurnoSheet
+          turno={turnoAbierto}
+          tiposCorte={tiposCorte}
+          onClose={() => setTurnoAbierto(null)}
+          onConfirmar={handleConfirmar}
+          onCobrar={handleCobrar}
+          onEliminar={handleEliminar}
+        />
+      )}
     </div>
   );
 }

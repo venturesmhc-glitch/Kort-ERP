@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { listBarberosRequest } from '../users/users.api';
 import type { AppUser } from '../users/users.types';
 import type { Horario, Turno, TurnoEstado } from './turnos.types';
@@ -42,7 +43,8 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
   const [tiposCorte, setTiposCorte] = useState<CatalogItem[]>([]);
   const [quick, setQuick] = useState<{ barberoId: string; fecha: string; hora?: string } | null>(null);
   const [barberos, setBarberos] = useState<AppUser[]>([]);
-  const [profesionalFiltro, setProfesionalFiltro] = useState<string | 'todos'>('todos');
+  // El Barbero abre la agenda ya filtrada en su propia columna.
+  const [profesionalFiltro, setProfesionalFiltro] = useState<string | 'todos'>(lockedBarberoId ?? 'todos');
   const [fechaSeleccionada, setFechaSeleccionada] = useState(todayIso());
   const [turnoAbierto, setTurnoAbierto] = useState<Turno | null>(null);
   const [actualizandoId, setActualizandoId] = useState<string | null>(null);
@@ -66,6 +68,29 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
       .then(setTiposCorte)
       .catch(() => undefined);
   }, []);
+
+  // Acceso directo "Nuevo turno" desde el Inicio / boton (+): /admin/turnos?nuevo=1
+  // abre la carga rapida apenas hay barberos y tipos de corte cargados.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('nuevo') !== '1') return;
+    if (barberos.length === 0 || tiposCorte.length === 0) return;
+    openQuick();
+    setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, barberos, tiposCorte]);
+
+  // Al abrir la agenda de hoy, centrar la linea "AHORA" (en celular la jornada
+  // no entra en pantalla y el barbero tenia que scrollear a buscar el turno).
+  const scrolledToNow = useRef(false);
+  useEffect(() => {
+    if (scrolledToNow.current || barberos.length === 0) return;
+    const line = document.querySelector('.agenda-now-line');
+    if (line) {
+      scrolledToNow.current = true;
+      line.scrollIntoView({ block: 'center' });
+    }
+  });
 
   function openQuick(hora?: string, barberoId?: string) {
     const defaultBarbero =

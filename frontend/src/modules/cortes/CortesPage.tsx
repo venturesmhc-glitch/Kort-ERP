@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { crearCorteRequest, deleteCorteRequest, listCortesRequest } from './cortes.api';
 import { CorteForm } from './CorteForm';
 import { TiposCorteTab } from './TiposCorteTab';
@@ -19,7 +20,14 @@ export function CortesPage() {
   const [cortes, setCortes] = useState<Corte[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
+  // /admin/cortes?nuevo=1 (Inicio, boton +) abre directo el formulario de corte rapido.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showForm, setShowForm] = useState(searchParams.get('nuevo') === '1');
+
+  useEffect(() => {
+    if (searchParams.get('nuevo') === '1') setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function loadCortes() {
     setLoading(true);

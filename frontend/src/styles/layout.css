@@ -2604,3 +2604,29 @@ button[type='button'] {
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Inicio: acciones rapidas, filas tocables, turnos sin cerrar ------------- */
+
+.dash-quick-actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.dash-quick-actions > * {
+  flex: 1;
+}
+
+.page-header .dash-quick-actions {
+  margin-bottom: 0;
+  flex: none;
+}
+
+.dash-row-clickable {
+  cursor: pointer;
+}
+
+.dash-row.overdue {
+  border-color: var(--color-accent-border);
+  background-color: var(--color-accent-bg);
+}

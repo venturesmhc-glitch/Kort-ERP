@@ -307,18 +307,18 @@ export function AdminLayout() {
                 </button>
               </div>
               <div className="sheet-actions">
-                <NavLink to="/admin/cortes" className="sheet-action-pill">
-                  Registrar servicio
-                </NavLink>
-                <NavLink to="/admin/ventas" className="sheet-action-pill">
-                  Nueva venta
-                </NavLink>
-                <NavLink to="/admin/clientes" className="sheet-action-pill">
-                  Cliente nuevo
-                </NavLink>
-                <NavLink to="/admin/turnos" className="sheet-action-pill">
+                {/* Cada accion abre directo el formulario (?nuevo=1), no el listado. */}
+                <NavLink to="/admin/turnos?nuevo=1" className="sheet-action-pill" onClick={() => setFabOpen(false)}>
                   Nuevo turno
                 </NavLink>
+                <NavLink to="/admin/cortes?nuevo=1" className="sheet-action-pill" onClick={() => setFabOpen(false)}>
+                  Corte rapido
+                </NavLink>
+                {user?.role !== 'BARBERO' && (
+                  <NavLink to="/admin/ventas" className="sheet-action-pill" onClick={() => setFabOpen(false)}>
+                    Nueva venta
+                  </NavLink>
+                )}
               </div>
             </div>
           </div>
