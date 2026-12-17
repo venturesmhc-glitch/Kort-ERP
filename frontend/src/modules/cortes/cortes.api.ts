@@ -1,4 +1,5 @@
 import { apiRequest } from '../../lib/apiClient';
+import { rangeQuery, type DateRange } from '../../lib/format';
 import type { Corte } from './cortes.types';
 import type { CorteFormValues } from './cortes.schema';
 
@@ -38,8 +39,8 @@ function toCorte(dto: CutDto): Corte {
   };
 }
 
-export async function listCortesRequest(): Promise<Corte[]> {
-  const dtos = await apiRequest<CutDto[]>('/cuts');
+export async function listCortesRequest(range?: DateRange): Promise<Corte[]> {
+  const dtos = await apiRequest<CutDto[]>(`/cuts${rangeQuery(range)}`);
   return dtos.map(toCorte);
 }
 

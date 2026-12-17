@@ -23,7 +23,9 @@ interface AgendaTimelineProps {
   onEstadoChange: (id: string, estado: TurnoEstado, tipoCorteId?: string) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
   // Recarga la agenda despues de cargar un turno desde la carga rapida.
-  onCreated: () => Promise<void>;
+  onCreated: (turno: Turno) => void;
+  // Avisa que fecha se esta mirando, para cargar a demanda el mes si falta.
+  onVisibleDateChange?: (fecha: string) => void;
 }
 
 function computeFreeGaps(rangeStart: number, rangeEnd: number, occupied: [number, number][], minGap: number) {
@@ -37,7 +39,7 @@ function computeFreeGaps(rangeStart: number, rangeEnd: number, occupied: [number
   return gaps.filter(([start, end]) => end - start >= minGap);
 }
 
-export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, onDelete, onCreated }: AgendaTimelineProps) {
+export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, onDelete, onCreated, onVisibleDateChange }: AgendaTimelineProps) {
   const { user } = useAuth();
   const lockedBarberoId = user?.role === 'BARBERO' ? user.id : undefined;
   const [tiposCorte, setTiposCorte] = useState<CatalogItem[]>([]);
@@ -91,6 +93,11 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
       line.scrollIntoView({ block: 'center' });
     }
   });
+
+  useEffect(() => {
+    onVisibleDateChange?.(fechaSeleccionada);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fechaSeleccionada]);
 
   function openQuick(hora?: string, barberoId?: string) {
     const defaultBarbero =
@@ -298,7 +305,7 @@ export function AgendaTimeline({ turnos, horarios, slotMinutos, onEstadoChange, 
             </button>
           ))}
         </div>
-        <button type="button" className="button-primary" onClick={() => openQuick()}>
+        <button type="button" className="button-primary" title="Nuevo turno (N)" onClick={() => openQuick()}>
           + Turno
         </button>
         <div className="agenda-date-nav">

@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import * as appointmentsService from './appointments.service.js';
+import { dateRangeQuerySchema } from '../../utils/dateRange.js';
 import {
   availabilityQuerySchema,
   createAppointmentSchema,
@@ -31,7 +32,8 @@ export async function createAppointmentHandler(req: Request, res: Response) {
 // --- Panel admin ---
 
 export async function listAppointmentsHandler(req: Request, res: Response) {
-  const appointments = await appointmentsService.listAppointments(req.user!);
+  const range = dateRangeQuerySchema.parse(req.query);
+  const appointments = await appointmentsService.listAppointments(req.user!, range);
   res.json(appointments);
 }
 

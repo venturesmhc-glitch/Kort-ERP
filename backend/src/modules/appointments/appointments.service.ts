@@ -8,6 +8,7 @@ import { createCutFromAppointment } from '../cuts/cuts.service.js';
 import { calculateDiscountAmount, resolveEligibleDiscount } from '../discounts/discounts.service.js';
 import { getBusinessSettings } from '../business-settings/business-settings.service.js';
 import { sendEmail } from '../../lib/notifications/emailProvider.js';
+import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type {
   CreateAppointmentInput,
@@ -544,9 +545,13 @@ export async function createPanelAppointment(input: CreatePanelAppointmentInput,
   return appointment;
 }
 
-export function listAppointments(user: AuthUser) {
+export function listAppointments(user: AuthUser, range: DateRangeQuery = {}) {
+  const scheduledAt = toDateFilter(range);
   return prisma.appointment.findMany({
-    where: user.role === 'BARBERO' ? { barberoId: user.id } : undefined,
+    where: {
+      ...(user.role === 'BARBERO' ? { barberoId: user.id } : {}),
+      ...(scheduledAt ? { scheduledAt } : {}),
+    },
     include: APPOINTMENT_INCLUDE,
     orderBy: { scheduledAt: 'desc' },
   });
@@ -569,6 +574,7 @@ export async function updateAppointmentStatus(
   user: AuthUser
 ) {
   const appointment = await getOwnedAppointment(id, user);
+  let changedTipoCorte = false;
 
   if (input.tipoCorteId && input.tipoCorteId !== appointment.tipoCorteId) {
     const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: input.tipoCorteId } });
@@ -583,15 +589,28 @@ export async function updateAppointmentStatus(
       where: { id: appointment.id },
       data: { tipoCorteId: input.tipoCorteId },
     });
+    changedTipoCorte = true;
   }
 
   // Completar un turno desde la Agenda tiene que generar el corte (y su
   // ingreso en Tesoreria) igual que completarlo desde Cortes vinculando el
   // turno del dia. Se crea ANTES de marcar COMPLETED: si falla (ej. el tipo de
-  // corte no tiene precio) el turno no queda "completado" sin corte.
+  // corte no tiene precio) el turno no queda "completado" sin corte, y si el
+  // servicio se habia cambiado para este cobro se restituye el original (si no,
+  // un cobro rechazado dejaria el turno con un servicio que nadie confirmo).
   // createCutFromAppointment es idempotente (no duplica si ya existe).
   if (input.status === 'COMPLETED') {
-    await createCutFromAppointment(appointment.id);
+    try {
+      await createCutFromAppointment(appointment.id);
+    } catch (err) {
+      if (changedTipoCorte) {
+        await prisma.appointment.update({
+          where: { id: appointment.id },
+          data: { tipoCorteId: appointment.tipoCorteId },
+        });
+      }
+      throw err;
+    }
   }
 
   const updated = await prisma.appointment.update({

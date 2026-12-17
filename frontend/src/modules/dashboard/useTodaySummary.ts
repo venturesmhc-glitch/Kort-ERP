@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { listVentasRequest } from '../ventas/ventas.api';
 import { listStockBajoRequest } from '../articulos/articulos.api';
 import { listCortesRequest } from '../cortes/cortes.api';
-import { todayIso } from '../../lib/format';
+import { aroundTodayRange, todayIso } from '../../lib/format';
 
 const TODAY = todayIso();
 
@@ -34,7 +34,7 @@ export function useTodaySummary(canSeeVentas: boolean, canSeeStock: boolean): To
       const [ventas, stockBajo, cortes] = await Promise.all([
         canSeeVentas ? listVentasRequest({ fechaDesde: TODAY, fechaHasta: TODAY }) : Promise.resolve([]),
         canSeeStock ? listStockBajoRequest() : Promise.resolve([]),
-        listCortesRequest(),
+        listCortesRequest(aroundTodayRange()),
       ]);
       if (cancelledRef.current) return;
       setTotalVentas(ventas.reduce((sum, v) => sum + v.total, 0));

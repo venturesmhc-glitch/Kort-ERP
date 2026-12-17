@@ -1,4 +1,5 @@
 import { apiRequest } from '../../lib/apiClient';
+import { rangeQuery, type DateRange } from '../../lib/format';
 import type {
   AppointmentSettings,
   DiaSemana,
@@ -156,8 +157,9 @@ export function updateAppointmentSettingsRequest(slotMinutos: number): Promise<A
 
 // --- Agenda (panel admin, autenticado; Barbero ve solo la propia) ---
 
-export async function listTurnosRequest(): Promise<Turno[]> {
-  const dtos = await apiRequest<AppointmentDto[]>('/appointments');
+// range: pide solo los turnos de esos dias (sin range trae todos, como antes).
+export async function listTurnosRequest(range?: DateRange): Promise<Turno[]> {
+  const dtos = await apiRequest<AppointmentDto[]>(`/appointments${rangeQuery(range)}`);
   return dtos.map(toTurno);
 }
 

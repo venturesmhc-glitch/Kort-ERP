@@ -54,7 +54,9 @@ async function fetchWithTimeout(input: string, init: RequestInit): Promise<Respo
         0
       );
     }
-    throw new ApiError('No se pudo conectar con el servidor. Revisa tu conexion e intenta de nuevo.', 0);
+    const networkError = new ApiError('No se pudo conectar con el servidor. Revisa tu conexion e intenta de nuevo.', 0);
+    networkError.transient = true;
+    throw networkError;
   } finally {
     clearTimeout(timer);
   }
@@ -82,12 +84,50 @@ export interface ApiFieldIssue {
 export class ApiError extends Error {
   status: number;
   issues?: ApiFieldIssue[];
+  // Fallo de red inmediato (no un timeout de 60s ni una respuesta del servidor):
+  // es seguro reintentar los pedidos idempotentes.
+  transient?: boolean;
 
   constructor(message: string, status: number, issues?: ApiFieldIssue[]) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.issues = issues;
+  }
+}
+
+// Reintentos para mala conexion en el local (4G/wifi inestable, o el backend
+// despertando en Render): solo pedidos idempotentes (GET/PUT/DELETE) y solo ante
+// un corte de red inmediato o un 502/503/504 del proxy. Los POST no se
+// reintentan: podrian duplicar un turno/corte/venta si la respuesta se perdio.
+const IDEMPOTENT_METHODS = new Set(['GET', 'PUT', 'DELETE']);
+const RETRYABLE_STATUS = new Set([502, 503, 504]);
+const MAX_RETRIES = 2;
+const RETRY_BASE_DELAY_MS = 800;
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithRetry(
+  input: string,
+  init: RequestInit,
+  method: string
+): Promise<{ response: Response; retried: boolean }> {
+  const canRetry = IDEMPOTENT_METHODS.has(method);
+  for (let attempt = 0; ; attempt += 1) {
+    const isLast = attempt >= MAX_RETRIES || !canRetry || navigator.onLine === false;
+    try {
+      const response = await fetchWithTimeout(input, init);
+      if (!isLast && RETRYABLE_STATUS.has(response.status)) {
+        await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt);
+        continue;
+      }
+      return { response, retried: attempt > 0 };
+    } catch (err) {
+      if (isLast || !(err instanceof ApiError && err.transient)) throw err;
+      await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt);
+    }
   }
 }
 
@@ -108,13 +148,19 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
   }
 
-  const response = await fetchWithTimeout(`${API_URL}${resolvePublicPath(path)}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const { response, retried } = await fetchWithRetry(
+    `${API_URL}${resolvePublicPath(path)}`,
+    {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    },
+    method
+  );
 
-  if (response.status === 204) {
+  // Un DELETE reintentado que da 404: el primer intento ya borro el recurso y
+  // solo se perdio la respuesta, asi que es un exito.
+  if (response.status === 204 || (method === 'DELETE' && retried && response.status === 404)) {
     return undefined as T;
   }
 

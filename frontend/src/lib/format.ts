@@ -56,3 +56,23 @@ export function diffDaysIso(a: string, b: string): number {
   const dateB = new Date(by, bm - 1, bd);
   return Math.round((dateA.getTime() - dateB.getTime()) / 86400000);
 }
+
+/** Rango de dias para pedir al backend solo lo necesario (turnos/cortes). */
+export interface DateRange {
+  desde?: string;
+  hasta?: string;
+}
+
+/** Ventana alrededor de hoy con un dia de margen (el filtro exacto del dia se hace en pantalla). */
+export function aroundTodayRange(): DateRange {
+  const today = todayIso();
+  return { desde: shiftIso(today, -1), hasta: shiftIso(today, 1) };
+}
+
+export function rangeQuery(range?: DateRange): string {
+  const params = new URLSearchParams();
+  if (range?.desde) params.set('desde', range.desde);
+  if (range?.hasta) params.set('hasta', range.hasta);
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}

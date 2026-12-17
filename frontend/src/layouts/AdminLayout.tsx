@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { OfflineBanner } from '../components/OfflineBanner';
 import { useAuth } from '../modules/auth/AuthContext';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Role } from '../modules/auth/auth.types';
@@ -117,6 +118,7 @@ export function AdminLayout() {
   const { theme, toggleTheme } = useTheme();
   const { settings } = useBusinessSettings();
   const location = useLocation();
+  const navigate = useNavigate();
   const { notifications, unreadCount, markAllRead } = useNotifications(user?.id);
   // Deriva el contador del mismo feed de notificaciones en vez de pedir
   // listStockBajoRequest aparte: antes solo se pedia una vez al montar el
@@ -135,6 +137,33 @@ export function AdminLayout() {
     setFabOpen(false);
   }, [location.pathname]);
 
+  // Atajos de teclado (escritorio): N = nuevo turno, C = corte rapido,
+  // Esc = cerrar la hoja abierta. No se activan escribiendo en un campo ni con
+  // una hoja/dialogo abierto (salvo Esc).
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Escape') {
+        document.querySelector<HTMLElement>('.sheet-overlay')?.click();
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const typing =
+        !!target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+      if (typing || document.querySelector('[role="dialog"]')) return;
+      const key = event.key.toLowerCase();
+      if (key === 'n') {
+        event.preventDefault();
+        navigate('/admin/turnos?nuevo=1');
+      } else if (key === 'c') {
+        event.preventDefault();
+        navigate('/admin/cortes?nuevo=1');
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate]);
+
   const visibleItems = NAV_ITEMS.filter((item) => user && item.roles.includes(user.role));
   const mobileTabs = MOBILE_TABS[user?.role === 'BARBERO' ? 'BARBERO' : 'GESTION'];
   const mobileTabPaths = new Set(mobileTabs.map((tab) => tab.to));
@@ -142,6 +171,7 @@ export function AdminLayout() {
 
   return (
     <div className="admin-layout">
+      <OfflineBanner />
       <aside className="admin-sidebar" aria-label="Navegacion principal">
         <NavLink to="/admin" end className="sidebar-logo">
           {settings.logoUrl && !logoBroken ? (

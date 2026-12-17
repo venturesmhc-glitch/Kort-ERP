@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   createHorarioRequest,
@@ -17,11 +17,32 @@ import { DIA_LABELS, type Horario, type HorarioInput, type Turno, type TurnoEsta
 import { diaSemanaFromIso, timeToMinutes } from './agenda.utils';
 import { useTodaySummary } from '../dashboard/useTodaySummary';
 import { useAuth } from '../auth/AuthContext';
-import { formatCurrency, todayIso } from '../../lib/format';
+import { formatCurrency, shiftIso, todayIso } from '../../lib/format';
 import { EmptyState, ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
 
 type Tab = 'agenda' | 'horarios';
+
+function sortTurnos(list: Turno[]): Turno[] {
+  return [...list].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+}
+
+// La agenda carga los turnos por mes (en vez de todo el historial, que crece
+// sin limite y enlentece la pantalla): el mes actual + el anterior y el
+// siguiente al abrir, y el resto a demanda cuando se navega a otro mes.
+function shiftMonthKey(key: string, delta: number): string {
+  const [year, month] = key.split('-').map(Number);
+  const date = new Date(year, month - 1 + delta, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// Un dia de margen a cada lado: el servidor filtra con su hora local y la
+// pantalla filtra el dia exacto, asi un corrimiento horario no pierde turnos.
+function monthRange(key: string): { desde: string; hasta: string } {
+  const [year, month] = key.split('-').map(Number);
+  const lastDay = new Date(year, month, 0).getDate();
+  return { desde: shiftIso(`${key}-01`, -1), hasta: shiftIso(`${key}-${String(lastDay).padStart(2, '0')}`, 1) };
+}
 
 const TODAY = todayIso();
 const DIA_SEMANA_HOY = diaSemanaFromIso(TODAY);
@@ -51,6 +72,7 @@ export function TurnosPage() {
   const [copied, setCopied] = useState(false);
 
   const summary = useTodaySummary(canSeeVentas, canSeeStock);
+  const loadedMonths = useRef<Set<string>>(new Set());
 
   // silent: refresco en segundo plano (ej. tras cargar un turno) sin volver al
   // skeleton - si no, AgendaTimeline se desmonta y pierde el dia y el barbero
@@ -59,12 +81,16 @@ export function TurnosPage() {
     if (!silent) setLoading(true);
     setError(null);
     try {
+      const thisMonth = todayIso().slice(0, 7);
+      const firstMonth = shiftMonthKey(thisMonth, -1);
+      const lastMonth = shiftMonthKey(thisMonth, 1);
       const [turnosData, horariosData, settings] = await Promise.all([
-        listTurnosRequest(),
+        listTurnosRequest({ desde: monthRange(firstMonth).desde, hasta: monthRange(lastMonth).hasta }),
         listHorariosRequest(),
         getAppointmentSettingsRequest(),
       ]);
-      setTurnos([...turnosData].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)));
+      loadedMonths.current = new Set([firstMonth, thisMonth, lastMonth]);
+      setTurnos(sortTurnos(turnosData));
       setHorarios(horariosData);
       setSlotMinutos(settings.slotMinutos);
     } catch (err) {
@@ -78,36 +104,55 @@ export function TurnosPage() {
     loadAll();
   }, []);
 
-  // Antes esto llamaba a loadAll(), que vuelve a pedir turnos+horarios+
-  // configuracion y muestra otra vez el skeleton de carga completo - se
-  // sentia como si la pagina entera recargara por cada click en la Agenda.
-  // El endpoint ya devuelve el turno actualizado, asi que alcanza con
-  // reemplazarlo en el estado local; el resumen lateral (que si puede
-  // cambiar, ej. "Cobrado hoy" al completar un turno) se refresca en
-  // segundo plano sin tapar la pantalla.
-  // Devuelven true si salio bien, para que la hoja del turno solo se cierre
-  // cuando corresponde (si falla queda abierta con el aviso de error).
-  async function handleEstadoChange(id: string, estado: TurnoEstado, tipoCorteId?: string): Promise<boolean> {
+  // Al navegar la agenda a un mes que todavia no se pidio, se trae a demanda.
+  async function ensureMonthLoaded(fecha: string) {
+    const key = fecha.slice(0, 7);
+    if (loadedMonths.current.has(key)) return;
+    loadedMonths.current.add(key);
     try {
-      const updated = await updateTurnoEstadoRequest(id, estado, tipoCorteId);
-      setTurnos((prev) => [...prev.map((t) => (t.id === id ? updated : t))].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)));
-      summary.refresh();
-      return true;
-    } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo actualizar el estado del turno.'));
-      return false;
+      const extra = await listTurnosRequest(monthRange(key));
+      setTurnos((prev) => {
+        const byId = new Map(prev.map((t) => [t.id, t]));
+        extra.forEach((t) => byId.set(t.id, t));
+        return sortTurnos([...byId.values()]);
+      });
+    } catch {
+      loadedMonths.current.delete(key);
+      toast.error('No se pudieron cargar los turnos de ese mes. Volve a intentar.');
     }
   }
 
-  async function handleEliminarTurno(id: string): Promise<boolean> {
-    try {
-      await deleteTurnoRequest(id);
-      setTurnos((prev) => prev.filter((t) => t.id !== id));
-      return true;
-    } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo eliminar el turno.'));
-      return false;
-    }
+  // Cambios optimistas: la agenda se actualiza al instante y el pedido sigue
+  // en segundo plano. Si el servidor lo rechaza (sin conexion, tipo de corte
+  // sin precio, etc.) se vuelve al estado anterior y se avisa con el motivo.
+  // Devuelven true enseguida para que la hoja del turno se cierre sin esperar.
+  function handleEstadoChange(id: string, estado: TurnoEstado, tipoCorteId?: string): Promise<boolean> {
+    const previo = turnos.find((t) => t.id === id);
+    if (!previo) return Promise.resolve(false);
+
+    setTurnos((prev) => prev.map((t) => (t.id === id ? { ...t, estado } : t)));
+    updateTurnoEstadoRequest(id, estado, tipoCorteId)
+      .then((updated) => {
+        setTurnos((prev) => sortTurnos(prev.map((t) => (t.id === id ? updated : t))));
+        summary.refresh();
+      })
+      .catch((err) => {
+        setTurnos((prev) => prev.map((t) => (t.id === id ? previo : t)));
+        toast.error(toErrorMessage(err, 'No se pudo actualizar el turno, se deshizo el cambio.'));
+      });
+    return Promise.resolve(true);
+  }
+
+  function handleEliminarTurno(id: string): Promise<boolean> {
+    const previo = turnos.find((t) => t.id === id);
+    if (!previo) return Promise.resolve(false);
+
+    setTurnos((prev) => prev.filter((t) => t.id !== id));
+    deleteTurnoRequest(id).catch((err) => {
+      setTurnos((prev) => sortTurnos([...prev, previo]));
+      toast.error(toErrorMessage(err, 'No se pudo eliminar el turno, se deshizo el cambio.'));
+    });
+    return Promise.resolve(true);
   }
 
   async function handleSlotMinutosSubmit(event: FormEvent) {
@@ -247,10 +292,8 @@ export function TurnosPage() {
                 slotMinutos={slotMinutos ?? 30}
                 onEstadoChange={handleEstadoChange}
                 onDelete={handleEliminarTurno}
-                onCreated={async () => {
-                  await loadAll(true);
-                  summary.refresh();
-                }}
+                onCreated={(turno) => setTurnos((prev) => sortTurnos([...prev, turno]))}
+                onVisibleDateChange={ensureMonthLoaded}
               />
             </div>
             <aside className="agenda-side">

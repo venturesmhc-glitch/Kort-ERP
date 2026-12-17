@@ -8,7 +8,7 @@ import { ClientPicker, isClientSelectionComplete, type ClientSelection } from '.
 import { listTurnosRequest } from '../turnos/turnos.api';
 import type { Turno } from '../turnos/turnos.types';
 import { useAuth } from '../auth/AuthContext';
-import { formatCurrency, todayIso } from '../../lib/format';
+import { aroundTodayRange, formatCurrency, todayIso } from '../../lib/format';
 import { useToast } from '../../components/toast/ToastProvider';
 import { ApiError } from '../../lib/apiClient';
 import { getErrorMessage, getFieldError, type FieldIssue } from '../../lib/apiErrors';
@@ -59,7 +59,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
       }
     });
 
-    listTurnosRequest()
+    listTurnosRequest(aroundTodayRange())
       .then(setTurnos)
       .catch(() => setTurnos([]));
   }, []);

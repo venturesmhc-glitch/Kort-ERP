@@ -46,18 +46,22 @@ export function CortesPage() {
     loadCortes();
   }, []);
 
+  // El POST devuelve el corte creado: se suma a la lista sin volver a pedir
+  // todo ni mostrar el skeleton.
   async function handleCreate(values: CorteFormValues) {
-    await crearCorteRequest(values);
+    const creado = await crearCorteRequest(values);
+    setCortes((prev) => [...prev, creado]);
     setShowForm(false);
-    await loadCortes();
   }
 
   async function handleDelete(id: string) {
     if (!confirm('¿Eliminar este registro de corte?')) return;
+    const previo = cortes.find((c) => c.id === id);
+    setCortes((prev) => prev.filter((c) => c.id !== id));
     try {
       await deleteCorteRequest(id);
-      await loadCortes();
     } catch (err) {
+      if (previo) setCortes((prev) => [...prev, previo]);
       toast.error(toErrorMessage(err, 'No se pudo eliminar el corte.'));
     }
   }

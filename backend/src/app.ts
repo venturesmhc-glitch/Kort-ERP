@@ -70,6 +70,11 @@ app.use(
         callback(new Error('No permitido por CORS'));
       }
     },
+    // Cachea el preflight (OPTIONS) 2 hs en el navegador. El frontend es otro
+    // origen y manda Authorization, asi que cada pedido hacia antes una ida y
+    // vuelta extra solo para el OPTIONS (default de cors: sin cache) - con el
+    // backend en Render eso duplicaba la latencia de cada toque.
+    maxAge: 7200,
   }),
 );
 app.use(express.json());

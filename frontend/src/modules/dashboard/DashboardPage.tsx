@@ -14,7 +14,7 @@ import { listVentasRequest } from '../ventas/ventas.api';
 import { listCortesRequest } from '../cortes/cortes.api';
 import type { Turno } from '../turnos/turnos.types';
 import type { Articulo } from '../articulos/articulos.types';
-import { formatCurrency, todayIso } from '../../lib/format';
+import { aroundTodayRange, formatCurrency, todayIso } from '../../lib/format';
 import { addMinutes, nowMinutes, timeToMinutes } from '../turnos/agenda.utils';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
@@ -54,10 +54,10 @@ export function DashboardPage() {
       setError(null);
       try {
         const [turnos, articulosStockBajo, ventas, cortes, settings, tipos] = await Promise.all([
-          listTurnosRequest(),
+          listTurnosRequest(aroundTodayRange()),
           canSeeStock ? listStockBajoRequest() : Promise.resolve([]),
           canSeeVentas ? listVentasRequest({ fechaDesde: TODAY, fechaHasta: TODAY }) : Promise.resolve([]),
-          listCortesRequest(),
+          listCortesRequest(aroundTodayRange()),
           getAppointmentSettingsRequest(),
           listActiveCatalogItemsRequest('tipos-corte').catch(() => [] as CatalogItem[]),
         ]);
@@ -88,34 +88,51 @@ export function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canSeeStock, canSeeVentas]);
 
+  // Cambios optimistas: la pantalla responde al instante y el pedido sigue en
+  // segundo plano; despues se refrescan los KPIs. Si falla, se recarga lo real
+  // (vuelve al estado anterior) y se avisa el motivo.
+  function aplicarCambio(turno: Turno, cambio: (t: Turno) => Turno | null, request: Promise<unknown>, falla: string) {
+    setTurnoAbierto(null);
+    setTurnosHoy((prev) =>
+      prev.flatMap((t) => {
+        if (t.id !== turno.id) return [t];
+        const nuevo = cambio(t);
+        return nuevo ? [nuevo] : [];
+      })
+    );
+    request
+      .then(() => load(true))
+      .catch((err) => {
+        toast.error(toErrorMessage(err, falla));
+        load(true);
+      });
+  }
+
   async function handleCobrar(turno: Turno, tipoCorteId?: string) {
-    try {
-      await updateTurnoEstadoRequest(turno.id, 'completado', tipoCorteId);
-      setTurnoAbierto(null);
-      await load(true);
-    } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo cobrar el turno.'));
-    }
+    aplicarCambio(
+      turno,
+      (t) => ({ ...t, estado: 'completado' }),
+      updateTurnoEstadoRequest(turno.id, 'completado', tipoCorteId),
+      'No se pudo cobrar el turno, se deshizo el cambio.'
+    );
   }
 
   async function handleConfirmar(turno: Turno) {
-    try {
-      await updateTurnoEstadoRequest(turno.id, 'confirmado');
-      setTurnoAbierto(null);
-      await load(true);
-    } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo confirmar el turno.'));
-    }
+    aplicarCambio(
+      turno,
+      (t) => ({ ...t, estado: 'confirmado' }),
+      updateTurnoEstadoRequest(turno.id, 'confirmado'),
+      'No se pudo confirmar el turno, se deshizo el cambio.'
+    );
   }
 
   async function handleEliminar(turno: Turno) {
-    try {
-      await deleteTurnoRequest(turno.id);
-      setTurnoAbierto(null);
-      await load(true);
-    } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo eliminar el turno.'));
-    }
+    aplicarCambio(
+      turno,
+      () => null,
+      deleteTurnoRequest(turno.id),
+      'No se pudo eliminar el turno, se deshizo el cambio.'
+    );
   }
 
   if (error) {
@@ -234,10 +251,10 @@ export function DashboardPage() {
   function renderQuickActions() {
     return (
       <div className="dash-quick-actions">
-        <Link to="/admin/turnos?nuevo=1" className="button-primary">
+        <Link to="/admin/turnos?nuevo=1" className="button-primary" title="Nuevo turno (N)">
           + Turno
         </Link>
-        <Link to="/admin/cortes?nuevo=1" className="button-secondary">
+        <Link to="/admin/cortes?nuevo=1" className="button-secondary" title="Corte rapido (C)">
           + Corte rapido
         </Link>
       </div>

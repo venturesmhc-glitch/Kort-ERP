@@ -6,6 +6,7 @@ import { findOrCreateClientByPhone } from '../clients/clients.service.js';
 import { TreasuryService } from '../treasury/treasury.service.js';
 import { calculateCorteDiscountAmount, incrementUsesCount } from '../discounts/discounts.service.js';
 import type { AuthUser } from '../../middleware/auth.js';
+import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
 import type { CreateCutInput } from './cuts.schema.js';
 
 const CUT_INCLUDE = {
@@ -195,9 +196,13 @@ export async function createCutFromAppointment(appointmentId: string) {
   }
 }
 
-export function listCuts(user: AuthUser) {
+export function listCuts(user: AuthUser, range: DateRangeQuery = {}) {
+  const cutAt = toDateFilter(range);
   return prisma.cut.findMany({
-    where: user.role === 'BARBERO' ? { barberoId: user.id } : undefined,
+    where: {
+      ...(user.role === 'BARBERO' ? { barberoId: user.id } : {}),
+      ...(cutAt ? { cutAt } : {}),
+    },
     include: CUT_INCLUDE,
     orderBy: { cutAt: 'desc' },
   });

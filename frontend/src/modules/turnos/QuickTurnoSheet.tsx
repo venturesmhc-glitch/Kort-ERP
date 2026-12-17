@@ -21,7 +21,7 @@ interface QuickTurnoSheetProps {
   lockedBarberoId?: string;
   initial: { barberoId: string; fecha: string; hora?: string };
   onClose: () => void;
-  onCreated: () => Promise<void> | void;
+  onCreated: (turno: Turno) => void;
 }
 
 export function QuickTurnoSheet({
@@ -66,7 +66,7 @@ export function QuickTurnoSheet({
     if (!canSave || !client) return;
     setSaving(true);
     try {
-      await crearTurnoPanelRequest({
+      const creado = await crearTurnoPanelRequest({
         clientId: client.id,
         firstName: client.id ? undefined : client.firstName.trim(),
         lastName: client.id ? undefined : client.lastName.trim(),
@@ -78,7 +78,7 @@ export function QuickTurnoSheet({
       });
       localStorage.setItem(LAST_TIPO_KEY, tipoCorteId);
       toast.success(`Turno cargado: ${hora} · ${client.firstName} ${client.lastName}`);
-      await onCreated();
+      onCreated(creado);
       onClose();
     } catch (err) {
       toast.error(toErrorMessage(err, 'No se pudo cargar el turno.'));
@@ -88,7 +88,17 @@ export function QuickTurnoSheet({
 
   return (
     <div className="sheet-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="sheet quick-turno" onClick={(event) => event.stopPropagation()}>
+      <div
+        className="sheet quick-turno"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          // Enter guarda desde cualquier campo (los botones conservan su accion).
+          if (event.key === 'Enter' && (event.target as HTMLElement).tagName !== 'BUTTON') {
+            event.preventDefault();
+            handleSave();
+          }
+        }}
+      >
         <div className="sheet-handle" />
         <div className="sheet-header">
           <span className="sidebar-account-name">Nuevo turno</span>
