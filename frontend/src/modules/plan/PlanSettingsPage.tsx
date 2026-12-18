@@ -57,8 +57,10 @@ export function PlanSettingsPage() {
           >
             <h2>Plan Integral</h2>
             <p className="text-muted">
-              Todo lo del Plan Basico, mas alertas de stock avanzadas, proveedores, ordenes de
-              compra automaticas y reportes/exportacion.
+              Todo lo del Plan Basico, mas alertas de stock avanzadas (centro de alertas con acceso a la
+              orden de compra, aviso por email al llegar a stock critico con resumen diario, y dias de
+              stock restante por articulo), proveedores, ordenes de compra automaticas y
+              reportes/exportacion.
             </p>
           </button>
         </div>

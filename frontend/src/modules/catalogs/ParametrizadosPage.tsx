@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../comp
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
 import { getErrorMessage } from '../../lib/apiErrors';
+import { StockAlertsSetting } from '../stock-alerts/StockAlertsSetting';
 
 const ACCENTED_CHARS: Record<string, string> = {
   a: 'aàáâãäå',
@@ -182,6 +183,8 @@ export function ParametrizadosPage() {
           </div>
         </form>
       )}
+
+      <StockAlertsSetting />
 
       {error && <ErrorState message={error} />}
       {loadError && <ErrorState message={loadError} />}

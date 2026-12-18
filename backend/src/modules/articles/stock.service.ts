@@ -3,6 +3,7 @@ import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { getOrganizationSettings } from '../settings/settings.service.js';
 import { PurchaseOrdersService } from '../purchase-orders/purchase-orders.service.js';
+import { crossedToCritical } from '../stock-alerts/stock-alerts.calc.js';
 
 // db es opcional para poder componer esto dentro de la transaccion de otro
 // modulo (ver Ventas: crea el Sale y descuenta stock atomicamente, todo junto
@@ -45,6 +46,13 @@ async function applyMovement(
     const settings = await getOrganizationSettings(tx);
     if (settings.plan === 'INTEGRAL') {
       await PurchaseOrdersService.syncDraftForArticle(articleId, tx);
+      // Alerta avanzada: si el egreso hizo cruzar el articulo a stock critico,
+      // se deja el evento para el aviso por email (se envia despues del commit).
+      if (crossedToCritical(article, nextStock)) {
+        await tx.stockAlertEvent.create({
+          data: { tenantId: getTenantId(), articleId, stock: nextStock },
+        });
+      }
     }
 
     return updated;
