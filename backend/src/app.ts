@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { clientsRouter } from './modules/clients/clients.routes.js';
+import { clientRecordsRouter } from './modules/client-records/client-records.routes.js';
 import { stockAlertsRouter } from './modules/stock-alerts/stock-alerts.routes.js';
 import { catalogsRouter, publicCatalogsRouter } from './modules/catalogs/catalogs.routes.js';
 import { usersRouter, publicUsersRouter } from './modules/users/users.routes.js';
@@ -97,6 +98,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/clients', clientsRouter);
+app.use('/api/client-records', clientRecordsRouter);
 app.use('/api/stock-alerts', stockAlertsRouter);
 app.use('/api/catalogs', catalogsRouter);
 app.use('/api/users', usersRouter);

@@ -15,6 +15,11 @@ export const prismaUnscoped = new PrismaClient();
 // columna tenantId propia - el scheduler la recorre entera a proposito, ver
 // scheduler.service.ts).
 const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
+  'ClientProfile',
+  'ClientPhoto',
+  'AestheticRecord',
+  'ClientConsent',
+  'ClientRecordSettings',
   'StockAlertSettings',
   'StockAlertEvent',
   'User',

@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
+import { privateStorage } from '../../lib/storage/privateStorage.js';
 import type { CreateClientInput, ListClientsQuery, UpdateClientInput } from './clients.schema.js';
 
 export async function listClients(query: ListClientsQuery) {
@@ -90,8 +91,17 @@ export async function updateClient(id: string, input: UpdateClientInput) {
 
 export async function deleteClient(id: string) {
   await getClient(id);
+  // Los archivos privados (fotos y consentimientos) se borran en cascada de la
+  // base; hay que sacarlos tambien del storage una vez borrado el cliente.
+  const [photos, consents] = await Promise.all([
+    prisma.clientPhoto.findMany({ where: { clientId: id }, select: { fileKey: true } }),
+    prisma.clientConsent.findMany({ where: { clientId: id }, select: { fileKey: true } }),
+  ]);
   try {
     await prisma.client.delete({ where: { id } });
+    await Promise.all(
+      [...photos, ...consents].map((f) => privateStorage.remove(f.fileKey).catch(() => undefined))
+    );
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
       throw new ConflictError(
@@ -129,6 +139,7 @@ export async function listClientVisits(id: string, limit: number) {
       id: true,
       cutAt: true,
       price: true,
+      note: true,
       barbero: { select: { id: true, firstName: true, lastName: true } },
       tipoCorte: { select: { id: true, name: true } },
     },
@@ -137,6 +148,7 @@ export async function listClientVisits(id: string, limit: number) {
     id: cut.id,
     fecha: cut.cutAt,
     precio: cut.price,
+    nota: cut.note,
     barberoId: cut.barbero.id,
     barberoNombre: cut.barbero.firstName,
     tipoCorteId: cut.tipoCorte.id,

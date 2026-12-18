@@ -52,6 +52,9 @@ const WaitlistPage = lazy(() => import('./modules/waitlist/WaitlistPage').then((
 const WaitlistOfferPage = lazy(() =>
   import('./modules/waitlist/WaitlistOfferPage').then((m) => ({ default: m.WaitlistOfferPage }))
 );
+const ClientDetailPage = lazy(() =>
+  import('./modules/client-records/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage }))
+);
 const LiquidacionPage = lazy(() =>
   import('./modules/comisiones/LiquidacionPage').then((m) => ({ default: m.LiquidacionPage }))
 );
@@ -148,6 +151,14 @@ export const router = createBrowserRouter([
             element: (
               <Lazy>
                 <ClientsPage />
+              </Lazy>
+            ),
+          },
+          {
+            path: 'clientes/:id',
+            element: (
+              <Lazy>
+                <ClientDetailPage />
               </Lazy>
             ),
           },
