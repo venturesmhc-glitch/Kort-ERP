@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  createCatalogItemRequest,
   createCategoryRequest,
   deleteCatalogItemRequest,
   deleteCategoryRequest,
@@ -44,7 +43,6 @@ export function ParametrizadosPage() {
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);
-  const [showForm, setShowForm] = useState(false);
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +79,6 @@ export function ParametrizadosPage() {
   }, []);
 
   useEffect(() => {
-    setShowForm(false);
     setEditingItem(null);
     if (activeKey) {
       loadItems(activeKey);
@@ -90,13 +87,6 @@ export function ParametrizadosPage() {
 
   const activeCategory = categories.find((c) => c.key === activeKey) ?? null;
   const showPrecio = activeKey === 'tipos-corte';
-
-  async function handleCreate(values: CatalogItemFormValues) {
-    if (!activeKey) return;
-    await createCatalogItemRequest(activeKey, values);
-    setShowForm(false);
-    await loadItems(activeKey);
-  }
 
   async function handleUpdate(values: CatalogItemFormValues) {
     if (!editingItem || !activeKey) return;
@@ -157,11 +147,6 @@ export function ParametrizadosPage() {
           <button type="button" onClick={() => setShowCategoryForm((v) => !v)}>
             Nuevo catalogo
           </button>
-          {!showForm && !editingItem && activeKey && (
-            <button type="button" onClick={() => setShowForm(true)}>
-              Nuevo registro
-            </button>
-          )}
         </div>
       </div>
 
@@ -198,14 +183,6 @@ export function ParametrizadosPage() {
           </button>
         ))}
       </div>
-
-      {showForm && (
-        <CatalogItemForm
-          onSubmit={handleCreate}
-          onCancel={() => setShowForm(false)}
-          showPrecio={showPrecio}
-        />
-      )}
 
       {editingItem && (
         <CatalogItemForm
