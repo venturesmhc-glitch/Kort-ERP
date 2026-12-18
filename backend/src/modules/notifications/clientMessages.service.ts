@@ -2,7 +2,8 @@ import cron from 'node-cron';
 import { prisma, prismaUnscoped } from '../../lib/prisma.js';
 import { getTenantId, runWithTenant } from '../../lib/tenantContext.js';
 import { env } from '../../config/env.js';
-import { normalizeWhatsappPhone, sendWhatsappTemplate } from '../../lib/notifications/whatsappProvider.js';
+import { sendWhatsappTemplate } from '../../lib/notifications/whatsappProvider.js';
+import { normalizePhone } from '../../lib/notifications/phone.js';
 import { getBusinessSettings } from '../business-settings/business-settings.service.js';
 import { getGrowthSettings } from '../growth-settings/growth-settings.service.js';
 
@@ -126,7 +127,7 @@ async function processDueClientMessage(message: {
 
     const business = await getBusinessSettings();
     await sendWhatsappTemplate({
-      to: normalizeWhatsappPhone(message.client.phone),
+      to: normalizePhone(message.client.phone, env.whatsappDefaultCountryCode),
       templateName: built.templateName,
       bodyParams: [message.client.firstName, business.name, built.extraParam],
     });

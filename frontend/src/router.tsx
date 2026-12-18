@@ -51,6 +51,10 @@ const DiscountsPage = lazy(() => import('./modules/discounts/DiscountsPage').the
 const GrowthSettingsPage = lazy(() =>
   import('./modules/growth/GrowthSettingsPage').then((m) => ({ default: m.GrowthSettingsPage }))
 );
+const WaitlistPage = lazy(() => import('./modules/waitlist/WaitlistPage').then((m) => ({ default: m.WaitlistPage })));
+const WaitlistOfferPage = lazy(() =>
+  import('./modules/waitlist/WaitlistOfferPage').then((m) => ({ default: m.WaitlistOfferPage }))
+);
 const ClientDetailPage = lazy(() =>
   import('./modules/client-records/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage }))
 );
@@ -81,6 +85,17 @@ export const router = createBrowserRouter([
       <PublicTenantGate>
         <Lazy>
           <TurnoWizardPage />
+        </Lazy>
+      </PublicTenantGate>
+    ),
+  },
+  // Link del aviso de lista de espera: pagina propia (sin PublicLayout), igual que el wizard.
+  {
+    path: '/t/:slug/espera/:token',
+    element: (
+      <PublicTenantGate>
+        <Lazy>
+          <WaitlistOfferPage />
         </Lazy>
       </PublicTenantGate>
     ),
@@ -239,6 +254,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Lazy>
                     <DiscountsPage />
+                  </Lazy>
+                ),
+              },
+              {
+                path: 'lista-espera',
+                element: (
+                  <Lazy>
+                    <WaitlistPage />
                   </Lazy>
                 ),
               },

@@ -18,6 +18,7 @@ import {
   IconDiscount,
   IconPlan,
   IconSettings,
+  IconWaitlist,
 } from '../components/icons/NavIcons';
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
@@ -49,6 +50,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/admin', label: 'Inicio', roles: TODOS, icon: IconHome, group: 'fijo', end: true },
   { to: '/admin/turnos', label: 'Agenda', roles: TODOS, icon: IconCalendar, group: 'fijo' },
   { to: '/admin/clientes', label: 'Clientes', roles: TODOS, icon: IconClients, group: 'fijo' },
+  { to: '/admin/lista-espera', label: 'Lista de espera', roles: GESTION, icon: IconWaitlist, group: 'equipo' },
   // "Caja": Tesoreria para quien gestiona; el Barbero (sin acceso a Tesoreria)
   // tiene en ese lugar su registro de Cortes.
   { to: '/admin/tesoreria', label: 'Caja', roles: GESTION, icon: IconTreasury, group: 'fijo' },

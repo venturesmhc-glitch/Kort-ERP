@@ -33,6 +33,8 @@ import { discountsRouter, publicDiscountsRouter } from './modules/discounts/disc
 import { growthSettingsRouter } from './modules/growth-settings/growth-settings.routes.js';
 import { loyaltyRouter } from './modules/loyalty/loyalty.routes.js';
 import { resolveTenantFromSlug } from './middleware/resolveTenantFromSlug.js';
+import { waitlistRouter, publicWaitlistRouter } from './modules/waitlist/waitlist.routes.js';
+import { whatsappWebhookRouter } from './modules/whatsapp-webhook/whatsapp-webhook.routes.js';
 import { commissionsRouter } from './modules/commissions/commissions.routes.js';
 
 function escapeRegExp(value: string): string {
@@ -81,7 +83,15 @@ app.use(
     maxAge: 7200,
   }),
 );
-app.use(express.json());
+// rawBody: el webhook de WhatsApp valida la firma HMAC de Meta sobre el body
+// crudo (ver modules/whatsapp-webhook), no sobre el JSON ya parseado.
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+    },
+  })
+);
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 
 app.get('/api/health', (_req, res) => {
@@ -110,6 +120,8 @@ app.use('/api/business-settings', businessSettingsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/discounts', discountsRouter);
 app.use('/api/growth-settings', growthSettingsRouter);
+app.use('/api/waitlist', waitlistRouter);
+app.use('/api/webhooks/whatsapp', whatsappWebhookRouter);
 app.use('/api/commissions', commissionsRouter);
 
 // Wizard publico de turnos / tienda de merch: sin JWT, el tenant se resuelve
@@ -124,5 +136,6 @@ app.use(`${PUBLIC_TENANT_PREFIX}/articles`, resolveTenantFromSlug, publicArticle
 app.use(`${PUBLIC_TENANT_PREFIX}/merch`, resolveTenantFromSlug, publicMerchRouter);
 app.use(`${PUBLIC_TENANT_PREFIX}/business-settings`, resolveTenantFromSlug, publicBusinessSettingsRouter);
 app.use(`${PUBLIC_TENANT_PREFIX}/discounts`, resolveTenantFromSlug, publicDiscountsRouter);
+app.use(`${PUBLIC_TENANT_PREFIX}/waitlist`, resolveTenantFromSlug, publicWaitlistRouter);
 
 app.use(errorHandler);

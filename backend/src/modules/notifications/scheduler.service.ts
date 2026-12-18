@@ -1,7 +1,8 @@
 import cron from 'node-cron';
 import { prisma } from '../../lib/prisma.js';
 import { env } from '../../config/env.js';
-import { normalizeWhatsappPhone, sendWhatsappTemplate } from '../../lib/notifications/whatsappProvider.js';
+import { sendWhatsappTemplate } from '../../lib/notifications/whatsappProvider.js';
+import { normalizePhone } from '../../lib/notifications/phone.js';
 
 const MAX_ATTEMPTS = 3;
 
@@ -9,6 +10,7 @@ async function processDueReminder(notification: {
   id: string;
   attempts: number;
   appointment: {
+    id: string;
     code: string;
     scheduledAt: Date;
     client: { firstName: string; lastName: string; phone: string };
@@ -25,9 +27,14 @@ async function processDueReminder(notification: {
 
   try {
     await sendWhatsappTemplate({
-      to: normalizeWhatsappPhone(appointment.client.phone),
-      templateName: env.whatsappReminderTemplate,
+      to: normalizePhone(appointment.client.phone, env.whatsappDefaultCountryCode),
       bodyParams: [appointment.client.firstName, fecha, appointment.barbero.firstName, appointment.code],
+      // Botones 'Confirmo' / 'Cancelo' (plantilla con botones aprobada en Meta).
+      // El payload lleva el id del turno: asi la respuesta identifica el turno
+      // sin ambiguedad aunque el mismo telefono tenga turnos en otro negocio.
+      quickReplyPayloads: env.whatsappReminderButtons
+        ? [`CONFIRM:${appointment.id}`, `CANCEL:${appointment.id}`]
+        : undefined,
     });
     await prisma.scheduledNotification.update({
       where: { id: notification.id },

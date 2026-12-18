@@ -227,6 +227,15 @@ export function IconDiscount(props: IconProps) {
   );
 }
 
+export function IconWaitlist(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="9" cy="9" r="6.2" />
+      <path d="M9 5.4V9l2.4 1.6" />
+    </svg>
+  );
+}
+
 export function IconMore(props: IconProps) {
   return (
     <svg {...base} {...props}>

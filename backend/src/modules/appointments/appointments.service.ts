@@ -8,6 +8,7 @@ import { createCutFromAppointment } from '../cuts/cuts.service.js';
 import { calculateDiscountAmount, resolveEligibleDiscount } from '../discounts/discounts.service.js';
 import { getBusinessSettings } from '../business-settings/business-settings.service.js';
 import { sendEmail } from '../../lib/notifications/emailProvider.js';
+import { isSlotHeld, listHeldSlotTimes, offerFreedSlot } from '../waitlist/waitlist.service.js';
 import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type {
@@ -233,7 +234,9 @@ export async function deleteWorkSchedule(id: string) {
 
 // --- Disponibilidad ---
 
-export async function getAvailableSlots(barberoId: string, date: string) {
+// excludeHeld: la disponibilidad PUBLICA oculta los huecos reservados para quien
+// recibio un aviso de lista de espera (ver waitlist.service.ts isSlotHeld).
+export async function getAvailableSlots(barberoId: string, date: string, opts: { excludeHeld?: boolean } = {}) {
   await getBarbero(barberoId);
 
   const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${date}T00:00:00`).getDay()];
@@ -257,6 +260,11 @@ export async function getAvailableSlots(barberoId: string, date: string) {
     select: { scheduledAt: true },
   });
   const takenTimes = new Set(existing.map((appointment) => appointment.scheduledAt.getTime()));
+  if (opts.excludeHeld) {
+    for (const held of await listHeldSlotTimes(barberoId, dayStart, dayEnd)) {
+      takenTimes.add(held);
+    }
+  }
 
   const slots: string[] = [];
   const scheduleEnd = toMinutes(schedule.endTime);
@@ -378,7 +386,13 @@ async function applyDiscountCode(
 // Validaciones compartidas por la reserva publica y la carga desde el panel:
 // barbero activo, tipo de corte vigente, horario dentro de la disponibilidad y
 // sin choque con otro turno.
-async function validateSlot(barberoId: string, tipoCorteId: string, date: string, time: string) {
+async function validateSlot(
+  barberoId: string,
+  tipoCorteId: string,
+  date: string,
+  time: string,
+  opts: { ignoreHold?: boolean } = {}
+) {
   await getBarbero(barberoId);
 
   const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: tipoCorteId } });
@@ -405,6 +419,10 @@ async function validateSlot(barberoId: string, tipoCorteId: string, date: string
     where: { barberoId, scheduledAt, status: { not: 'CANCELLED' } },
   });
   if (clashing) {
+    throw new ConflictError('Ese horario ya no esta disponible, elegi otro');
+  }
+  // Reservado para alguien de la lista de espera que recibio el aviso.
+  if (!opts.ignoreHold && (await isSlotHeld(barberoId, scheduledAt))) {
     throw new ConflictError('Ese horario ya no esta disponible, elegi otro');
   }
 
@@ -459,12 +477,15 @@ async function insertAppointment(params: {
   return appointment;
 }
 
-export async function createAppointment(input: CreateAppointmentInput) {
+// ignoreHold: lo usa waitlist.booking.ts para que quien recibio el aviso pueda
+// reservar el hueco que se le guardo (los demas lo ven ocupado).
+export async function createAppointment(input: CreateAppointmentInput, opts: { ignoreHold?: boolean } = {}) {
   const { scheduledAt, slotMinutes } = await validateSlot(
     input.barberoId,
     input.tipoCorteId,
     input.date,
-    input.time
+    input.time,
+    opts
   );
 
   const client = await findOrCreateClientByPhone({
@@ -510,11 +531,14 @@ export async function createPanelAppointment(input: CreatePanelAppointmentInput,
     throw new ConflictError('Un barbero solo puede cargar sus propios turnos');
   }
 
+  // El equipo puede cargar un turno sobre un hueco ofrecido (ignoreHold): si
+  // alguien lo carga a mano gana, y el link del aviso responde que ya no esta.
   const { scheduledAt, slotMinutes } = await validateSlot(
     barberoId,
     input.tipoCorteId,
     input.date,
-    input.time
+    input.time,
+    { ignoreHold: true }
   );
 
   let clientId = input.clientId;
@@ -619,14 +643,24 @@ export async function updateAppointmentStatus(
     }
   }
 
-  const updated = await prisma.appointment.update({
-    where: { id: appointment.id },
-    data: { status: input.status as AppointmentStatus },
-    include: APPOINTMENT_INCLUDE,
-  });
+  let updated;
+  try {
+    updated = await prisma.appointment.update({
+      where: { id: appointment.id },
+      data: { status: input.status as AppointmentStatus },
+      include: APPOINTMENT_INCLUDE,
+    });
+  } catch (error) {
+    // Reactivar un turno cancelado cuyo horario ya tomo otra persona.
+    if (isUniqueConstraintError(error)) {
+      throw new ConflictError('Ese horario ya fue tomado por otro turno');
+    }
+    throw error;
+  }
 
-  if (input.status === 'CANCELLED') {
+  if (input.status === 'CANCELLED' && appointment.status !== 'CANCELLED') {
     await NotificationService.cancelPendingReminders(updated.id);
+    await offerFreedSlot(freedSlotOf(appointment));
   }
 
   return updated;
@@ -644,12 +678,17 @@ export async function deleteAppointment(id: string, user: AuthUser) {
     throw new ConflictError('El turno ya fue cobrado, no se puede eliminar');
   }
 
+  const wasActive = appointment.status !== 'CANCELLED';
   await prisma.$transaction([
     // Pedido de merch vinculado: queda como pedido suelto, no se pierde.
     prisma.sale.updateMany({ where: { appointmentId: appointment.id }, data: { appointmentId: null } }),
     // Los recordatorios programados se borran en cascada con el turno.
     prisma.appointment.delete({ where: { id: appointment.id } }),
   ]);
+
+  if (wasActive) {
+    await offerFreedSlot(freedSlotOf(appointment));
+  }
 }
 
 export async function rescheduleAppointment(
@@ -697,5 +736,40 @@ export async function rescheduleAppointment(
   await NotificationService.cancelPendingReminders(updated.id);
   await NotificationService.scheduleAppointmentReminder(updated);
 
+  // El horario anterior quedo libre (salvo que fuera un turno ya cancelado).
+  if (appointment.status !== 'CANCELLED') {
+    await offerFreedSlot(freedSlotOf(appointment));
+  }
+
   return updated;
+}
+
+// Cambio de estado pedido por el propio cliente (respuesta al recordatorio de
+// WhatsApp, ver whatsapp-webhook.service.ts): no hay usuario del panel, solo
+// CONFIRMED o CANCELLED. Corre dentro del tenant del turno.
+export async function changeStatusByClient(appointmentId: string, status: 'CONFIRMED' | 'CANCELLED') {
+  const appointment = await prisma.appointment.findUnique({ where: { id: appointmentId } });
+  if (!appointment) {
+    throw new NotFoundError('Turno no encontrado');
+  }
+
+  const updated = await prisma.appointment.update({
+    where: { id: appointment.id },
+    data: { status },
+    include: APPOINTMENT_INCLUDE,
+  });
+
+  if (status === 'CANCELLED') {
+    await NotificationService.cancelPendingReminders(updated.id);
+    await offerFreedSlot(freedSlotOf(appointment));
+  }
+  return updated;
+}
+
+function freedSlotOf(appointment: { barberoId: string; scheduledAt: Date; durationMinutes: number }) {
+  return {
+    barberoId: appointment.barberoId,
+    scheduledAt: appointment.scheduledAt,
+    durationMinutes: appointment.durationMinutes,
+  };
 }
