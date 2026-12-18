@@ -8,9 +8,11 @@ import { createCutFromAppointment } from '../cuts/cuts.service.js';
 import { calculateDiscountAmount, resolveEligibleDiscount } from '../discounts/discounts.service.js';
 import { getBusinessSettings } from '../business-settings/business-settings.service.js';
 import { sendEmail } from '../../lib/notifications/emailProvider.js';
+import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type {
   CreateAppointmentInput,
+  CreatePanelAppointmentInput,
   CreateWorkScheduleInput,
   RescheduleAppointmentInput,
   UpdateAppointmentStatusInput,
@@ -373,43 +375,51 @@ async function applyDiscountCode(
   }
 }
 
-export async function createAppointment(input: CreateAppointmentInput) {
-  await getBarbero(input.barberoId);
+// Validaciones compartidas por la reserva publica y la carga desde el panel:
+// barbero activo, tipo de corte vigente, horario dentro de la disponibilidad y
+// sin choque con otro turno.
+async function validateSlot(barberoId: string, tipoCorteId: string, date: string, time: string) {
+  await getBarbero(barberoId);
 
-  const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: input.tipoCorteId } });
+  const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: tipoCorteId } });
   if (!tipoCorte || tipoCorte.deletedAt || !tipoCorte.active) {
     throw new NotFoundError('Tipo de corte no encontrado');
   }
 
-  const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${input.date}T00:00:00`).getDay()];
+  const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${date}T00:00:00`).getDay()];
   const schedule = await prisma.workSchedule.findUnique({
-    where: { barberoId_dayOfWeek: { barberoId: input.barberoId, dayOfWeek } },
+    where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
-  if (!schedule || input.time < schedule.startTime || input.time >= schedule.endTime) {
+  if (!schedule || time < schedule.startTime || time >= schedule.endTime) {
     throw new ConflictError('El horario elegido esta fuera de la disponibilidad del barbero');
   }
 
-  const scheduledAt = combineDateTime(input.date, input.time);
+  const scheduledAt = combineDateTime(date, time);
   const settings = await getOrCreateSettings();
 
   // Chequeo rapido para devolver un error claro antes de intentar el insert; la
   // garantia real contra reservas duplicadas es el constraint unico
-  // [barberoId, scheduledAt] en la base (ver el catch de P2002 mas abajo), que
-  // es atomico entre requests concurrentes.
+  // [barberoId, scheduledAt] en la base (ver el catch de P2002 en
+  // insertAppointment), que es atomico entre requests concurrentes.
   const clashing = await prisma.appointment.findFirst({
-    where: { barberoId: input.barberoId, scheduledAt, status: { not: 'CANCELLED' } },
+    where: { barberoId, scheduledAt, status: { not: 'CANCELLED' } },
   });
   if (clashing) {
     throw new ConflictError('Ese horario ya no esta disponible, elegi otro');
   }
 
-  const client = await findOrCreateClientByPhone({
-    firstName: input.firstName,
-    lastName: input.lastName,
-    phone: input.phone,
-    email: input.email,
-  });
+  return { scheduledAt, slotMinutes: settings.slotMinutes };
+}
 
+async function insertAppointment(params: {
+  clientId: string;
+  barberoId: string;
+  tipoCorteId: string;
+  scheduledAt: Date;
+  slotMinutes: number;
+  status: AppointmentStatus;
+  notes?: string;
+}) {
   let appointment = null;
   for (let attempt = 1; attempt <= MAX_CODE_ATTEMPTS && !appointment; attempt += 1) {
     try {
@@ -417,12 +427,13 @@ export async function createAppointment(input: CreateAppointmentInput) {
         data: {
           tenantId: getTenantId(),
           code: generateCode(),
-          clientId: client.id,
-          barberoId: input.barberoId,
-          tipoCorteId: input.tipoCorteId,
-          scheduledAt,
-          durationMinutes: settings.slotMinutes,
-          status: 'PENDING',
+          clientId: params.clientId,
+          barberoId: params.barberoId,
+          tipoCorteId: params.tipoCorteId,
+          notes: params.notes || undefined,
+          scheduledAt: params.scheduledAt,
+          durationMinutes: params.slotMinutes,
+          status: params.status,
         },
         include: APPOINTMENT_INCLUDE,
       });
@@ -445,6 +456,32 @@ export async function createAppointment(input: CreateAppointmentInput) {
   if (!appointment) {
     throw new ConflictError('No se pudo crear el turno');
   }
+  return appointment;
+}
+
+export async function createAppointment(input: CreateAppointmentInput) {
+  const { scheduledAt, slotMinutes } = await validateSlot(
+    input.barberoId,
+    input.tipoCorteId,
+    input.date,
+    input.time
+  );
+
+  const client = await findOrCreateClientByPhone({
+    firstName: input.firstName,
+    lastName: input.lastName,
+    phone: input.phone,
+    email: input.email,
+  });
+
+  const appointment = await insertAppointment({
+    clientId: client.id,
+    barberoId: input.barberoId,
+    tipoCorteId: input.tipoCorteId,
+    scheduledAt,
+    slotMinutes,
+    status: 'PENDING',
+  });
 
   if (input.merchSaleId) {
     await attachMerchSaleIfValid(input.merchSaleId, appointment.id);
@@ -461,9 +498,63 @@ export async function createAppointment(input: CreateAppointmentInput) {
   return { ...appointment, discountApplied };
 }
 
-export function listAppointments(user: AuthUser) {
+// Turno cargado por el equipo desde la agenda (cliente que llega o llama): nace
+// CONFIRMED porque ya lo valido quien lo carga. El Barbero solo puede cargar
+// turnos propios; Encargado/Dev eligen el barbero.
+export async function createPanelAppointment(input: CreatePanelAppointmentInput, user: AuthUser) {
+  const barberoId = user.role === 'BARBERO' ? user.id : input.barberoId;
+  if (!barberoId) {
+    throw new ConflictError('Elegi el barbero del turno');
+  }
+  if (user.role === 'BARBERO' && input.barberoId && input.barberoId !== user.id) {
+    throw new ConflictError('Un barbero solo puede cargar sus propios turnos');
+  }
+
+  const { scheduledAt, slotMinutes } = await validateSlot(
+    barberoId,
+    input.tipoCorteId,
+    input.date,
+    input.time
+  );
+
+  let clientId = input.clientId;
+  if (clientId) {
+    const existing = await prisma.client.findUnique({ where: { id: clientId } });
+    if (!existing) {
+      throw new NotFoundError('Cliente no encontrado');
+    }
+  } else {
+    const client = await findOrCreateClientByPhone({
+      firstName: input.firstName!,
+      lastName: input.lastName!,
+      phone: input.phone!,
+      email: undefined,
+    });
+    clientId = client.id;
+  }
+
+  const appointment = await insertAppointment({
+    clientId,
+    barberoId,
+    tipoCorteId: input.tipoCorteId,
+    scheduledAt,
+    slotMinutes,
+    status: 'CONFIRMED',
+    notes: input.notes,
+  });
+
+  await NotificationService.scheduleAppointmentReminder(appointment);
+
+  return appointment;
+}
+
+export function listAppointments(user: AuthUser, range: DateRangeQuery = {}) {
+  const scheduledAt = toDateFilter(range);
   return prisma.appointment.findMany({
-    where: user.role === 'BARBERO' ? { barberoId: user.id } : undefined,
+    where: {
+      ...(user.role === 'BARBERO' ? { barberoId: user.id } : {}),
+      ...(scheduledAt ? { scheduledAt } : {}),
+    },
     include: APPOINTMENT_INCLUDE,
     orderBy: { scheduledAt: 'desc' },
   });
@@ -486,6 +577,45 @@ export async function updateAppointmentStatus(
   user: AuthUser
 ) {
   const appointment = await getOwnedAppointment(id, user);
+  let changedTipoCorte = false;
+
+  if (input.tipoCorteId && input.tipoCorteId !== appointment.tipoCorteId) {
+    const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: input.tipoCorteId } });
+    if (!tipoCorte || tipoCorte.deletedAt || !tipoCorte.active) {
+      throw new NotFoundError('Tipo de corte no encontrado');
+    }
+    const alreadyCut = await prisma.cut.findUnique({ where: { appointmentId: appointment.id } });
+    if (alreadyCut) {
+      throw new ConflictError('El turno ya fue cobrado, no se puede cambiar el servicio');
+    }
+    await prisma.appointment.update({
+      where: { id: appointment.id },
+      data: { tipoCorteId: input.tipoCorteId },
+    });
+    changedTipoCorte = true;
+  }
+
+  // Completar un turno desde la Agenda tiene que generar el corte (y su
+  // ingreso en Tesoreria) igual que completarlo desde Cortes vinculando el
+  // turno del dia. Se crea ANTES de marcar COMPLETED: si falla (ej. el tipo de
+  // corte no tiene precio) el turno no queda "completado" sin corte, y si el
+  // servicio se habia cambiado para este cobro se restituye el original (si no,
+  // un cobro rechazado dejaria el turno con un servicio que nadie confirmo).
+  // createCutFromAppointment es idempotente (no duplica si ya existe).
+  if (input.status === 'COMPLETED') {
+    try {
+      await createCutFromAppointment(appointment.id, input.paymentMethod);
+    } catch (err) {
+      if (changedTipoCorte) {
+        await prisma.appointment.update({
+          where: { id: appointment.id },
+          data: { tipoCorteId: appointment.tipoCorteId },
+        });
+      }
+      throw err;
+    }
+  }
+
   const updated = await prisma.appointment.update({
     where: { id: appointment.id },
     data: { status: input.status as AppointmentStatus },
@@ -496,16 +626,27 @@ export async function updateAppointmentStatus(
     await NotificationService.cancelPendingReminders(updated.id);
   }
 
-  // Completar un turno desde la Agenda tiene que generar el corte (y su
-  // ingreso en Tesoreria) igual que completarlo desde Cortes vinculando el
-  // turno del dia - antes solo cambiaba el status y el corte nunca se
-  // registraba. createCutFromAppointment es idempotente (no duplica si ya
-  // existe un corte vinculado a este turno).
-  if (input.status === 'COMPLETED') {
-    await createCutFromAppointment(updated.id);
+  return updated;
+}
+
+// "No vino" / turno que ya no corresponde: se elimina (no se cancela) porque
+// el unique [barberoId, scheduledAt] haria que un turno cancelado siga
+// bloqueando ese horario para un walk-in o una reserva nueva. Un turno ya
+// cobrado (con corte) no se puede eliminar: el corte se corrige desde Cortes.
+export async function deleteAppointment(id: string, user: AuthUser) {
+  const appointment = await getOwnedAppointment(id, user);
+
+  const cut = await prisma.cut.findUnique({ where: { appointmentId: appointment.id } });
+  if (cut) {
+    throw new ConflictError('El turno ya fue cobrado, no se puede eliminar');
   }
 
-  return updated;
+  await prisma.$transaction([
+    // Pedido de merch vinculado: queda como pedido suelto, no se pierde.
+    prisma.sale.updateMany({ where: { appointmentId: appointment.id }, data: { appointmentId: null } }),
+    // Los recordatorios programados se borran en cascada con el turno.
+    prisma.appointment.delete({ where: { id: appointment.id } }),
+  ]);
 }
 
 export async function rescheduleAppointment(
@@ -515,9 +656,18 @@ export async function rescheduleAppointment(
 ) {
   const appointment = await getOwnedAppointment(id, user);
 
+  // Cambiar de barbero: lo decide el encargado; un barbero no pasa sus turnos a otro.
+  const barberoId = input.barberoId ?? appointment.barberoId;
+  if (barberoId !== appointment.barberoId) {
+    if (user.role === 'BARBERO') {
+      throw new ConflictError('Un barbero no puede cambiar el barbero de un turno');
+    }
+    await getBarbero(barberoId);
+  }
+
   const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${input.date}T00:00:00`).getDay()];
   const schedule = await prisma.workSchedule.findUnique({
-    where: { barberoId_dayOfWeek: { barberoId: appointment.barberoId, dayOfWeek } },
+    where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
   if (!schedule || input.time < schedule.startTime || input.time >= schedule.endTime) {
     throw new ConflictError('El horario elegido esta fuera de la disponibilidad del barbero');
@@ -529,7 +679,7 @@ export async function rescheduleAppointment(
   try {
     updated = await prisma.appointment.update({
       where: { id: appointment.id },
-      data: { scheduledAt, status: 'PENDING' },
+      data: { scheduledAt, barberoId, status: 'PENDING' },
       include: APPOINTMENT_INCLUDE,
     });
   } catch (error) {

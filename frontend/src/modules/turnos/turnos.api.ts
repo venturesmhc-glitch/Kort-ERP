@@ -1,4 +1,6 @@
 import { apiRequest } from '../../lib/apiClient';
+import { rangeQuery, type DateRange } from '../../lib/format';
+import type { MetodoPago } from '../../lib/metodoPago';
 import type {
   AppointmentSettings,
   DiaSemana,
@@ -57,6 +59,8 @@ interface AppointmentDto {
   code: string;
   scheduledAt: string;
   status: string;
+  clientId: string;
+  notes: string | null;
   client: { firstName: string; lastName: string; phone: string; email: string | null };
   barberoId: string;
   barbero: { firstName: string; lastName: string };
@@ -91,6 +95,7 @@ function toTurno(dto: AppointmentDto): Turno {
   return {
     id: dto.id,
     codigo: dto.code,
+    clienteId: dto.clientId,
     clienteNombre: dto.client.firstName,
     clienteApellido: dto.client.lastName,
     clienteTelefono: dto.client.phone,
@@ -102,6 +107,7 @@ function toTurno(dto: AppointmentDto): Turno {
     tipoCorteId: dto.tipoCorteId,
     tipoCorteNombre: dto.tipoCorte.name,
     estado: ESTADO_FROM_BACKEND[dto.status] ?? 'pendiente',
+    notas: dto.notes ?? undefined,
   };
 }
 
@@ -156,17 +162,34 @@ export function updateAppointmentSettingsRequest(slotMinutos: number): Promise<A
 
 // --- Agenda (panel admin, autenticado; Barbero ve solo la propia) ---
 
-export async function listTurnosRequest(): Promise<Turno[]> {
-  const dtos = await apiRequest<AppointmentDto[]>('/appointments');
+// range: pide solo los turnos de esos dias (sin range trae todos, como antes).
+export async function listTurnosRequest(range?: DateRange): Promise<Turno[]> {
+  const dtos = await apiRequest<AppointmentDto[]>(`/appointments${rangeQuery(range)}`);
   return dtos.map(toTurno);
 }
 
-export async function updateTurnoEstadoRequest(id: string, estado: TurnoEstado): Promise<Turno> {
+// tipoCorteId: solo al completar, si el servicio realmente hecho difiere del
+// reservado (ej. pidio corte y se hizo corte + barba).
+// Datos opcionales del cobro: servicio realmente hecho y medio de pago.
+export interface CobroExtra {
+  tipoCorteId?: string;
+  metodoPago?: MetodoPago;
+}
+
+export async function updateTurnoEstadoRequest(
+  id: string,
+  estado: TurnoEstado,
+  cobro?: CobroExtra
+): Promise<Turno> {
   const dto = await apiRequest<AppointmentDto>(`/appointments/${id}/status`, {
     method: 'PUT',
-    body: { status: ESTADO_TO_BACKEND[estado] },
+    body: { status: ESTADO_TO_BACKEND[estado], tipoCorteId: cobro?.tipoCorteId, paymentMethod: cobro?.metodoPago },
   });
   return toTurno(dto);
+}
+
+export function deleteTurnoRequest(id: string): Promise<void> {
+  return apiRequest<void>(`/appointments/${id}`, { method: 'DELETE' });
 }
 
 // --- Wizard publico (sin auth) ---
@@ -202,4 +225,48 @@ export async function crearTurnoRequest(
     }
   );
   return { ...toTurno(dto), discountApplied: dto.discountApplied };
+}
+
+// --- Carga rapida desde la agenda (panel admin, autenticado) ---
+
+export interface TurnoPanelInput {
+  clientId?: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  barberoId: string;
+  tipoCorteId: string;
+  fecha: string;
+  hora: string;
+  notas?: string;
+}
+
+export async function crearTurnoPanelRequest(input: TurnoPanelInput): Promise<Turno> {
+  const dto = await apiRequest<AppointmentDto>('/appointments', {
+    method: 'POST',
+    body: {
+      clientId: input.clientId,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      phone: input.phone,
+      barberoId: input.barberoId,
+      tipoCorteId: input.tipoCorteId,
+      date: input.fecha,
+      time: input.hora,
+      notes: input.notas || undefined,
+    },
+  });
+  return toTurno(dto);
+}
+
+// Reprogramar un turno (el estado vuelve a pendiente) y/o pasarlo a otro barbero.
+export async function reprogramarTurnoRequest(
+  id: string,
+  input: { fecha: string; hora: string; barberoId?: string }
+): Promise<Turno> {
+  const dto = await apiRequest<AppointmentDto>(`/appointments/${id}/reschedule`, {
+    method: 'PUT',
+    body: { date: input.fecha, time: input.hora, barberoId: input.barberoId },
+  });
+  return toTurno(dto);
 }

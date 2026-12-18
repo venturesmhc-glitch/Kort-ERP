@@ -7,6 +7,7 @@ import {
   deleteClientHandler,
   getClientHandler,
   listClientsHandler,
+  listClientVisitsHandler,
   updateClientHandler,
 } from './clients.controller.js';
 
@@ -20,6 +21,7 @@ clientsRouter.use(verifyToken, authorize('DEV', 'ENCARGADO', 'BARBERO'));
 
 clientsRouter.get('/', asyncHandler(listClientsHandler));
 clientsRouter.get('/:id', asyncHandler(getClientHandler));
+clientsRouter.get('/:id/visits', asyncHandler(listClientVisitsHandler));
 clientsRouter.post('/', asyncHandler(createClientHandler));
 clientsRouter.put('/:id', asyncHandler(updateClientHandler));
 clientsRouter.delete('/:id', authorize('DEV', 'ENCARGADO'), asyncHandler(deleteClientHandler));

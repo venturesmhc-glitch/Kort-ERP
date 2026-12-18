@@ -1,8 +1,10 @@
 import type { Request, Response } from 'express';
 import * as appointmentsService from './appointments.service.js';
+import { dateRangeQuerySchema } from '../../utils/dateRange.js';
 import {
   availabilityQuerySchema,
   createAppointmentSchema,
+  createPanelAppointmentSchema,
   createWorkScheduleSchema,
   rescheduleAppointmentSchema,
   updateAppointmentStatusSchema,
@@ -30,8 +32,15 @@ export async function createAppointmentHandler(req: Request, res: Response) {
 // --- Panel admin ---
 
 export async function listAppointmentsHandler(req: Request, res: Response) {
-  const appointments = await appointmentsService.listAppointments(req.user!);
+  const range = dateRangeQuerySchema.parse(req.query);
+  const appointments = await appointmentsService.listAppointments(req.user!, range);
   res.json(appointments);
+}
+
+export async function createPanelAppointmentHandler(req: Request, res: Response) {
+  const input = createPanelAppointmentSchema.parse(req.body);
+  const appointment = await appointmentsService.createPanelAppointment(input, req.user!);
+  res.status(201).json(appointment);
 }
 
 export async function updateAppointmentStatusHandler(req: Request, res: Response) {
@@ -42,6 +51,11 @@ export async function updateAppointmentStatusHandler(req: Request, res: Response
     req.user!
   );
   res.json(appointment);
+}
+
+export async function deleteAppointmentHandler(req: Request, res: Response) {
+  await appointmentsService.deleteAppointment(req.params.id, req.user!);
+  res.status(204).send();
 }
 
 export async function rescheduleAppointmentHandler(req: Request, res: Response) {

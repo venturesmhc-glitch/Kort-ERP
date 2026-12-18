@@ -30,7 +30,7 @@ async function seedBarberos() {
   for (const barbero of BARBEROS) {
     const user = await prisma.user.upsert({
       where: { email: barbero.email },
-      update: {},
+      update: { esBarbero: true },
       create: {
         tenantId,
         email: barbero.email,
@@ -38,6 +38,9 @@ async function seedBarberos() {
         firstName: barbero.firstName,
         lastName: barbero.lastName,
         role: 'BARBERO',
+        // role=BARBERO implica esBarbero=true (ver schema.prisma): sin esto la
+        // agenda y los selectores de barbero no listan a los de ejemplo.
+        esBarbero: true,
       },
     });
 

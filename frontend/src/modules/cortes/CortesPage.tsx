@@ -1,10 +1,12 @@
+import { METODOS_PAGO, METODO_PAGO_LABELS, type MetodoPago } from '../../lib/metodoPago';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { crearCorteRequest, deleteCorteRequest, listCortesRequest } from './cortes.api';
 import { CorteForm } from './CorteForm';
 import { TiposCorteTab } from './TiposCorteTab';
 import type { Corte } from './cortes.types';
 import type { CorteFormValues } from './cortes.schema';
-import { formatCurrency, formatDate } from '../../lib/format';
+import { formatCurrency, formatDate, todayIso } from '../../lib/format';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
@@ -19,7 +21,14 @@ export function CortesPage() {
   const [cortes, setCortes] = useState<Corte[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
+  // /admin/cortes?nuevo=1 (Inicio, boton +) abre directo el formulario de corte rapido.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showForm, setShowForm] = useState(searchParams.get('nuevo') === '1');
+
+  useEffect(() => {
+    if (searchParams.get('nuevo') === '1') setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function loadCortes() {
     setLoading(true);
@@ -38,21 +47,36 @@ export function CortesPage() {
     loadCortes();
   }, []);
 
+  // El POST devuelve el corte creado: se suma a la lista sin volver a pedir
+  // todo ni mostrar el skeleton.
   async function handleCreate(values: CorteFormValues) {
-    await crearCorteRequest(values);
+    const creado = await crearCorteRequest(values);
+    setCortes((prev) => [...prev, creado]);
     setShowForm(false);
-    await loadCortes();
   }
 
   async function handleDelete(id: string) {
     if (!confirm('¿Eliminar este registro de corte?')) return;
+    const previo = cortes.find((c) => c.id === id);
+    setCortes((prev) => prev.filter((c) => c.id !== id));
     try {
       await deleteCorteRequest(id);
-      await loadCortes();
     } catch (err) {
+      if (previo) setCortes((prev) => [...prev, previo]);
       toast.error(toErrorMessage(err, 'No se pudo eliminar el corte.'));
     }
   }
+
+  // Cobrado hoy por medio de pago (para cuadrar la caja al cerrar el dia).
+  const hoy = todayIso();
+  const cajaHoy = cortes.some((c) => c.fecha === hoy)
+    ? cortes
+        .filter((c) => c.fecha === hoy)
+        .reduce<Record<MetodoPago, number>>(
+          (acc, c) => ({ ...acc, [c.metodoPago]: acc[c.metodoPago] + c.precio }),
+          { CASH: 0, TRANSFER: 0, CARD: 0 }
+        )
+    : null;
 
   return (
     <div>
@@ -84,6 +108,17 @@ export function CortesPage() {
         <>
           {showForm && <CorteForm onSubmit={handleCreate} onCancel={() => setShowForm(false)} />}
 
+          {cajaHoy && (
+            <div className="caja-hoy">
+              <strong>Hoy</strong>
+              {METODOS_PAGO.filter((m) => cajaHoy[m] > 0).map((m) => (
+                <span key={m}>
+                  {METODO_PAGO_LABELS[m]} {formatCurrency(cajaHoy[m])}
+                </span>
+              ))}
+            </div>
+          )}
+
           {loading ? (
             <PageSkeleton />
           ) : error ? (
@@ -98,6 +133,7 @@ export function CortesPage() {
                     <th>Barbero</th>
                     <th>Tipo de corte</th>
                     <th>Precio</th>
+                    <th>Pago</th>
                     {canDelete && <th></th>}
                   </tr>
                 </thead>
@@ -111,6 +147,7 @@ export function CortesPage() {
                       <td>{corte.barberoNombre}</td>
                       <td>{corte.tipoCorteNombre}</td>
                       <td>{formatCurrency(corte.precio)}</td>
+                      <td>{METODO_PAGO_LABELS[corte.metodoPago]}</td>
                       {canDelete && (
                         <td className="data-table-actions">
                           <button type="button" onClick={() => handleDelete(corte.id)}>
@@ -122,7 +159,7 @@ export function CortesPage() {
                   ))}
                   {cortes.length === 0 && (
                     <tr>
-                      <td colSpan={canDelete ? 6 : 5}>
+                      <td colSpan={canDelete ? 7 : 6}>
                         <EmptyState message="No hay cortes registrados todavia." />
                       </td>
                     </tr>

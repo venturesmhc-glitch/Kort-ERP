@@ -13,6 +13,23 @@ import { useToast } from '../../components/toast/ToastProvider';
 import { useAuth } from '../auth/AuthContext';
 import { redeemLoyaltyPointsRequest } from '../loyalty/loyalty.api';
 import { getErrorMessage } from '../../lib/apiErrors';
+import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
+import { diffDaysIso, todayIso } from '../../lib/format';
+import { whatsappLink } from '../../lib/whatsapp';
+
+// Un cliente de corte cada ~3-4 semanas se considera "perdido" pasado el mes.
+const DIAS_SIN_VENIR = 30;
+
+function haceCuanto(lastVisitAt?: string | null): string {
+  if (!lastVisitAt) return 'Sin visitas';
+  const d = new Date(lastVisitAt);
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const dias = diffDaysIso(todayIso(), iso);
+  if (dias <= 0) return 'Hoy';
+  if (dias === 1) return 'Ayer';
+  if (dias < 60) return `Hace ${dias} dias`;
+  return `Hace ${Math.round(dias / 30)} meses`;
+}
 
 export function ClientsPage() {
   const toast = useToast();
@@ -24,12 +41,14 @@ export function ClientsPage() {
   const [error, setError] = useState<string | null>(null);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [soloSinVenir, setSoloSinVenir] = useState(false);
+  const { settings } = useBusinessSettings();
 
-  async function loadClients() {
+  async function loadClients(inactive = soloSinVenir) {
     setLoading(true);
     setError(null);
     try {
-      const data = await listClientsRequest();
+      const data = await listClientsRequest(inactive ? { inactiveDays: DIAS_SIN_VENIR } : undefined);
       setClients(data);
     } catch (err) {
       setError(toErrorMessage(err, 'No se pudieron cargar los clientes.'));
@@ -112,6 +131,29 @@ export function ClientsPage() {
         />
       )}
 
+      <div className="quick-chips" style={{ marginBottom: 12 }}>
+        <button
+          type="button"
+          className={`quick-chip${soloSinVenir ? '' : ' active'}`}
+          onClick={() => {
+            setSoloSinVenir(false);
+            loadClients(false);
+          }}
+        >
+          Todos
+        </button>
+        <button
+          type="button"
+          className={`quick-chip${soloSinVenir ? ' active' : ''}`}
+          onClick={() => {
+            setSoloSinVenir(true);
+            loadClients(true);
+          }}
+        >
+          Hace tiempo que no vienen
+        </button>
+      </div>
+
       {loading ? (
         <PageSkeleton />
       ) : error ? (
@@ -125,6 +167,7 @@ export function ClientsPage() {
                 <th>Apellido</th>
                 <th>Telefono</th>
                 <th>Puntos</th>
+                <th>Ultima visita</th>
                 <th></th>
               </tr>
             </thead>
@@ -135,7 +178,21 @@ export function ClientsPage() {
                   <td data-label="Apellido">{client.lastName}</td>
                   <td data-label="Telefono">{client.phone}</td>
                   <td data-label="Puntos">{client.loyaltyPoints}</td>
+                  <td data-label="Ultima visita">{haceCuanto(client.lastVisitAt)}</td>
                   <td className="data-table-actions" data-label="">
+                    {soloSinVenir && (
+                      <a
+                        className="button-secondary"
+                        href={whatsappLink(
+                          client.phone,
+                          `Hola ${client.firstName}! Hace tiempo que no te vemos por ${settings.name}. ¿Te reservo un turno?`
+                        )}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        WhatsApp
+                      </a>
+                    )}
                     <button type="button" onClick={() => setEditingClient(client)}>
                       Editar
                     </button>
@@ -154,8 +211,14 @@ export function ClientsPage() {
               ))}
               {clients.length === 0 && (
                 <tr>
-                  <td colSpan={5} data-label="">
-                    <EmptyState message="No hay clientes cargados todavia." />
+                  <td colSpan={6} data-label="">
+                    <EmptyState
+                      message={
+                        soloSinVenir
+                          ? `Ningun cliente lleva mas de ${DIAS_SIN_VENIR} dias sin venir.`
+                          : 'No hay clientes cargados todavia.'
+                      }
+                    />
                   </td>
                 </tr>
               )}

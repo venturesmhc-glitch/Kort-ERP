@@ -27,3 +27,37 @@ export function diaSemanaFromIso(fecha: string): DiaSemana {
   const index = (jsDay + 6) % 7; // 0 = lunes
   return DIAS_SEMANA[index];
 }
+
+/**
+ * Horas libres de un barbero en una fecha: recorre su horario del dia de a
+ * `slotMinutos` y descarta las que ya tienen un turno no cancelado.
+ */
+export function freeSlots(
+  horario: { horaInicio: string; horaFin: string } | undefined,
+  turnosDelDia: { hora: string; estado: string }[],
+  slotMinutos: number
+): string[] {
+  if (!horario || slotMinutos <= 0) return [];
+  const taken = new Set(turnosDelDia.filter((t) => t.estado !== 'cancelado').map((t) => t.hora));
+  const slots: string[] = [];
+  const end = timeToMinutes(horario.horaFin);
+  for (let m = timeToMinutes(horario.horaInicio); m + slotMinutos <= end; m += slotMinutos) {
+    const hora = minutesToTime(m);
+    if (!taken.has(hora)) slots.push(hora);
+  }
+  return slots;
+}
+
+/** Todas las horas de inicio del horario de un barbero (libres u ocupadas). */
+export function allSlots(
+  horario: { horaInicio: string; horaFin: string } | undefined,
+  slotMinutos: number
+): string[] {
+  if (!horario || slotMinutos <= 0) return [];
+  const slots: string[] = [];
+  const end = timeToMinutes(horario.horaFin);
+  for (let m = timeToMinutes(horario.horaInicio); m + slotMinutos <= end; m += slotMinutos) {
+    slots.push(minutesToTime(m));
+  }
+  return slots;
+}

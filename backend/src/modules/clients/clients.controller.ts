@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { z } from 'zod';
 import { createClientSchema, listClientsQuerySchema, updateClientSchema } from './clients.schema.js';
 import * as clientsService from './clients.service.js';
 
@@ -28,4 +29,14 @@ export async function updateClientHandler(req: Request, res: Response) {
 export async function deleteClientHandler(req: Request, res: Response) {
   await clientsService.deleteClient(req.params.id);
   res.status(204).send();
+}
+
+const visitsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(3),
+});
+
+export async function listClientVisitsHandler(req: Request, res: Response) {
+  const { limit } = visitsQuerySchema.parse(req.query);
+  const visits = await clientsService.listClientVisits(req.params.id, limit);
+  res.json(visits);
 }

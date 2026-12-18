@@ -263,3 +263,12 @@ export function IconExternal(props: IconProps) {
     </svg>
   );
 }
+
+export function IconClock(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="9" cy="9" r="6.5" />
+      <path d="M9 5.2V9l2.6 1.6" />
+    </svg>
+  );
+}

@@ -1,3 +1,5 @@
+import type { MetodoPago } from '../../lib/metodoPago';
+
 export interface Corte {
   id: string;
   clienteNombre: string;
@@ -8,6 +10,7 @@ export interface Corte {
   tipoCorteId: string;
   tipoCorteNombre: string;
   precio: number;
+  metodoPago: MetodoPago;
   fecha: string;
   appointmentId?: string;
 }

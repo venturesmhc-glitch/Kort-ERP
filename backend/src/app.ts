@@ -16,7 +16,6 @@ import { cutsRouter } from './modules/cuts/cuts.routes.js';
 import { articlesRouter, publicArticlesRouter } from './modules/articles/articles.routes.js';
 import { salesRouter } from './modules/sales/sales.routes.js';
 import { treasuryRouter } from './modules/treasury/treasury.routes.js';
-import { workshiftsRouter } from './modules/workshifts/workshifts.routes.js';
 import { statsRouter } from './modules/stats/stats.routes.js';
 import { merchRouter, publicMerchRouter } from './modules/merch/merch.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
@@ -31,7 +30,6 @@ import { notificationsRouter } from './modules/notifications/notifications.route
 import { discountsRouter, publicDiscountsRouter } from './modules/discounts/discounts.routes.js';
 import { growthSettingsRouter } from './modules/growth-settings/growth-settings.routes.js';
 import { loyaltyRouter } from './modules/loyalty/loyalty.routes.js';
-import { commissionsRouter } from './modules/commissions/commissions.routes.js';
 import { resolveTenantFromSlug } from './middleware/resolveTenantFromSlug.js';
 
 function escapeRegExp(value: string): string {
@@ -73,6 +71,11 @@ app.use(
         callback(new Error('No permitido por CORS'));
       }
     },
+    // Cachea el preflight (OPTIONS) 2 hs en el navegador. El frontend es otro
+    // origen y manda Authorization, asi que cada pedido hacia antes una ida y
+    // vuelta extra solo para el OPTIONS (default de cors: sin cache) - con el
+    // backend en Render eso duplicaba la latencia de cada toque.
+    maxAge: 7200,
   }),
 );
 app.use(express.json());
@@ -92,7 +95,6 @@ app.use('/api/cuts', cutsRouter);
 app.use('/api/articles', articlesRouter);
 app.use('/api/sales', salesRouter);
 app.use('/api/treasury', treasuryRouter);
-app.use('/api/workshifts', workshiftsRouter);
 app.use('/api/stats', statsRouter);
 app.use('/api/merch', merchRouter);
 app.use('/api/settings', settingsRouter);
@@ -103,7 +105,6 @@ app.use('/api/business-settings', businessSettingsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/discounts', discountsRouter);
 app.use('/api/growth-settings', growthSettingsRouter);
-app.use('/api/commissions', commissionsRouter);
 
 // Wizard publico de turnos / tienda de merch: sin JWT, el tenant se resuelve
 // por el slug en la URL (ver middleware/resolveTenantFromSlug.ts). El

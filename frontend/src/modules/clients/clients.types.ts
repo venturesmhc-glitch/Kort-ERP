@@ -6,6 +6,9 @@ export interface Client {
   loyaltyPoints: number;
   createdAt: string;
   updatedAt: string;
+  // Solo los trae el listado de Clientes (ultimo corte y cantidad de visitas).
+  lastVisitAt?: string | null;
+  visitsCount?: number;
 }
 
 export interface ClientInput {

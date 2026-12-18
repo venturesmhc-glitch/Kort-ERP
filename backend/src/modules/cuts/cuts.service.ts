@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import type { PaymentMethod } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
@@ -8,6 +9,7 @@ import { calculateCorteDiscountAmount, incrementUsesCount } from '../discounts/d
 import { recordClientActivity } from '../loyalty/loyalty.service.js';
 import { scheduleReviewRequest } from '../notifications/clientMessages.service.js';
 import type { AuthUser } from '../../middleware/auth.js';
+import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
 import type { CreateCutInput } from './cuts.schema.js';
 
 const CUT_INCLUDE = {
@@ -37,12 +39,16 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
     );
   }
 
-  const client = await findOrCreateClientByPhone({
-    firstName: input.firstName,
-    lastName: input.lastName,
-    phone: input.phone,
-    email: input.email,
-  });
+  // Sin datos de cliente = corte "al paso" (queda sin cliente asociado).
+  const client =
+    input.firstName && input.lastName && input.phone
+      ? await findOrCreateClientByPhone({
+          firstName: input.firstName,
+          lastName: input.lastName,
+          phone: input.phone,
+          email: input.email,
+        })
+      : null;
 
   const cutAt = input.cutAt ? new Date(`${input.cutAt}T12:00:00`) : new Date();
 
@@ -51,6 +57,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
       let finalPrice = price;
       let discountId: string | undefined;
       let discountAmount: number | undefined;
+      let appointmentClientId: string | null = null;
 
       if (input.appointmentId) {
         const appointment = await tx.appointment.findUnique({
@@ -60,7 +67,8 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
         if (!appointment) {
           throw new NotFoundError('Turno no encontrado');
         }
-        if (appointment.barberoId !== input.barberoId || appointment.clientId !== client.id) {
+        appointmentClientId = appointment.clientId;
+        if (appointment.barberoId !== input.barberoId || (client && appointment.clientId !== client.id)) {
           throw new ConflictError('El turno no pertenece a ese barbero y cliente');
         }
 
@@ -87,7 +95,8 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
       const created = await tx.cut.create({
         data: {
           tenantId: getTenantId(),
-          clientId: client.id,
+          // Con turno vinculado y sin cliente cargado, se usa el del turno.
+          clientId: client?.id ?? appointmentClientId,
           barberoId: input.barberoId,
           tipoCorteId: input.tipoCorteId,
           price: finalPrice,
@@ -95,6 +104,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
           discountAmount,
           photoUrl: input.photoUrl,
           appointmentId: input.appointmentId,
+          paymentMethod: input.paymentMethod,
           cutAt,
         },
         include: CUT_INCLUDE,
@@ -108,7 +118,10 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
       }
 
       await TreasuryService.recordIncomeFromCut(tx, created);
-      await recordClientActivity(tx, client.id, finalPrice, { cutId: created.id }, `Corte ${created.id}`);
+      // Un corte sin cliente (cliente opcional) no suma puntos ni visita.
+      if (created.clientId) {
+        await recordClientActivity(tx, created.clientId, finalPrice, { cutId: created.id }, `Corte ${created.id}`);
+      }
 
       return created;
     });
@@ -129,7 +142,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
 // de cargarlo a mano desde Cortes. A diferencia de createCut, el cliente/
 // barbero/tipo de corte/cupon ya estan resueltos en el turno - no hace falta
 // buscar/crear cliente por telefono ni recibir un input separado.
-export async function createCutFromAppointment(appointmentId: string) {
+export async function createCutFromAppointment(appointmentId: string, paymentMethod?: PaymentMethod) {
   const existing = await prisma.cut.findUnique({ where: { appointmentId } });
   if (existing) {
     // Ya tiene un corte vinculado (por ejemplo, se completo antes desde
@@ -181,6 +194,7 @@ export async function createCutFromAppointment(appointmentId: string) {
           discountId,
           discountAmount,
           appointmentId: appointment.id,
+          paymentMethod,
           cutAt: new Date(),
         },
         include: CUT_INCLUDE,
@@ -205,9 +219,13 @@ export async function createCutFromAppointment(appointmentId: string) {
   }
 }
 
-export function listCuts(user: AuthUser) {
+export function listCuts(user: AuthUser, range: DateRangeQuery = {}) {
+  const cutAt = toDateFilter(range);
   return prisma.cut.findMany({
-    where: user.role === 'BARBERO' ? { barberoId: user.id } : undefined,
+    where: {
+      ...(user.role === 'BARBERO' ? { barberoId: user.id } : {}),
+      ...(cutAt ? { cutAt } : {}),
+    },
     include: CUT_INCLUDE,
     orderBy: { cutAt: 'desc' },
   });

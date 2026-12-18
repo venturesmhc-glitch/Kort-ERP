@@ -5,9 +5,6 @@ CREATE TYPE "LoyaltyTransactionType" AS ENUM ('EARN', 'REDEEM', 'ADJUST');
 CREATE TYPE "ClientMessageKind" AS ENUM ('REVIEW_REQUEST', 'REACTIVATION');
 
 -- AlterTable
-ALTER TABLE "users" ADD COLUMN     "commissionRate" INTEGER;
-
--- AlterTable
 ALTER TABLE "clients" ADD COLUMN     "lastReactivationSentAt" TIMESTAMP(3),
 ADD COLUMN     "lastVisitAt" TIMESTAMP(3),
 ADD COLUMN     "loyaltyPoints" INTEGER NOT NULL DEFAULT 0;

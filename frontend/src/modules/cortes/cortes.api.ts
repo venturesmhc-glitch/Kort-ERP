@@ -1,13 +1,17 @@
 import { apiRequest } from '../../lib/apiClient';
+import { rangeQuery, type DateRange } from '../../lib/format';
+import type { MetodoPago } from '../../lib/metodoPago';
 import type { Corte } from './cortes.types';
 import type { CorteFormValues } from './cortes.schema';
 
 interface CutDto {
   id: string;
   price: number;
+  paymentMethod: MetodoPago;
   cutAt: string;
   appointmentId: string | null;
-  client: { firstName: string; lastName: string; phone: string };
+  // null en un corte "al paso" cargado sin cliente.
+  client: { firstName: string; lastName: string; phone: string } | null;
   barberoId: string;
   barbero: { firstName: string; lastName: string };
   tipoCorteId: string;
@@ -25,21 +29,22 @@ function toLocalDate(iso: string): string {
 function toCorte(dto: CutDto): Corte {
   return {
     id: dto.id,
-    clienteNombre: dto.client.firstName,
-    clienteApellido: dto.client.lastName,
-    clienteTelefono: dto.client.phone,
+    clienteNombre: dto.client?.firstName ?? 'Sin cliente',
+    clienteApellido: dto.client?.lastName ?? '',
+    clienteTelefono: dto.client?.phone ?? '',
     barberoId: dto.barberoId,
     barberoNombre: `${dto.barbero.firstName} ${dto.barbero.lastName}`,
     tipoCorteId: dto.tipoCorteId,
     tipoCorteNombre: dto.tipoCorte.name,
     precio: dto.price,
+    metodoPago: dto.paymentMethod ?? 'CASH',
     fecha: toLocalDate(dto.cutAt),
     appointmentId: dto.appointmentId ?? undefined,
   };
 }
 
-export async function listCortesRequest(): Promise<Corte[]> {
-  const dtos = await apiRequest<CutDto[]>('/cuts');
+export async function listCortesRequest(range?: DateRange): Promise<Corte[]> {
+  const dtos = await apiRequest<CutDto[]>(`/cuts${rangeQuery(range)}`);
   return dtos.map(toCorte);
 }
 
@@ -51,12 +56,13 @@ export async function crearCorteRequest(input: CorteFormValues): Promise<Corte> 
   const dto = await apiRequest<CutDto>('/cuts', {
     method: 'POST',
     body: {
-      firstName: input.clienteNombre,
-      lastName: input.clienteApellido,
-      phone: input.clienteTelefono,
+      firstName: input.clienteNombre || undefined,
+      lastName: input.clienteApellido || undefined,
+      phone: input.clienteTelefono || undefined,
       barberoId: input.barberoId,
       tipoCorteId: input.tipoCorteId,
       price: input.precio,
+      paymentMethod: input.metodoPago,
       appointmentId: input.appointmentId || undefined,
       cutAt: input.fecha,
     },

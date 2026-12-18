@@ -13,8 +13,29 @@ export const businessSocialsSchema = z.object({
   tiktok: z.string().optional(),
 });
 
+// Link de Google Maps valido (https y host de Google Maps): se usa como href y
+// como src de un iframe en el sitio publico, asi que no se acepta cualquier URL.
+export function isGoogleMapsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return false;
+    const host = url.hostname.toLowerCase();
+    if (host === 'maps.app.goo.gl') return true;
+    if (host === 'goo.gl') return url.pathname.startsWith('/maps');
+    const isGoogle = /^(.+\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host);
+    return isGoogle && url.pathname.startsWith('/maps');
+  } catch {
+    return false;
+  }
+}
+
 export const businessContactSchema = z.object({
   address: z.string().optional(),
+  mapUrl: z
+    .string()
+    .max(2000, 'El link es demasiado largo')
+    .optional()
+    .refine((value) => !value || isGoogleMapsUrl(value), 'Pega un link de Google Maps (https://maps.app.goo.gl/... o google.com/maps/...)'),
   phone: z.string().optional(),
   whatsapp: z.string().optional(),
   email: z.string().email('Ingresa un email valido').optional().or(z.literal('')),

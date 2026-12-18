@@ -93,10 +93,6 @@ model User {
   phone          String?
   address        String?
   active         Boolean  @default(true)
-  // Porcentaje de comision (0-100) sobre el monto de cada corte/venta que
-  // registra este usuario (ver modulo Comisiones). Null = no cobra
-  // comision (sueldo fijo) - default para no alterar a nadie existente.
-  commissionRate Int?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -287,6 +283,8 @@ model Appointment {
   scheduledAt     DateTime
   durationMinutes Int
   status          AppointmentStatus @default(PENDING)
+  // Nota libre del turno (ej. "degradé bajo, sin tijera"), cargada desde el panel.
+  notes           String?
   // Reserva del cupon aplicado al confirmar el turno (ver
   // discounts.service.ts / appointments.service.ts createAppointment): solo
   // fija la intencion, el corte todavia no tiene precio. El monto real y el
@@ -356,8 +354,11 @@ model Cut {
   id             String        @id @default(uuid())
   tenantId       String
   tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  clientId       String
-  client         Client        @relation(fields: [clientId], references: [id])
+  // Opcional: un corte "al paso" (Corte rapido) se puede registrar sin cargar
+  // nombre ni telefono del cliente.
+  clientId       String?
+  // Restrict: igual que antes, un cliente con cortes no se puede borrar.
+  client         Client?       @relation(fields: [clientId], references: [id], onDelete: Restrict)
   barberoId      String
   barbero        User          @relation(fields: [barberoId], references: [id])
   tipoCorteId    String
@@ -366,6 +367,9 @@ model Cut {
   // cuts.service.ts createCut. discountId/discountAmount quedan solo como
   // traza para reportes, no se usan para recalcular nada.
   price          Int
+  // Como pago el cliente: solo informativo (para cuadrar la caja del dia). Por
+  // defecto efectivo, asi los cortes viejos y los cobros de un toque no piden nada.
+  paymentMethod  PaymentMethod @default(CASH)
   discountId     String?
   discount       Discount?     @relation(fields: [discountId], references: [id])
   discountAmount Int?
@@ -586,6 +590,12 @@ model WorkSession {
   @@map("work_sessions")
 }
 
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  CARD
+}
+
 enum TreasuryEntryType {
   INCOME
   EXPENSE
@@ -748,6 +758,9 @@ model BusinessSettings {
   badgeColor       String?
   badgeIcon        String?
   contactAddress   String?
+  // Link de Google Maps con el punto exacto del local (opcional); si no hay, el
+  // mapa se arma buscando contactAddress.
+  contactMapUrl    String?
   contactPhone     String?
   contactWhatsapp  String?
   contactEmail     String?

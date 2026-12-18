@@ -1,3 +1,4 @@
+import { resolveMapLinks } from '../../lib/maps';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { clienteStepSchema, type ClienteStepFormValues } from './turno-wizard.schema';
@@ -274,9 +275,7 @@ export function TurnoWizardPage() {
   }
 
   if (step === 6 && turnoConfirmado) {
-    const mapsHref = settings.contact.address
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.contact.address)}`
-      : null;
+    const { href: mapsHref } = resolveMapLinks(settings.contact.mapUrl, settings.contact.address);
     const whatsappHref = settings.contact.whatsapp
       ? `https://wa.me/${settings.contact.whatsapp.replace(/[^\d]/g, '')}`
       : null;

@@ -15,7 +15,9 @@ const MAX_ATTEMPTS = 3;
 // partir de "ahora" (no de Cut.cutAt, que puede venir backdateado si el
 // corte se carga tarde) - lo que importa es cuanto tiempo paso desde que se
 // registro, no la fecha del servicio.
-export async function scheduleReviewRequest(cut: { id: string; clientId: string }): Promise<void> {
+export async function scheduleReviewRequest(cut: { id: string; clientId: string | null }): Promise<void> {
+  // Un corte sin cliente cargado no tiene a quien pedirle la resena.
+  if (!cut.clientId) return;
   try {
     const settings = await getGrowthSettings();
     if (!settings.reviewRequestEnabled) return;

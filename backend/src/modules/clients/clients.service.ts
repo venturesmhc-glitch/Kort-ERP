@@ -2,17 +2,59 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
-import { paginationSkipTake, toPaginated, type PaginationQuery } from '../../utils/pagination.js';
-import type { CreateClientInput, UpdateClientInput } from './clients.schema.js';
+import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
+import type { CreateClientInput, ListClientsQuery, UpdateClientInput } from './clients.schema.js';
 
-export async function listClients(query: PaginationQuery) {
-  const [items, total] = await Promise.all([
+export async function listClients(query: ListClientsQuery) {
+  const filters: Prisma.ClientWhereInput[] = [];
+  if (query.q) {
+    // Cada palabra tiene que matchear algun campo ("juan per" -> Juan Perez).
+    for (const term of query.q.split(/\s+/)) {
+      filters.push({
+        OR: [
+          { firstName: { contains: term, mode: 'insensitive' as const } },
+          { lastName: { contains: term, mode: 'insensitive' as const } },
+          { phone: { contains: term } },
+        ],
+      });
+    }
+  }
+  if (query.inactiveDays) {
+    const cutoff = new Date(Date.now() - query.inactiveDays * 86_400_000);
+    filters.push({ cuts: { some: {} } }, { NOT: { cuts: { some: { cutAt: { gte: cutoff } } } } });
+  }
+  const where: Prisma.ClientWhereInput | undefined = filters.length ? { AND: filters } : undefined;
+
+  const [clients, total] = await Promise.all([
     prisma.client.findMany({
-      orderBy: { createdAt: 'desc' },
+      where,
+      orderBy: query.q ? [{ firstName: 'asc' }, { lastName: 'asc' }] : { createdAt: 'desc' },
       ...paginationSkipTake(query),
     }),
-    prisma.client.count(),
+    prisma.client.count({ where }),
   ]);
+
+  // Ultima visita y cantidad de visitas (cortes) de los clientes de la pagina,
+  // en una sola consulta agrupada en vez de una por cliente.
+  const visits = clients.length
+    ? await prisma.cut.groupBy({
+        by: ['clientId'],
+        where: { clientId: { in: clients.map((c) => c.id) } },
+        _max: { cutAt: true },
+        _count: { _all: true },
+      })
+    : [];
+  const visitsByClient = new Map(visits.map((v) => [v.clientId, v]));
+  const items = clients.map((client) => ({
+    ...client,
+    lastVisitAt: visitsByClient.get(client.id)?._max.cutAt ?? null,
+    visitsCount: visitsByClient.get(client.id)?._count._all ?? 0,
+  }));
+
+  // Recontacto: primero los que se fueron hace menos (los mas faciles de recuperar).
+  if (query.inactiveDays) {
+    items.sort((a, b) => (b.lastVisitAt?.getTime() ?? 0) - (a.lastVisitAt?.getTime() ?? 0));
+  }
   return toPaginated(items, total, query);
 }
 
@@ -71,4 +113,33 @@ export async function findOrCreateClientByPhone(input: CreateClientInput) {
   }
 
   return prisma.client.create({ data: { ...input, tenantId: getTenantId() } });
+}
+
+// Ultimas visitas (cortes) del cliente, para el detalle del turno en la agenda.
+export async function listClientVisits(id: string, limit: number) {
+  const client = await prisma.client.findUnique({ where: { id }, select: { id: true } });
+  if (!client) {
+    throw new NotFoundError('Cliente no encontrado');
+  }
+  const cuts = await prisma.cut.findMany({
+    where: { clientId: id },
+    orderBy: { cutAt: 'desc' },
+    take: limit,
+    select: {
+      id: true,
+      cutAt: true,
+      price: true,
+      barbero: { select: { id: true, firstName: true, lastName: true } },
+      tipoCorte: { select: { id: true, name: true } },
+    },
+  });
+  return cuts.map((cut) => ({
+    id: cut.id,
+    fecha: cut.cutAt,
+    precio: cut.price,
+    barberoId: cut.barbero.id,
+    barberoNombre: cut.barbero.firstName,
+    tipoCorteId: cut.tipoCorte.id,
+    tipoCorteNombre: cut.tipoCorte.name,
+  }));
 }
