@@ -117,7 +117,7 @@ export function StorePage() {
 
   async function handleConfirmarReserva() {
     if (!cliente.nombre || !cliente.apellido || !cliente.telefono) {
-      setError('Completa tus datos para confirmar la reserva');
+      setError('Completá tus datos para confirmar la reserva');
       return;
     }
     setError(null);
@@ -169,7 +169,7 @@ export function StorePage() {
       ) : (
         <div className="store-layout">
           <div className="store-carousels">
-            {categorias.length === 0 && <EmptyState message="Todavia no hay articulos cargados." />}
+            {categorias.length === 0 && <EmptyState message="Todavía no hay artículos cargados." />}
             {categorias.map((categoria) => {
               const items: CarouselItem[] = categoria.articulos.map((articulo, index) => ({
                 id: articulo.id,
@@ -189,7 +189,7 @@ export function StorePage() {
           <aside className="cart">
             <h2>Carrito</h2>
             {cart.length === 0 ? (
-              <EmptyState message="Todavia no agregaste productos." />
+              <EmptyState message="Todavía no agregaste productos." />
             ) : (
               <ul className="cart-items">
                 {cart.map((item) => (
@@ -233,7 +233,7 @@ export function StorePage() {
                   disabled={clienteBloqueado}
                   onChange={(e) => setCliente((prev) => ({ ...prev, apellido: e.target.value }))}
                 />
-                <label htmlFor="merchTelefono">Telefono</label>
+                <label htmlFor="merchTelefono">Teléfono</label>
                 <input
                   id="merchTelefono"
                   value={cliente.telefono}

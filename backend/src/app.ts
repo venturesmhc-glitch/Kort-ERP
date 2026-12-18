@@ -7,6 +7,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { clientsRouter } from './modules/clients/clients.routes.js';
 import { clientRecordsRouter } from './modules/client-records/client-records.routes.js';
+import { stockAlertsRouter } from './modules/stock-alerts/stock-alerts.routes.js';
 import { catalogsRouter, publicCatalogsRouter } from './modules/catalogs/catalogs.routes.js';
 import { usersRouter, publicUsersRouter } from './modules/users/users.routes.js';
 import {
@@ -30,6 +31,7 @@ import {
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { discountsRouter, publicDiscountsRouter } from './modules/discounts/discounts.routes.js';
 import { resolveTenantFromSlug } from './middleware/resolveTenantFromSlug.js';
+import { commissionsRouter } from './modules/commissions/commissions.routes.js';
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, (char) => (char === '*' ? char : `\\${char}`));
@@ -87,6 +89,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/clients', clientsRouter);
 app.use('/api/client-records', clientRecordsRouter);
+app.use('/api/stock-alerts', stockAlertsRouter);
 app.use('/api/catalogs', catalogsRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/appointments', appointmentsRouter);
@@ -103,6 +106,7 @@ app.use('/api/reports', reportsRouter);
 app.use('/api/business-settings', businessSettingsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/discounts', discountsRouter);
+app.use('/api/commissions', commissionsRouter);
 
 // Wizard publico de turnos / tienda de merch: sin JWT, el tenant se resuelve
 // por el slug en la URL (ver middleware/resolveTenantFromSlug.ts). El

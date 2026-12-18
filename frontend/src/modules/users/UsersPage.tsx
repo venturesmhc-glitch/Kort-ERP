@@ -11,9 +11,11 @@ import type { UserFormValues } from './users.schema';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 export function UsersPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,14 @@ export function UsersPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Desactivar este usuario? No va a poder iniciar sesión ni aparecer como barbero disponible.'))
+    if (
+      !(await confirmAction({
+        title: 'Desactivar usuario',
+        message: 'No va a poder iniciar sesión ni aparecer como barbero disponible.',
+        confirmLabel: 'Desactivar',
+        danger: true,
+      }))
+    )
       return;
     try {
       await deleteUserRequest(id);
@@ -105,7 +114,7 @@ export function UsersPage() {
                 <th>Nombre</th>
                 <th>Email</th>
                 <th>Rol</th>
-                <th>Telefono</th>
+                <th>Teléfono</th>
                 <th>Estado</th>
                 <th></th>
               </tr>
@@ -139,7 +148,7 @@ export function UsersPage() {
               {users.length === 0 && (
                 <tr>
                   <td colSpan={6} data-label="">
-                    <EmptyState message="No hay usuarios cargados todavia." />
+                    <EmptyState message="No hay usuarios cargados todavía." />
                   </td>
                 </tr>
               )}

@@ -11,6 +11,9 @@ export interface Corte {
   tipoCorteNombre: string;
   precio: number;
   metodoPago: MetodoPago;
+  /** Propina (0 si no hubo): va entera al barbero. */
+  propina: number;
+  propinaMetodo?: MetodoPago;
   fecha: string;
   appointmentId?: string;
   /** Cliente del corte (null en un corte "al paso"). */

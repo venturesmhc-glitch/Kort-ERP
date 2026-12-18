@@ -5,8 +5,8 @@ import { useAuth } from './AuthContext';
 import { ApiError, isColdStartError } from '../../lib/apiClient';
 
 const loginFormSchema = z.object({
-  email: z.string().email('Ingresa un email valido'),
-  password: z.string().min(1, 'Ingresa tu contrasena'),
+  email: z.string().email('Ingresá un email válido'),
+  password: z.string().min(1, 'Ingresá tu contraseña'),
 });
 
 // Si el backend estaba dormido (Render free tier), el primer intento puede
@@ -52,7 +52,7 @@ export function LoginPage() {
         }
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'No se pudo iniciar sesion');
+      setError(err instanceof ApiError ? err.message : 'No se pudo iniciar sesión');
     } finally {
       setLoading(false);
       setStarting(false);
@@ -69,7 +69,7 @@ export function LoginPage() {
 
         <div className="login-heading">
           <h1>Acceso del equipo</h1>
-          <p className="login-subtitle">Ingresa con la cuenta que te asigno el encargado del local.</p>
+          <p className="login-subtitle">Ingresá con la cuenta que te asignó el encargado del local.</p>
         </div>
 
         <div className="login-fields">
@@ -85,7 +85,7 @@ export function LoginPage() {
           </label>
 
           <label className="login-field" htmlFor="password">
-            <span>Contrasena</span>
+            <span>Contraseña</span>
             <div className="login-password-wrap">
               <input
                 id="password"
@@ -98,7 +98,7 @@ export function LoginPage() {
                 type="button"
                 className="login-password-toggle"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Ocultar contrasena' : 'Mostrar contrasena'}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 aria-pressed={showPassword}
                 tabIndex={-1}
               >
@@ -131,7 +131,7 @@ export function LoginPage() {
           </label>
 
           <div className="login-remember">
-            <span>Mantener sesion iniciada</span>
+            <span>Mantener sesión iniciada</span>
             <span className="toggle-track on" aria-hidden="true">
               <span className="toggle-knob" />
             </span>
@@ -146,7 +146,7 @@ export function LoginPage() {
             {starting ? 'Iniciando sistema...' : loading ? 'Ingresando...' : 'Ingresar'}
           </button>
 
-          <p className="login-forgot">Olvide mi contrasena</p>
+          <p className="login-forgot">Olvidé mi contraseña</p>
         </div>
 
         <p className="login-footnote">

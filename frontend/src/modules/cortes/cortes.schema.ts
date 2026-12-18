@@ -15,6 +15,8 @@ export const corteFormSchema = z.object({
   metodoPago: z.enum(['CASH', 'TRANSFER', 'CARD']).default('CASH'),
   // Nota del servicio: queda en la ficha del cliente.
   nota: z.string().trim().max(500, 'Maximo 500 caracteres').default(''),
+  propina: z.coerce.number().int().min(0, 'La propina no puede ser negativa').default(0),
+  propinaMetodo: z.enum(['CASH', 'TRANSFER', 'CARD']).default('CASH'),
 });
 
 export type CorteFormValues = z.infer<typeof corteFormSchema>;

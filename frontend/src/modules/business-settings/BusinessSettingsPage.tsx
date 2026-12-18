@@ -111,7 +111,7 @@ export function BusinessSettingsPage() {
       if (err instanceof ApiError && err.issues) {
         setIssues(err.issues);
       }
-      toast.error(getErrorMessage(err, 'No se pudo guardar la configuracion'));
+      toast.error(getErrorMessage(err, 'No se pudo guardar la configuración'));
     } finally {
       setSaving(false);
     }
@@ -198,7 +198,7 @@ export function BusinessSettingsPage() {
 
         <h2>Contacto</h2>
 
-        <label htmlFor="address">Direccion (opcional)</label>
+        <label htmlFor="address">Dirección (opcional)</label>
         <input
           id="address"
           value={values.contact.address ?? ''}
@@ -222,7 +222,7 @@ export function BusinessSettingsPage() {
           <p className="form-error">{issues.find((issue) => issue.path.join('.') === 'contact.mapUrl')?.message}</p>
         )}
 
-        <label htmlFor="phone">Telefono (opcional)</label>
+        <label htmlFor="phone">Teléfono (opcional)</label>
         <input
           id="phone"
           value={values.contact.phone ?? ''}
@@ -375,7 +375,7 @@ export function BusinessSettingsPage() {
 
         {isDev && (
           <>
-            <h2>Pie de pagina</h2>
+            <h2>Pie de página</h2>
 
             <div className="checkbox-field">
               <Toggle

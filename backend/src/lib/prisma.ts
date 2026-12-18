@@ -20,6 +20,8 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'AestheticRecord',
   'ClientConsent',
   'ClientRecordSettings',
+  'StockAlertSettings',
+  'StockAlertEvent',
   'User',
   'Client',
   'WorkSchedule',
@@ -41,6 +43,9 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'OrdenCompraItem',
   'BusinessSettings',
   'Discount',
+  'CommissionProfile',
+  'CommissionException',
+  'Liquidation',
 ]);
 
 // Operaciones de lectura/actualizacion/borrado: Prisma permite agregar

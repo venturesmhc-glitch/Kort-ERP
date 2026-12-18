@@ -72,6 +72,11 @@ model Tenant {
   aestheticRecords     AestheticRecord[]
   clientConsents       ClientConsent[]
   clientRecordSettings ClientRecordSettings[]
+  commissionProfiles   CommissionProfile[]
+  commissionExceptions CommissionException[]
+  liquidations         Liquidation[]
+  stockAlertSettings   StockAlertSettings[]
+  stockAlertEvents     StockAlertEvent[]
 
   @@map("tenants")
 }
@@ -103,6 +108,9 @@ model User {
   cuts          Cut[]
   sales         Sale[]
   workSessions  WorkSession[]
+  commissionProfile    CommissionProfile?
+  commissionExceptions CommissionException[]
+  liquidations         Liquidation[]
 
   @@index([tenantId])
   @@map("users")
@@ -275,6 +283,15 @@ model Cut {
   // Nota del servicio (ej. "degrade bajo, sin tijera"): queda en la ficha del cliente.
   note           String?
   clientPhotos   ClientPhoto[]
+  // Propina: va 100% al barbero, no suma a la comision y NO es ingreso de Caja
+  // (price sigue siendo lo que factura el negocio). 0 en los cortes viejos.
+  tipAmount        Int            @default(0)
+  tipPaymentMethod PaymentMethod?
+  // Foto de la comision al cerrar la liquidacion (ver Liquidation): si despues
+  // cambia el porcentaje, lo ya liquidado no se recalcula. null = pendiente.
+  commissionAmount Int?
+  liquidationId    String?
+  liquidation      Liquidation?  @relation(fields: [liquidationId], references: [id])
   appointmentId  String?       @unique
   appointment    Appointment?  @relation(fields: [appointmentId], references: [id])
   cutAt          DateTime      @default(now())
@@ -283,6 +300,7 @@ model Cut {
   treasuryEntry TreasuryEntry?
 
   @@index([cutAt])
+  @@index([liquidationId])
   @@index([clientId])
   @@index([barberoId])
   @@index([tipoCorteId])
@@ -333,6 +351,7 @@ model ParameterItem {
   cuts            Cut[]
   articles        Article[]
   treasuryEntries TreasuryEntry[]
+  commissionExceptions CommissionException[]
 
   @@unique([categoryId, name])
   @@index([tenantId])
@@ -369,6 +388,7 @@ model Article {
   saleItems      SaleItem[]
   proveedores    ProveedorProducto[]
   ordenItems     OrdenCompraItem[]
+  alertEvents    StockAlertEvent[]
 
   @@index([tenantId])
   @@map("articles")
@@ -388,6 +408,39 @@ model StockMovement {
   @@index([articleId])
   @@index([tenantId])
   @@map("stock_movements")
+}
+
+// Alertas de stock avanzadas (Plan Integral). Opciones por negocio: aviso por
+// email al Encargado cuando un articulo cruza a critico y resumen diario a la
+// hora configurada en Parametrizados (hora de Argentina, "HH:MM").
+model StockAlertSettings {
+  tenantId             String   @id
+  tenant               Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  criticalEmailEnabled Boolean  @default(true)
+  dailyDigestEnabled   Boolean  @default(true)
+  dailyDigestTime      String   @default("09:00")
+  // Ultimo dia (YYYY-MM-DD, Argentina) en que se envio el resumen: evita duplicados.
+  lastDigestDate       String?
+  updatedAt            DateTime @updatedAt
+
+  @@map("stock_alert_settings")
+}
+
+// Un articulo cruzo a stock critico. Se crea dentro de la misma transaccion
+// que el movimiento de stock (ver StockService.applyMovement) y un job lo envia
+// por email despues del commit: si la venta se revierte, no queda aviso.
+model StockAlertEvent {
+  id         String    @id @default(uuid())
+  tenantId   String
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  articleId  String
+  article    Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  stock      Int
+  createdAt  DateTime  @default(now())
+  notifiedAt DateTime?
+
+  @@index([tenantId, notifiedAt])
+  @@map("stock_alert_events")
 }
 
 enum SaleChannel {
@@ -433,6 +486,10 @@ model Sale {
   discountId     String?
   discount       Discount?    @relation(fields: [discountId], references: [id])
   discountAmount Int?
+  // Comision del vendedor por esta venta (solo POS), fijada al liquidar.
+  commissionAmount Int?
+  liquidationId    String?
+  liquidation      Liquidation? @relation(fields: [liquidationId], references: [id])
   createdAt      DateTime     @default(now())
 
   items         SaleItem[]
@@ -511,6 +568,8 @@ enum TreasuryEntrySource {
   MANUAL
   CUT
   SALE
+  // Egreso generado al marcar como pagada una liquidacion de comisiones.
+  COMMISSION
 }
 
 // Modulo Tesoreria: ledger unico de costos e ingresos, en vez de tablas
@@ -534,6 +593,8 @@ model TreasuryEntry {
   cut             Cut?                 @relation(fields: [cutId], references: [id])
   saleId          String?              @unique
   sale            Sale?                @relation(fields: [saleId], references: [id])
+  liquidationId   String?              @unique
+  liquidation     Liquidation?         @relation(fields: [liquidationId], references: [id])
   createdByUserId String?
   createdAt       DateTime             @default(now())
 
@@ -638,6 +699,73 @@ model ClientRecordSettings {
   updatedAt        DateTime @updatedAt
 
   @@map("client_record_settings")
+}
+
+// Modulo Comisiones: porcentaje general por barbero (sobre servicios y sobre la
+// venta de productos del POS) con excepciones por tipo de servicio. Los
+// porcentajes se guardan en puntos base (2500 = 25 %) para no usar floats.
+model CommissionProfile {
+  id                String   @id @default(uuid())
+  tenantId          String
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barberoId         String   @unique
+  barbero           User     @relation(fields: [barberoId], references: [id], onDelete: Cascade)
+  servicePercentBps Int      @default(0)
+  productPercentBps Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("commission_profiles")
+}
+
+model CommissionException {
+  id          String        @id @default(uuid())
+  tenantId    String
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barberoId   String
+  barbero     User          @relation(fields: [barberoId], references: [id], onDelete: Cascade)
+  tipoCorteId String
+  tipoCorte   ParameterItem @relation(fields: [tipoCorteId], references: [id], onDelete: Cascade)
+  percentBps  Int
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([barberoId, tipoCorteId])
+  @@index([tenantId])
+  @@map("commission_exceptions")
+}
+
+// Liquidacion CERRADA (pagada) de un barbero para un periodo. Los importes son
+// una foto al momento de cerrar: no se recalculan si cambian los porcentajes.
+// Los cortes/ventas incluidos quedan marcados con liquidationId, y uno que ya
+// tiene liquidationId no puede entrar en otra.
+model Liquidation {
+  id                 String         @id @default(uuid())
+  tenantId           String
+  tenant             Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  barberoId          String
+  barbero            User           @relation(fields: [barberoId], references: [id])
+  // Dias (YYYY-MM-DD, hora de Argentina) del periodo liquidado, inclusive.
+  periodFrom         String
+  periodTo           String
+  servicesCount      Int
+  servicesTotal      Int
+  servicesCommission Int
+  productsCount      Int
+  productsTotal      Int
+  productsCommission Int
+  tipsTotal          Int
+  totalToPay         Int
+  paidAt             DateTime       @default(now())
+  paidByUserId       String?
+  createdAt          DateTime       @default(now())
+
+  cuts          Cut[]
+  sales         Sale[]
+  treasuryEntry TreasuryEntry?
+
+  @@index([tenantId, barberoId])
+  @@index([paidAt])
+  @@map("liquidations")
 }
 
 enum Plan {
