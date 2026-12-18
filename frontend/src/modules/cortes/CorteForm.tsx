@@ -1,6 +1,7 @@
 import { BarberoChips } from '../../components/BarberoChips';
 import { getLastMetodoPago, rememberMetodoPago, type MetodoPago } from '../../lib/metodoPago';
 import { MetodoPagoChips } from '../../components/MetodoPagoChips';
+import { PropinaField } from '../../components/PropinaField';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { corteFormSchema, type CorteFormValues } from './cortes.schema';
 import { listBarberosRequest } from '../users/users.api';
@@ -40,6 +41,9 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
   const [tipoCorteId, setTipoCorteId] = useState('');
   const [precio, setPrecio] = useState(0);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>(getLastMetodoPago);
+  const [propina, setPropina] = useState(0);
+  // null = sigue al medio de pago del corte hasta que se elija otro a mano.
+  const [propinaMetodoElegido, setPropinaMetodoElegido] = useState<MetodoPago | null>(null);
   const [fecha, setFecha] = useState(TODAY);
   const [appointmentId, setAppointmentId] = useState('');
   const [issues, setIssues] = useState<FieldIssue[] | undefined>(undefined);
@@ -110,7 +114,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
     // a medias, se avisa en vez de guardar el corte sin cliente sin querer.
     if (client && !isClientSelectionComplete(client)) {
       setIssues([
-        { path: ['clienteNombre'], message: 'Completa nombre, apellido y telefono, o quita el cliente' },
+        { path: ['clienteNombre'], message: 'Completá nombre, apellido y teléfono, o quita el cliente' },
       ]);
       return;
     }
@@ -127,6 +131,8 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
       tipoCorteNombre: tipo?.nombre ?? '',
       precio,
       metodoPago,
+      propina,
+      propinaMetodo: propinaMetodoElegido ?? metodoPago,
       fecha,
       appointmentId,
     });
@@ -226,8 +232,15 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
 
       <MetodoPagoChips value={metodoPago} onChange={setMetodoPago} />
 
+      <PropinaField
+        amount={propina}
+        onAmountChange={setPropina}
+        method={propinaMetodoElegido ?? metodoPago}
+        onMethodChange={setPropinaMetodoElegido}
+      />
+
       <details className="quick-more">
-        <summary>Mas opciones</summary>
+        <summary>Más opciones</summary>
         <div className="quick-field">
           <label htmlFor="turno">Vincular turno de hoy</label>
           <select

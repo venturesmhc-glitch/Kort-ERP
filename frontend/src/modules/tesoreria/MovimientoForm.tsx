@@ -129,7 +129,7 @@ export function MovimientoForm({ onSubmit, onCancel }: MovimientoFormProps) {
       />
       {getFieldError(issues, 'fecha') && <p className="form-error">{getFieldError(issues, 'fecha')}</p>}
 
-      <label htmlFor="descripcion">Descripcion (opcional)</label>
+      <label htmlFor="descripcion">Descripción (opcional)</label>
       <input
         id="descripcion"
         value={values.descripcion}

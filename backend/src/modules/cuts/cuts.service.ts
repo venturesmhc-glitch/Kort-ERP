@@ -11,6 +11,7 @@ import { scheduleReviewRequest } from '../notifications/clientMessages.service.j
 import type { AuthUser } from '../../middleware/auth.js';
 import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
 import type { CreateCutInput } from './cuts.schema.js';
+import { normalizeTip, type TipInput } from './cuts.tip.js';
 
 const CUT_INCLUDE = {
   client: true,
@@ -105,6 +106,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
           photoUrl: input.photoUrl,
           appointmentId: input.appointmentId,
           paymentMethod: input.paymentMethod,
+          ...normalizeTip(input),
           cutAt,
         },
         include: CUT_INCLUDE,
@@ -142,7 +144,11 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
 // de cargarlo a mano desde Cortes. A diferencia de createCut, el cliente/
 // barbero/tipo de corte/cupon ya estan resueltos en el turno - no hace falta
 // buscar/crear cliente por telefono ni recibir un input separado.
-export async function createCutFromAppointment(appointmentId: string, paymentMethod?: PaymentMethod) {
+export async function createCutFromAppointment(
+  appointmentId: string,
+  paymentMethod?: PaymentMethod,
+  tip: TipInput = {}
+) {
   const existing = await prisma.cut.findUnique({ where: { appointmentId } });
   if (existing) {
     // Ya tiene un corte vinculado (por ejemplo, se completo antes desde
@@ -195,6 +201,7 @@ export async function createCutFromAppointment(appointmentId: string, paymentMet
           discountAmount,
           appointmentId: appointment.id,
           paymentMethod,
+          ...normalizeTip(tip),
           cutAt: new Date(),
         },
         include: CUT_INCLUDE,
@@ -235,6 +242,11 @@ export async function deleteCut(id: string) {
   const cut = await prisma.cut.findUnique({ where: { id } });
   if (!cut) {
     throw new NotFoundError('Corte no encontrado');
+  }
+  // Ya liquidado (pagado al barbero): borrarlo dejaria la liquidacion cerrada
+  // con importes que no coinciden con los cortes que la componen.
+  if (cut.liquidationId) {
+    throw new ConflictError('Este corte ya fue incluido en una liquidacion pagada, no se puede eliminar');
   }
   // La FK de treasury_entries.cutId es ON DELETE SET NULL: sin este paso el
   // ingreso automatico del corte queda huerfano (desvinculado pero sumando

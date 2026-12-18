@@ -78,7 +78,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
       // campos numericos opcionales de abajo, ej. cargar "0" en "Usos
       // maximos"), el click en Guardar no mostraba nada - ni toast, ni
       // mensaje, ni request de red - y parecia que el boton no hacia nada.
-      toast.error('Revisa los campos marcados en rojo');
+      toast.error('Revisá los campos marcados en rojo');
       setIssues(parsed.error.issues);
       return;
     }
@@ -90,7 +90,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
       if (err instanceof ApiError && err.issues) {
         setIssues(err.issues);
       }
-      toast.error(getErrorMessage(err, 'No se pudo guardar el cupon'));
+      toast.error(getErrorMessage(err, 'No se pudo guardar el cupón'));
     } finally {
       setSaving(false);
     }
@@ -98,7 +98,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
 
   return (
     <form className="client-form" onSubmit={handleSubmit}>
-      <label htmlFor="code">Codigo (opcional, se genera solo si lo dejas vacio)</label>
+      <label htmlFor="code">Código (opcional, se genera solo si lo dejás vacío)</label>
       <input
         id="code"
         value={values.code ?? ''}
@@ -159,7 +159,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
 
       {(values.type === 'PERCENTAGE' || values.type === 'ITEM_PERCENTAGE') && (
         <>
-          <label htmlFor="maxDiscountAmount">Tope maximo de descuento (opcional)</label>
+          <label htmlFor="maxDiscountAmount">Tope máximo de descuento (opcional)</label>
           <input
             id="maxDiscountAmount"
             type="number"
@@ -177,7 +177,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
         </>
       )}
 
-      <label htmlFor="minOrderAmount">Monto minimo de compra (opcional)</label>
+      <label htmlFor="minOrderAmount">Monto mínimo de compra (opcional)</label>
       <input
         id="minOrderAmount"
         type="number"
@@ -243,7 +243,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
                 {articulo.nombre}
               </label>
             ))}
-            {articulos.length === 0 && <p className="text-muted">No hay articulos cargados.</p>}
+            {articulos.length === 0 && <p className="text-muted">No hay artículos cargados.</p>}
           </div>
 
           <label>Restringir a categorias (opcional)</label>

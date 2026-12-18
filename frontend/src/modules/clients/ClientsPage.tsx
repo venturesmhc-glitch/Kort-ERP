@@ -16,6 +16,7 @@ import { getErrorMessage } from '../../lib/apiErrors';
 import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
 import { diffDaysIso, todayIso } from '../../lib/format';
 import { whatsappLink } from '../../lib/whatsapp';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 // Un cliente de corte cada ~3-4 semanas se considera "perdido" pasado el mes.
 const DIAS_SIN_VENIR = 30;
@@ -27,12 +28,13 @@ function haceCuanto(lastVisitAt?: string | null): string {
   const dias = diffDaysIso(todayIso(), iso);
   if (dias <= 0) return 'Hoy';
   if (dias === 1) return 'Ayer';
-  if (dias < 60) return `Hace ${dias} dias`;
+  if (dias < 60) return `Hace ${dias} días`;
   return `Hace ${Math.round(dias / 30)} meses`;
 }
 
 export function ClientsPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const { user } = useAuth();
   const canDelete = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const canRedeem = user?.role === 'DEV' || user?.role === 'ENCARGADO';
@@ -75,7 +77,7 @@ export function ClientsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este cliente?')) return;
+    if (!(await confirmAction({ title: 'Eliminar cliente', message: 'Se borra la ficha del cliente. Si tiene turnos, cortes o ventas, no se va a poder eliminar.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteClientRequest(id);
       await loadClients();
@@ -165,9 +167,9 @@ export function ClientsPage() {
               <tr>
                 <th>Nombre</th>
                 <th>Apellido</th>
-                <th>Telefono</th>
+                <th>Teléfono</th>
                 <th>Puntos</th>
-                <th>Ultima visita</th>
+                <th>Última visita</th>
                 <th></th>
               </tr>
             </thead>
@@ -176,9 +178,9 @@ export function ClientsPage() {
                 <tr key={client.id}>
                   <td data-label="Nombre">{client.firstName}</td>
                   <td data-label="Apellido">{client.lastName}</td>
-                  <td data-label="Telefono">{client.phone}</td>
+                  <td data-label="Teléfono">{client.phone}</td>
                   <td data-label="Puntos">{client.loyaltyPoints}</td>
-                  <td data-label="Ultima visita">{haceCuanto(client.lastVisitAt)}</td>
+                  <td data-label="Última visita">{haceCuanto(client.lastVisitAt)}</td>
                   <td className="data-table-actions" data-label="">
                     {soloSinVenir && (
                       <a
@@ -215,8 +217,8 @@ export function ClientsPage() {
                     <EmptyState
                       message={
                         soloSinVenir
-                          ? `Ningun cliente lleva mas de ${DIAS_SIN_VENIR} dias sin venir.`
-                          : 'No hay clientes cargados todavia.'
+                          ? `Ningún cliente lleva más de ${DIAS_SIN_VENIR} días sin venir.`
+                          : 'No hay clientes cargados todavía.'
                       }
                     />
                   </td>

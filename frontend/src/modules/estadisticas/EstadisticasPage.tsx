@@ -78,7 +78,7 @@ export function EstadisticasPage() {
       setVentasCount(ventas.length);
       setPrevTotalVentas(prevSales.totalVentas);
     } catch (err) {
-      setError(toErrorMessage(err, 'No se pudieron cargar las estadisticas.'));
+      setError(toErrorMessage(err, 'No se pudieron cargar las estadísticas.'));
     } finally {
       setLoading(false);
     }
@@ -93,7 +93,7 @@ export function EstadisticasPage() {
     return (
       <div>
         <div className="page-header">
-          <h1>Estadisticas</h1>
+          <h1>Estadísticas</h1>
         </div>
         <ErrorState message={error} />
       </div>
@@ -130,7 +130,7 @@ export function EstadisticasPage() {
   return (
     <div>
       <div className="page-header">
-        <h1>Estadisticas</h1>
+        <h1>Estadísticas</h1>
         <div className="filters-row">
           <input
             id="fechaDesde"
@@ -153,14 +153,14 @@ export function EstadisticasPage() {
       </div>
 
       <div className="stats-hero">
-        <div className="stats-hero-label">Facturacion del periodo</div>
+        <div className="stats-hero-label">Facturación del período</div>
         <div className="stats-hero-value">{formatCurrency(saleStats.totalVentas)}</div>
         <div className="stats-hero-change">
           <span className={`stats-change-pill ${pctChange >= 0 ? 'up' : 'down'}`}>
             {pctChange >= 0 ? '+' : ''}
             {pctChange.toFixed(1)}%
           </span>
-          <span className="stats-hero-legend">vs periodo anterior</span>
+          <span className="stats-hero-legend">vs período anterior</span>
         </div>
         {serie.length > 1 && (
           <>
@@ -208,19 +208,19 @@ export function EstadisticasPage() {
 
       <div className="card-grid">
         <div className="card">
-          <h2>Altas de clientes por dia</h2>
+          <h2>Altas de clientes por día</h2>
           {clientStats.altasPorDia.length > 0 ? (
             <BarChart
               data={clientStats.altasPorDia.map((d) => ({ label: formatDiaCorto(d.date), value: d.count }))}
             />
           ) : (
-            <p className="text-muted">No hay altas en el periodo.</p>
+            <p className="text-muted">No hay altas en el período.</p>
           )}
         </div>
 
         <div className="card">
           <h2>Clientes nuevos vs. recurrentes</h2>
-          <p className="text-muted">Entre los clientes con al menos un corte en el periodo.</p>
+          <p className="text-muted">Entre los clientes con al menos un corte en el período.</p>
           <BarChart
             data={[
               { label: 'Nuevos', value: clientStats.nuevosVsRecurrentes.nuevos },
@@ -231,19 +231,19 @@ export function EstadisticasPage() {
         </div>
 
         <div className="card">
-          <h2>Evolucion de cortes</h2>
+          <h2>Evolución de cortes</h2>
           {cutStats.evolucion.length > 0 ? (
             <BarChart
               data={cutStats.evolucion.map((e) => ({ label: formatDiaCorto(e.date), value: e.cantidad }))}
               color="var(--color-accent)"
             />
           ) : (
-            <p className="text-muted">Todavia no hay cortes registrados.</p>
+            <p className="text-muted">Todavía no hay cortes registrados.</p>
           )}
         </div>
 
         <div className="card">
-          <h2>Ventas por articulo</h2>
+          <h2>Ventas por artículo</h2>
           {saleStats.porArticulo.length > 0 ? (
             <BarChart
               data={saleStats.porArticulo.map((a) => ({ label: a.articleNombre, value: a.total }))}
@@ -251,7 +251,7 @@ export function EstadisticasPage() {
               formatValue={formatCurrency}
             />
           ) : (
-            <p className="text-muted">Todavia no hay ventas registradas.</p>
+            <p className="text-muted">Todavía no hay ventas registradas.</p>
           )}
         </div>
 
@@ -263,7 +263,7 @@ export function EstadisticasPage() {
               formatValue={formatCurrency}
             />
           ) : (
-            <p className="text-muted">Todavia no hay ventas registradas.</p>
+            <p className="text-muted">Todavía no hay ventas registradas.</p>
           )}
         </div>
       </div>
@@ -297,7 +297,7 @@ export function EstadisticasPage() {
             {barberStats.length === 0 && (
               <tr>
                 <td colSpan={4} data-label="">
-                  <EmptyState message="No hay actividad de barberos en el periodo." />
+                  <EmptyState message="No hay actividad de barberos en el período." />
                 </td>
               </tr>
             )}

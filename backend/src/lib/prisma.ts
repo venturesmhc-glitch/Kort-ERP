@@ -17,6 +17,8 @@ export const prismaUnscoped = new PrismaClient();
 // scheduler de clientMessages.service.ts la barre entera y despues ejecuta
 // cada envio dentro de runWithTenant con su tenantId).
 const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
+  'StockAlertSettings',
+  'StockAlertEvent',
   'User',
   'Client',
   'WorkSchedule',
@@ -40,6 +42,9 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'Discount',
   'LoyaltyTransaction',
   'GrowthSettings',
+  'CommissionProfile',
+  'CommissionException',
+  'Liquidation',
 ]);
 
 // Operaciones de lectura/actualizacion/borrado: Prisma permite agregar

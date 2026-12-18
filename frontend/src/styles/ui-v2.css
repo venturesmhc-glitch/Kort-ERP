@@ -1,0 +1,317 @@
+/* ====================================================================== */
+/* Kort · rediseno visual (handoff kort-ui-handoff)                       */
+/*                                                                        */
+/* Los tokens nuevos (--bg --sf --ln --tx --mu --ac ...) son aditivos. Los  */
+/* estilos de abajo solo rigen con html.ui-v2, que AdminLayout activa en   */
+/* todas las pantallas MENOS la agenda ("Lista viva", que no se toca).     */
+/* Para sumar la agenda mas adelante alcanza con dejar de excluirla en     */
+/* AdminLayout. Las variables legacy --color-* se reapuntan a los tokens   */
+/* nuevos para que todos los modulos adopten la paleta sin tocar su CSS.   */
+/* ====================================================================== */
+
+:root,
+[data-theme='light'] {
+  --bg: #faf7f2;
+  --sf: #ffffff;
+  --sf2: #f3eee6;
+  --ln: #e7e1d8;
+  --ln2: #cfc7ba;
+  --tx: #1f1b16;
+  --mu: #6b645a;
+  --ok: #1e7a4c;
+  --okb: #e3f3ea;
+  --wa: #8a5a00;
+  --wab: #fff1cf;
+  --er: #b3261e;
+  --erb: #fce8e6;
+  --inf: #1f5fa8;
+  --infb: #e4eef9;
+  --erx: #b3261e;
+  --erxt: #ffffff;
+  --b1: #b9481f;
+  --b2: #2563b8;
+  --b3: #1f7a55;
+  --b4: #7545b5;
+  --b5: #8f5f00;
+  --b6: #0b7285;
+  /* Acento: el de Datos del negocio (usePanelAccent) o el de barberia por defecto. */
+  --ac: var(--biz-ac-l, #26303d);
+  --acon: var(--biz-acon-l, #ffffff);
+  --acs: color-mix(in srgb, var(--ac) 10%, var(--sf));
+  --fo: var(--ac);
+}
+
+[data-theme='dark'] {
+  --bg: #14120f;
+  --sf: #1e1b17;
+  --sf2: #28241f;
+  --ln: #34302a;
+  --ln2: #4a453d;
+  --tx: #f4efe7;
+  --mu: #b0a79a;
+  --ok: #5fd39a;
+  --okb: #16301f;
+  --wa: #f2b84b;
+  --wab: #3a2d10;
+  --er: #ff8a80;
+  --erb: #3e1b19;
+  --inf: #8db8f0;
+  --infb: #1b2b3f;
+  --erx: #ff8a80;
+  --erxt: #2a0e0c;
+  --b1: #f08a5d;
+  --b2: #6ca3f0;
+  --b3: #4cc38a;
+  --b4: #b692f0;
+  --b5: #e0a93b;
+  --b6: #4fc3d6;
+  --ac: var(--biz-ac-d, #e8d9bf);
+  --acon: var(--biz-acon-d, #1b1710);
+  --acs: color-mix(in srgb, var(--ac) 14%, var(--sf));
+  --fo: var(--ac);
+}
+
+:root {
+  --font: 'Manrope', system-ui, sans-serif;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-sheet: 24px;
+  --r-pill: 999px;
+  --tap: 44px;
+}
+
+/* --- Paleta: las variables legacy apuntan a los tokens nuevos ----------- */
+html.ui-v2 {
+  --color-bg: var(--bg);
+  --color-surface: var(--sf);
+  --color-surface-alt: var(--sf2);
+  --color-border: var(--ln);
+  --color-border-strong: var(--ln2);
+  --color-text: var(--tx);
+  --color-text-muted: var(--mu);
+  --color-text-faint: var(--mu);
+  --color-primary: var(--ac);
+  --color-primary-contrast: var(--acon);
+  --color-primary-soft: var(--acon);
+  --color-primary-ink: var(--ac);
+  --color-secondary: var(--ac);
+  --color-accent: var(--ac);
+  --color-accent-contrast: var(--acon);
+  --color-accent-ink: var(--tx);
+  --color-accent-bg: var(--acs);
+  --color-accent-border: var(--ac);
+  --color-danger: var(--erx);
+  --color-danger-contrast: var(--erxt);
+  --color-danger-ink: var(--er);
+  --color-danger-bg: var(--erb);
+  --color-danger-border: var(--er);
+  --color-success: var(--ok);
+  --color-success-bg: var(--okb);
+  --color-success-border: var(--ok);
+  --barber-1: var(--b1);
+  --barber-2: var(--b2);
+  --barber-3: var(--b3);
+  --barber-4: var(--b4);
+  --barber-5: var(--b5);
+  --barber-6: var(--b6);
+  --font-sans: var(--font);
+  --color-scrim: rgba(20, 18, 15, 0.55);
+  --shadow-float: 0 10px 34px rgba(31, 27, 22, 0.16);
+}
+
+html.ui-v2[data-theme='dark'] {
+  --color-scrim: rgba(0, 0, 0, 0.66);
+  --shadow-float: 0 10px 34px rgba(0, 0, 0, 0.5);
+}
+
+html.ui-v2 body {
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.4;
+}
+
+/* Foco visible y movimiento reducido (a11y) */
+html.ui-v2 :focus-visible,
+html.ui-v2 button:focus-visible,
+html.ui-v2 a:focus-visible,
+html.ui-v2 [role='switch']:focus-visible {
+  outline: 3px solid var(--fo);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ui-v2 *,
+  html.ui-v2 *::before,
+  html.ui-v2 *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* --- Botones: principal / secundario / peligro / fantasma --------------- */
+html.ui-v2 button:not([class]) {
+  min-height: var(--tap);
+  padding: 0 18px;
+  border-radius: var(--r-md);
+  border: 1.5px solid transparent;
+  background-color: var(--ac);
+  color: var(--acon);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+html.ui-v2 button:not([class]):hover {
+  filter: none;
+  background-color: color-mix(in srgb, var(--ac) 88%, var(--tx));
+}
+
+/* Secundario: los <button type="button"> sueltos (Cancelar, Editar...) */
+html.ui-v2 button[type='button']:not([class]) {
+  background-color: var(--sf);
+  color: var(--tx);
+  border-color: var(--ln2);
+  font-weight: 700;
+}
+
+html.ui-v2 button[type='button']:not([class]):hover {
+  background-color: var(--sf2);
+}
+
+html.ui-v2 .button-secondary {
+  min-height: var(--tap);
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--ln2);
+  background-color: var(--sf);
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+html.ui-v2 .button-secondary:hover {
+  background-color: var(--sf2);
+}
+
+html.ui-v2 button:not([class]):disabled {
+  opacity: 0.5;
+}
+
+/* --- Campos ------------------------------------------------------------- */
+html.ui-v2 input:not([class]),
+html.ui-v2 select:not([class]),
+html.ui-v2 textarea:not([class]) {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ln2);
+  border-radius: var(--r-md);
+  background-color: var(--sf);
+  color: var(--tx);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+html.ui-v2 textarea:not([class]) {
+  padding: 12px 14px;
+}
+
+html.ui-v2 input:not([class]):focus,
+html.ui-v2 select:not([class]):focus,
+html.ui-v2 textarea:not([class]):focus {
+  outline: 3px solid var(--fo);
+  outline-offset: 2px;
+  border-color: var(--ac);
+  border-width: 1.5px;
+}
+
+html.ui-v2 label:not([class]) {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mu);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+html.ui-v2 input[type='checkbox'],
+html.ui-v2 input[type='radio'] {
+  min-height: 0;
+  accent-color: var(--ac);
+}
+
+html.ui-v2 .form-error {
+  color: var(--er);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* --- Chips seleccionables ---------------------------------------------- */
+html.ui-v2 .quick-chip,
+html.ui-v2 .tab {
+  min-height: var(--tap);
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--ln2);
+  background-color: var(--sf);
+  color: var(--tx);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+html.ui-v2 .quick-chip.active,
+html.ui-v2 .tab.active {
+  background-color: var(--acs);
+  border-color: var(--ac);
+  color: var(--tx);
+  font-weight: 800;
+}
+
+/* --- Tarjetas, tablas, encabezados ------------------------------------- */
+html.ui-v2 .card,
+html.ui-v2 .client-form {
+  background-color: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: var(--r-lg);
+}
+
+html.ui-v2 .data-table th {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--mu);
+}
+
+html.ui-v2 .data-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+html.ui-v2 .data-table tbody tr:hover {
+  background-color: var(--sf2);
+}
+
+html.ui-v2 .page-header h1,
+html.ui-v2 .admin-header-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+html.ui-v2 .font-mono {
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* --- Toast y dialogos -------------------------------------------------- */
+html.ui-v2 .toast {
+  border-radius: var(--r-md);
+  background-color: var(--sf);
+  border-color: var(--ln2);
+}
+
+html.ui-v2 .confirm-dialog-title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
