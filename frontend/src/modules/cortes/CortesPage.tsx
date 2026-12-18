@@ -162,7 +162,7 @@ export function CortesPage() {
                   {cortes.length === 0 && (
                     <tr>
                       <td colSpan={canDelete ? 7 : 6}>
-                        <EmptyState message="No hay cortes registrados todavia." />
+                        <EmptyState message="No hay cortes registrados todavía." />
                       </td>
                     </tr>
                   )}

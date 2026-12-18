@@ -45,7 +45,7 @@ export function TesoreriaPage() {
       setMovimientos(movs);
       setResumen(res);
     } catch (err) {
-      setError(toErrorMessage(err, 'No se pudo cargar la informacion de tesoreria.'));
+      setError(toErrorMessage(err, 'No se pudo cargar la información de tesoreria.'));
     } finally {
       setLoading(false);
     }
@@ -173,8 +173,8 @@ export function TesoreriaPage() {
               Calculo aproximado sobre los movimientos del periodo (no hay costo real por
               articulo/corte todavia): asume que el costo variable escala con el ingreso.
               {breakeven.reachedAt
-                ? ` El acumulado del periodo paso a favor el ${formatDate(breakeven.reachedAt)}.`
-                : ' Los ingresos acumulados todavia no superaron a los costos acumulados en este periodo.'}
+                ? ` El acumulado del período paso a favor el ${formatDate(breakeven.reachedAt)}.`
+                : ' Los ingresos acumulados todavía no superaron a los costos acumulados en este período.'}
             </p>
             <BarChart
               data={[
@@ -206,7 +206,7 @@ export function TesoreriaPage() {
                   <th>Fecha</th>
                   <th>Tipo</th>
                   <th>Categoria</th>
-                  <th>Descripcion</th>
+                  <th>Descripción</th>
                   <th>Origen</th>
                   <th>Monto</th>
                   <th></th>
@@ -233,7 +233,7 @@ export function TesoreriaPage() {
                 {movimientos.length === 0 && (
                   <tr>
                     <td colSpan={7}>
-                      <EmptyState message="No hay movimientos cargados todavia." />
+                      <EmptyState message="No hay movimientos cargados todavía." />
                     </td>
                   </tr>
                 )}

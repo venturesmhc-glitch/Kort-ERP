@@ -110,7 +110,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
     // a medias, se avisa en vez de guardar el corte sin cliente sin querer.
     if (client && !isClientSelectionComplete(client)) {
       setIssues([
-        { path: ['clienteNombre'], message: 'Completa nombre, apellido y telefono, o quita el cliente' },
+        { path: ['clienteNombre'], message: 'Completá nombre, apellido y teléfono, o quita el cliente' },
       ]);
       return;
     }
@@ -227,7 +227,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
       <MetodoPagoChips value={metodoPago} onChange={setMetodoPago} />
 
       <details className="quick-more">
-        <summary>Mas opciones</summary>
+        <summary>Más opciones</summary>
         <div className="quick-field">
           <label htmlFor="turno">Vincular turno de hoy</label>
           <select

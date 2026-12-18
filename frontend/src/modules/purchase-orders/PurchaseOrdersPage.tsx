@@ -136,7 +136,7 @@ function PurchaseOrdersPageContent() {
               {ordenes.length === 0 && (
                 <tr>
                   <td colSpan={6}>
-                    <EmptyState message="No hay ordenes de compra todavia." />
+                    <EmptyState message="No hay ordenes de compra todavía." />
                   </td>
                 </tr>
               )}

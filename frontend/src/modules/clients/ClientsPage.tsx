@@ -26,7 +26,7 @@ function haceCuanto(lastVisitAt?: string | null): string {
   const dias = diffDaysIso(todayIso(), iso);
   if (dias <= 0) return 'Hoy';
   if (dias === 1) return 'Ayer';
-  if (dias < 60) return `Hace ${dias} dias`;
+  if (dias < 60) return `Hace ${dias} días`;
   return `Hace ${Math.round(dias / 30)} meses`;
 }
 
@@ -144,8 +144,8 @@ export function ClientsPage() {
               <tr>
                 <th>Nombre</th>
                 <th>Apellido</th>
-                <th>Telefono</th>
-                <th>Ultima visita</th>
+                <th>Teléfono</th>
+                <th>Última visita</th>
                 <th></th>
               </tr>
             </thead>
@@ -187,8 +187,8 @@ export function ClientsPage() {
                     <EmptyState
                       message={
                         soloSinVenir
-                          ? `Ningun cliente lleva mas de ${DIAS_SIN_VENIR} dias sin venir.`
-                          : 'No hay clientes cargados todavia.'
+                          ? `Ningún cliente lleva más de ${DIAS_SIN_VENIR} días sin venir.`
+                          : 'No hay clientes cargados todavía.'
                       }
                     />
                   </td>

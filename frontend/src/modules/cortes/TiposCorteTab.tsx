@@ -137,7 +137,7 @@ export function TiposCorteTab() {
               {items.length === 0 && (
                 <tr>
                   <td colSpan={4}>
-                    <EmptyState message="No hay tipos de corte cargados todavia." />
+                    <EmptyState message="No hay tipos de corte cargados todavía." />
                   </td>
                 </tr>
               )}

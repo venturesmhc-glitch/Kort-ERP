@@ -74,7 +74,7 @@ export function ArticuloForm({
       if (err instanceof ApiError && err.issues) {
         setIssues(err.issues);
       }
-      toast.error(getErrorMessage(err, 'No se pudo guardar el articulo'));
+      toast.error(getErrorMessage(err, 'No se pudo guardar el artículo'));
     } finally {
       setSaving(false);
     }
@@ -90,7 +90,7 @@ export function ArticuloForm({
       />
       {getFieldError(issues, 'nombre') && <p className="form-error">{getFieldError(issues, 'nombre')}</p>}
 
-      <label htmlFor="descripcion">Descripcion (opcional)</label>
+      <label htmlFor="descripcion">Descripción (opcional)</label>
       <input
         id="descripcion"
         value={values.descripcion ?? ''}
@@ -135,7 +135,7 @@ export function ArticuloForm({
       />
       {getFieldError(issues, 'precio') && <p className="form-error">{getFieldError(issues, 'precio')}</p>}
 
-      <label htmlFor="stockMinimo">Stock minimo (opcional)</label>
+      <label htmlFor="stockMinimo">Stock mínimo (opcional)</label>
       <input
         id="stockMinimo"
         type="number"

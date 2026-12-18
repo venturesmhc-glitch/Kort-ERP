@@ -112,7 +112,7 @@ export function DiscountsPage() {
       await deleteDiscountRequest(id);
       await loadDiscounts();
     } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo eliminar el cupon.'));
+      toast.error(toErrorMessage(err, 'No se pudo eliminar el cupón.'));
     }
   }
 
@@ -146,7 +146,7 @@ export function DiscountsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Codigo</th>
+                <th>Código</th>
                 <th>Nombre</th>
                 <th>Tipo</th>
                 <th>Aplica a</th>
@@ -189,7 +189,7 @@ export function DiscountsPage() {
               {discounts.length === 0 && (
                 <tr>
                   <td colSpan={9}>
-                    <EmptyState message="No hay cupones cargados todavia." />
+                    <EmptyState message="No hay cupones cargados todavía." />
                   </td>
                 </tr>
               )}

@@ -63,7 +63,7 @@ export function ClientForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel }:
         <p className="form-error">{getFieldError(issues, 'lastName')}</p>
       )}
 
-      <label htmlFor="phone">Telefono</label>
+      <label htmlFor="phone">Teléfono</label>
       <input
         id="phone"
         value={values.phone}

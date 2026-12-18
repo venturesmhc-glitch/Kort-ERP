@@ -118,8 +118,8 @@ export function VentasPage() {
               <tr>
                 <th>Fecha</th>
                 <th>Cliente</th>
-                <th>Telefono</th>
-                <th>Articulos</th>
+                <th>Teléfono</th>
+                <th>Artículos</th>
                 <th>Total</th>
                 <th></th>
               </tr>
@@ -181,7 +181,7 @@ export function VentasPage() {
           value={filtros.fechaHasta ?? ''}
           onChange={(e) => setFiltros((prev) => ({ ...prev, fechaHasta: e.target.value || undefined }))}
         />
-        <label htmlFor="articuloFiltro">Articulo</label>
+        <label htmlFor="articuloFiltro">Artículo</label>
         <select
           id="articuloFiltro"
           value={filtros.articuloId ?? ''}
@@ -211,7 +211,7 @@ export function VentasPage() {
                 <th>Fecha</th>
                 <th>Cliente</th>
                 <th>Vendedor</th>
-                <th>Articulos</th>
+                <th>Artículos</th>
                 <th>Total</th>
               </tr>
             </thead>
@@ -232,7 +232,7 @@ export function VentasPage() {
               {ventas.length === 0 && (
                 <tr>
                   <td colSpan={5} data-label="">
-                    <EmptyState message="No hay ventas registradas todavia." />
+                    <EmptyState message="No hay ventas registradas todavía." />
                   </td>
                 </tr>
               )}

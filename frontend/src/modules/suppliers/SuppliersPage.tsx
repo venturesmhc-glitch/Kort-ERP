@@ -103,7 +103,7 @@ function SuppliersPageContent() {
               <tr>
                 <th>Nombre</th>
                 <th>Contacto</th>
-                <th>Telefono</th>
+                <th>Teléfono</th>
                 <th>Productos</th>
                 <th></th>
               </tr>
@@ -145,7 +145,7 @@ function SuppliersPageContent() {
               {suppliers.length === 0 && (
                 <tr>
                   <td colSpan={5}>
-                    <EmptyState message="No hay proveedores cargados todavia." />
+                    <EmptyState message="No hay proveedores cargados todavía." />
                   </td>
                 </tr>
               )}

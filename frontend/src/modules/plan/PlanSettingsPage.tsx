@@ -45,7 +45,7 @@ export function PlanSettingsPage() {
             disabled={saving}
             onClick={() => handleChange('BASICO')}
           >
-            <h2>Plan Basico</h2>
+            <h2>Plan Básico</h2>
             <p className="text-muted">Turnos, clientes, ventas, cortes, empleados y caja.</p>
           </button>
 

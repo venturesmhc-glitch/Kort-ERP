@@ -114,7 +114,7 @@ export function UsersPage() {
                 <th>Nombre</th>
                 <th>Email</th>
                 <th>Rol</th>
-                <th>Telefono</th>
+                <th>Teléfono</th>
                 <th>Estado</th>
                 <th></th>
               </tr>
@@ -148,7 +148,7 @@ export function UsersPage() {
               {users.length === 0 && (
                 <tr>
                   <td colSpan={6} data-label="">
-                    <EmptyState message="No hay usuarios cargados todavia." />
+                    <EmptyState message="No hay usuarios cargados todavía." />
                   </td>
                 </tr>
               )}
