@@ -7,6 +7,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useBusinessSettings } from '../modules/business-settings/BusinessSettingsContext';
 import { useNotifications } from '../modules/notifications/useNotifications';
 import { NotificationBell } from '../components/NotificationBell';
+import { StockAlertsBell } from '../modules/stock-alerts/StockAlertsBell';
 import { IconClose, IconLock, IconLogout, IconExternal, IconMore } from '../components/icons/NavIcons';
 import { usePlan } from '../modules/plan/PlanContext';
 import { fixedItemsFor, moreGroupsFor, pageTitleFor } from './nav.config';
@@ -191,6 +192,7 @@ export function AdminLayout() {
             <p className="mobile-header-subtitle">{MOBILE_DATE_LABEL}</p>
           </div>
           <div className="mobile-header-actions">
+            <StockAlertsBell />
             <NotificationBell notifications={notifications} unreadCount={unreadCount} onOpen={markAllRead} />
             <button
               type="button"
@@ -214,6 +216,7 @@ export function AdminLayout() {
                 <h1 className="admin-header-title">{pageTitleFor(location.pathname)}</h1>
               </div>
               <div className="admin-header-actions">
+                <StockAlertsBell />
                 <NotificationBell notifications={notifications} unreadCount={unreadCount} onOpen={markAllRead} />
               </div>
             </header>
