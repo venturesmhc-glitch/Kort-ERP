@@ -145,10 +145,10 @@ function ReportsPageContent() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Articulo</th>
+                  <th>Artículo</th>
                   <th>Categoria</th>
                   <th>Stock</th>
-                  <th>Minimo</th>
+                  <th>Mínimo</th>
                   <th>Critico</th>
                   <th>Estado</th>
                   <th>Precio</th>
@@ -175,7 +175,7 @@ function ReportsPageContent() {
                 {stockOrdenado.length === 0 && (
                   <tr>
                     <td colSpan={7}>
-                      <EmptyState message="No hay articulos que coincidan con el filtro." />
+                      <EmptyState message="No hay artículos que coincidan con el filtro." />
                     </td>
                   </tr>
                 )}

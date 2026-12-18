@@ -124,10 +124,10 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
       });
       setDiscountPreview(result);
       if (!result.valid) {
-        toast.error(result.reason ?? 'Cupon invalido');
+        toast.error(result.reason ?? 'Cupón inválido');
       }
     } catch (err) {
-      toast.error(getErrorMessage(err, 'No se pudo validar el cupon'));
+      toast.error(getErrorMessage(err, 'No se pudo validar el cupón'));
     } finally {
       setCheckingDiscount(false);
     }
@@ -138,7 +138,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
     setClienteIssues(undefined);
 
     if (cart.length === 0) {
-      toast.error('Agrega al menos un articulo al carrito');
+      toast.error('Agregá al menos un artículo al carrito');
       return;
     }
 
@@ -152,7 +152,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
       clienteNuevoPayload = parsedCliente.data;
     }
     if (clienteModo === 'existente' && !clienteId) {
-      toast.error('Selecciona un cliente');
+      toast.error('Seleccioná un cliente');
       return;
     }
 
@@ -177,8 +177,8 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
 
   return (
     <form className="client-form" onSubmit={handleSubmit}>
-      <h3>Agregar articulo</h3>
-      <label htmlFor="articulo">Articulo</label>
+      <h3>Agregar artículo</h3>
+      <label htmlFor="articulo">Artículo</label>
       <select
         id="articulo"
         value={itemValues.articuloId}
@@ -238,7 +238,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Articulo</th>
+                <th>Artículo</th>
                 <th>Cantidad</th>
                 <th>Precio unit.</th>
                 <th>Subtotal</th>
@@ -264,7 +264,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
         </div>
       )}
 
-      <label htmlFor="discountCode">Cupon de descuento (opcional)</label>
+      <label htmlFor="discountCode">Cupón de descuento (opcional)</label>
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <input
           id="discountCode"
@@ -283,8 +283,8 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
       {discountPreview && (
         <p className={discountPreview.valid ? 'text-muted' : 'form-error'}>
           {discountPreview.valid && discountPreview.merch
-            ? `Cupon valido: -${formatCurrency(discountPreview.merch.discountAmount)}`
-            : (discountPreview.reason ?? 'Este cupon no aplica a este carrito')}
+            ? `Cupón válido: -${formatCurrency(discountPreview.merch.discountAmount)}`
+            : (discountPreview.reason ?? 'Este cupón no aplica a este carrito')}
         </p>
       )}
 
@@ -300,7 +300,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
       <select id="clienteModo" value={clienteModo} onChange={(e) => setClienteModo(e.target.value as ClienteModo)}>
         <option value="ninguno">Venta de mostrador (sin cliente)</option>
         <option value="existente">Cliente existente</option>
-        <option value="nuevo">Cliente nuevo (por telefono)</option>
+        <option value="nuevo">Cliente nuevo (por teléfono)</option>
       </select>
 
       {clienteModo === 'existente' && (
@@ -337,7 +337,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
           {getFieldError(clienteIssues, 'lastName') && (
             <p className="form-error">{getFieldError(clienteIssues, 'lastName')}</p>
           )}
-          <label htmlFor="clienteTelefono">Telefono</label>
+          <label htmlFor="clienteTelefono">Teléfono</label>
           <input
             id="clienteTelefono"
             value={clienteNuevo.phone}

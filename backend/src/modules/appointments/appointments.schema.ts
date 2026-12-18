@@ -55,6 +55,9 @@ export const updateAppointmentStatusSchema = z.object({
   tipoCorteId: z.string().uuid('Tipo de corte invalido').optional(),
   // Como pago, solo se usa al completar (queda en el corte).
   paymentMethod: z.enum(['CASH', 'TRANSFER', 'CARD']).optional(),
+  // Propina al cobrar (solo al completar): va entera al barbero.
+  tipAmount: z.number().int().min(0).max(10_000_000).optional(),
+  tipPaymentMethod: z.enum(['CASH', 'TRANSFER', 'CARD']).optional(),
 });
 
 export const rescheduleAppointmentSchema = z.object({

@@ -25,7 +25,7 @@ export const listTreasuryEntriesQuerySchema = z.object({
   dateTo: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
   type: z.enum(['INCOME', 'EXPENSE']).optional(),
   categoryId: z.string().uuid().optional(),
-  source: z.enum(['MANUAL', 'CUT', 'SALE']).optional(),
+  source: z.enum(['MANUAL', 'CUT', 'SALE', 'COMMISSION']).optional(),
 });
 
 export const treasurySummaryQuerySchema = z.object({

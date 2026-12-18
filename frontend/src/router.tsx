@@ -52,6 +52,9 @@ const WaitlistPage = lazy(() => import('./modules/waitlist/WaitlistPage').then((
 const WaitlistOfferPage = lazy(() =>
   import('./modules/waitlist/WaitlistOfferPage').then((m) => ({ default: m.WaitlistOfferPage }))
 );
+const LiquidacionPage = lazy(() =>
+  import('./modules/comisiones/LiquidacionPage').then((m) => ({ default: m.LiquidacionPage }))
+);
 
 export const router = createBrowserRouter([
   // Desde el pasaje a multi-tenant el sitio publico vive bajo /t/:slug, asi
@@ -161,6 +164,15 @@ export const router = createBrowserRouter([
             ),
           },
           { path: 'horarios', element: <Navigate to="/admin/equipo/horarios" replace /> },
+          // Liquidacion: todos los roles (el Barbero ve solo la suya, lo fuerza el backend).
+          {
+            path: 'liquidacion',
+            element: (
+              <Lazy>
+                <LiquidacionPage />
+              </Lazy>
+            ),
+          },
           {
             path: 'cortes',
             element: (

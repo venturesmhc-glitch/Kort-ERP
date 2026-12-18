@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Dialog } from '../components/Dialog';
@@ -7,8 +7,11 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useBusinessSettings } from '../modules/business-settings/BusinessSettingsContext';
 import { useNotifications } from '../modules/notifications/useNotifications';
 import { NotificationBell } from '../components/NotificationBell';
-import { IconClose, IconLogout, IconExternal, IconMore } from '../components/icons/NavIcons';
+import { StockAlertsBell } from '../modules/stock-alerts/StockAlertsBell';
+import { IconClose, IconLock, IconLogout, IconExternal, IconMore } from '../components/icons/NavIcons';
+import { usePlan } from '../modules/plan/PlanContext';
 import { fixedItemsFor, moreGroupsFor, pageTitleFor } from './nav.config';
+import { usePanelAccent } from '../config/usePanelAccent';
 
 const DATE_LABEL = new Intl.DateTimeFormat('es-AR', {
   weekday: 'long',
@@ -35,6 +38,17 @@ export function AdminLayout() {
   const { settings } = useBusinessSettings();
   const location = useLocation();
   const navigate = useNavigate();
+  usePanelAccent();
+  const { isIntegral } = usePlan();
+  // Rediseno (styles/ui-v2.css): rige en todo el panel menos en la agenda "Lista
+  // viva", que no se toca. Va en <html> para que alcance tambien a los dialogos
+  // (portales).
+  const isAgenda = location.pathname.startsWith('/admin/turnos');
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('ui-v2', !isAgenda);
+    return () => root.classList.remove('ui-v2');
+  }, [isAgenda]);
   const { notifications, unreadCount, markAllRead } = useNotifications(user?.id);
   // Deriva el contador del mismo feed de notificaciones en vez de pedir
   // listStockBajoRequest aparte: se actualiza con el mismo polling que la campanita.
@@ -178,6 +192,7 @@ export function AdminLayout() {
             <p className="mobile-header-subtitle">{MOBILE_DATE_LABEL}</p>
           </div>
           <div className="mobile-header-actions">
+            <StockAlertsBell />
             <NotificationBell notifications={notifications} unreadCount={unreadCount} onOpen={markAllRead} />
             <button
               type="button"
@@ -201,6 +216,7 @@ export function AdminLayout() {
                 <h1 className="admin-header-title">{pageTitleFor(location.pathname)}</h1>
               </div>
               <div className="admin-header-actions">
+                <StockAlertsBell />
                 <NotificationBell notifications={notifications} unreadCount={unreadCount} onOpen={markAllRead} />
               </div>
             </header>
@@ -284,6 +300,9 @@ export function AdminLayout() {
                       >
                         <Icon />
                         <span>{item.label}</span>
+                        {item.integralOnly && !isIntegral && (
+                          <IconLock width={14} height={14} role="img" aria-label="Incluido en el Plan Integral" />
+                        )}
                         {showBadge && (
                           <span className="sidebar-badge" aria-label={`${stockBajoCount} con stock bajo`}>
                             {stockBajoCount}

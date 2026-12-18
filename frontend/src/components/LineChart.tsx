@@ -34,7 +34,7 @@ export function LineChart({
       preserveAspectRatio="none"
       style={{ width: '100%', height }}
       role="img"
-      aria-label="Evolucion de facturacion"
+      aria-label="Evolución de facturación"
     >
       {compareSeries && compareSeries.length > 0 && (
         <polyline points={toPoints(compareSeries, max, width, height)} fill="none" stroke={compareColor} strokeWidth={1.5} />

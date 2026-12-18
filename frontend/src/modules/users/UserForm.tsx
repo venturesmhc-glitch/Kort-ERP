@@ -59,12 +59,12 @@ export function UserForm({
     }
 
     if (!isEditing && !parsed.data.password) {
-      setIssues([{ path: ['password'], message: 'La contrasena es requerida para crear un usuario' }]);
+      setIssues([{ path: ['password'], message: 'La contraseña es requerida para crear un usuario' }]);
       return;
     }
 
     if (!availableRoles.includes(parsed.data.role)) {
-      setIssues([{ path: ['role'], message: 'No tenes permiso para asignar ese rol' }]);
+      setIssues([{ path: ['role'], message: 'No tenés permiso para asignar ese rol' }]);
       return;
     }
 
@@ -131,9 +131,9 @@ export function UserForm({
           <Toggle
             checked={values.esBarbero ?? false}
             onChange={(esBarbero) => setValues((prev) => ({ ...prev, esBarbero }))}
-            label="Tambien atiende turnos (Barbero)"
+            label="También atiende turnos (Barbero)"
           />
-          <span>Tambien atiende turnos (Barbero)</span>
+          <span>También atiende turnos (Barbero)</span>
         </div>
       )}
 
@@ -145,7 +145,7 @@ export function UserForm({
       />
       {getFieldError(issues, 'dni') && <p className="form-error">{getFieldError(issues, 'dni')}</p>}
 
-      <label htmlFor="phone">Telefono</label>
+      <label htmlFor="phone">Teléfono</label>
       <input
         id="phone"
         value={values.phone}
@@ -161,7 +161,7 @@ export function UserForm({
       />
       {getFieldError(issues, 'address') && <p className="form-error">{getFieldError(issues, 'address')}</p>}
 
-      <label htmlFor="password">{isEditing ? 'Nueva contrasena (opcional)' : 'Contrasena'}</label>
+      <label htmlFor="password">{isEditing ? 'Nueva contraseña (opcional)' : 'Contraseña'}</label>
       <input
         id="password"
         type="password"
