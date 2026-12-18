@@ -6,8 +6,8 @@
   "Confirmo" / "Cancelo" si la plantilla los tiene. Cancelar libera el horario.
 - **Lista de espera:** en el sitio público, si no hay horario para el día elegido, se ofrece "Anotarme en lista de
   espera". Al liberarse un hueco compatible se avisa por WhatsApp al primero de la lista, con un link de un solo uso.
-  Si no reserva en N minutos (Parametrizados, por defecto 30) pasa al siguiente.
-- Se activa por negocio en **Parametrizados → Lista de espera** (viene desactivada). Pantalla: **Lista de espera** en el menú.
+  Si no reserva en N minutos (se configura en la pantalla Lista de espera, por defecto 30) pasa al siguiente.
+- Se activa por negocio en la pantalla **Lista de espera** del menú (viene desactivada).
 
 ## Pasos manuales en Meta (no se pueden hacer desde el código)
 

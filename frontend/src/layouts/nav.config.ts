@@ -9,12 +9,10 @@ import {
   IconSales,
   IconTreasury,
   IconStats,
-  IconCatalog,
   IconSuppliers,
   IconPurchaseOrders,
   IconReports,
   IconUsers,
-  IconSchedule,
   IconClock,
   IconBusiness,
   IconDiscount,
@@ -73,10 +71,8 @@ export const NAV_ITEMS: NavItem[] = [
 
   { to: '/admin/usuarios', label: 'Usuarios', roles: GESTION, icon: IconUsers, group: 'equipo' },
   { to: '/admin/equipo/horarios', label: 'Horarios', roles: TODOS, icon: IconClock, group: 'equipo' },
-  { to: '/admin/jornadas', label: 'Jornadas laborales', roles: GESTION, icon: IconSchedule, group: 'equipo' },
 
   { to: '/admin/negocio', label: 'Datos del negocio', roles: GESTION, icon: IconBusiness, group: 'ajustes' },
-  { to: '/admin/parametrizados', label: 'Parametrizados', roles: GESTION, icon: IconCatalog, group: 'ajustes' },
   { to: '/admin/plan', label: 'Plan', roles: ['DEV'], icon: IconPlan, group: 'ajustes' },
 ];
 

@@ -4,7 +4,7 @@ import { toErrorMessage } from '../../components/AsyncState';
 import { Toggle } from '../../components/Toggle';
 import { useToast } from '../../components/toast/ToastProvider';
 
-// Configuracion de la lista de espera (Parametrizados): activar/desactivar y
+// Configuracion de la lista de espera (pantalla Lista de espera): activar/desactivar y
 // cuantos minutos se le reserva el horario a quien recibe el aviso.
 export function WaitlistSettingsCard() {
   const toast = useToast();

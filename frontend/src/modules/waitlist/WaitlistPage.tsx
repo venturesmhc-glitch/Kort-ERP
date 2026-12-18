@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../comp
 import { StatusBadge, type StatusTone } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
 import { formatDate } from '../../lib/format';
+import { WaitlistSettingsCard } from './WaitlistSettingsCard';
 
 const STATUS: Record<WaitlistEntry['status'], { label: string; tone: StatusTone }> = {
   WAITING: { label: 'Esperando', tone: 'warning' },
@@ -61,8 +62,10 @@ export function WaitlistPage() {
       </div>
       <p className="text-muted">
         Clientes que no encontraron horario en el sitio. Cuando se libera un turno compatible, se avisa por WhatsApp al
-        primero de la lista. Se activa y configura en Parametrizados.
+        primero de la lista. Se activa y configura acá abajo.
       </p>
+
+      <WaitlistSettingsCard />
 
       {loading ? (
         <PageSkeleton />
