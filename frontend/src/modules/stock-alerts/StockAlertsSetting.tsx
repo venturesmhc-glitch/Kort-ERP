@@ -9,7 +9,7 @@ import {
   type StockAlertSettings,
 } from './stockAlerts.api';
 
-// Parametrizados (Plan Integral): avisos por email del stock y hora del resumen diario.
+// Avisos por email del stock y hora del resumen diario.
 export function StockAlertsSetting() {
   const { isIntegral } = usePlan();
   const toast = useToast();

@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../comp
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
 import { usePlan } from '../plan/PlanContext';
+import { StockAlertsSetting } from '../stock-alerts/StockAlertsSetting';
 import { daysRemainingLabel, getStockForecastRequest } from '../stock-alerts/stockAlerts.api';
 
 export function ArticulosPage() {
@@ -99,6 +100,9 @@ export function ArticulosPage() {
           </button>
         )}
       </div>
+
+      {/* Parametrizados ya no existe: la configuracion de los avisos vive aca, junto al stock (solo Integral). */}
+      <StockAlertsSetting />
 
       {showForm && <ArticuloForm onSubmit={handleCreate} onCancel={() => setShowForm(false)} />}
 

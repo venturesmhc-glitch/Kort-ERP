@@ -7,7 +7,7 @@ Lo que promete la landing y la pantalla de Planes, y que ahora existe (solo Plan
    (ver la orden en borrador, o crearla si tiene proveedor; si no tiene, lleva a Proveedores).
    `GET /api/stock-alerts`, `POST /api/stock-alerts/:articleId/draft-order`.
 2. **Email al Encargado** cuando un articulo cruza a critico, y un **resumen diario** con la hora configurable
-   en Parametrizados (hora de Argentina). Se pueden apagar por separado.
+   en la pantalla de Articulos (hora de Argentina). Se pueden apagar por separado.
 3. **Dias de stock restante** por articulo = stock / (egresos de los ultimos 30 dias / 30), redondeado hacia
    abajo. Los egresos son los movimientos de stock de tipo salida (ventas y consumos). Sin egresos en 30 dias
    no hay estimacion ("Sin ventas en 30 dias"). Tambien es una columna en Articulos.

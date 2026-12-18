@@ -3,15 +3,10 @@ import { verifyToken } from '../../middleware/auth.js';
 import { authorize } from '../../middleware/authorize.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import {
-  createCategoryHandler,
   createItemHandler,
-  deleteCategoryHandler,
   deleteItemHandler,
-  listCategoriesHandler,
   listItemsHandler,
   listPublicItemsHandler,
-  reorderItemsHandler,
-  updateCategoryHandler,
   updateItemHandler,
 } from './catalogs.controller.js';
 
@@ -21,22 +16,12 @@ export const catalogsRouter = Router();
 
 catalogsRouter.use(verifyToken);
 
-catalogsRouter.get('/', authorize('DEV', 'ENCARGADO', 'BARBERO'), asyncHandler(listCategoriesHandler));
-catalogsRouter.post('/', authorize('DEV', 'ENCARGADO'), asyncHandler(createCategoryHandler));
-catalogsRouter.put('/:key', authorize('DEV', 'ENCARGADO'), asyncHandler(updateCategoryHandler));
-catalogsRouter.delete('/:key', authorize('DEV', 'ENCARGADO'), asyncHandler(deleteCategoryHandler));
-
 catalogsRouter.get(
   '/:key/items',
   authorize('DEV', 'ENCARGADO', 'BARBERO'),
   asyncHandler(listItemsHandler)
 );
 catalogsRouter.post('/:key/items', authorize('DEV', 'ENCARGADO'), asyncHandler(createItemHandler));
-catalogsRouter.put(
-  '/:key/items/reorder',
-  authorize('DEV', 'ENCARGADO'),
-  asyncHandler(reorderItemsHandler)
-);
 catalogsRouter.put(
   '/:key/items/:itemId',
   authorize('DEV', 'ENCARGADO'),
