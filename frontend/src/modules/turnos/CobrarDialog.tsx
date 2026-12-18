@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { CatalogItem } from '../catalogs/catalogs.types';
 import { Dialog } from '../../components/Dialog';
 import { MetodoPagoChips } from '../../components/MetodoPagoChips';
+import { PropinaField } from '../../components/PropinaField';
 import { formatCurrency } from '../../lib/format';
 import { getLastMetodoPago, rememberMetodoPago, type MetodoPago } from '../../lib/metodoPago';
 import type { CobroExtra } from './turnos.api';
@@ -22,6 +23,8 @@ export function CobrarDialog({ turno, tiposCorte, onClose, onCobrar }: CobrarDia
   const [tipoCorteId, setTipoCorteId] = useState(turno.tipoCorteId);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>(getLastMetodoPago);
   const [recibe, setRecibe] = useState('');
+  const [propina, setPropina] = useState(0);
+  const [propinaMetodoElegido, setPropinaMetodoElegido] = useState<MetodoPago | null>(null);
   const [cambiando, setCambiando] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -39,6 +42,8 @@ export function CobrarDialog({ turno, tiposCorte, onClose, onCobrar }: CobrarDia
       await onCobrar(turno, {
         tipoCorteId: tipoCorteId !== turno.tipoCorteId ? tipoCorteId : undefined,
         metodoPago,
+        propina,
+        propinaMetodo: propinaMetodoElegido ?? metodoPago,
       });
     } finally {
       setBusy(false);
@@ -96,6 +101,13 @@ export function CobrarDialog({ turno, tiposCorte, onClose, onCobrar }: CobrarDia
         )}
 
         <MetodoPagoChips value={metodoPago} onChange={setMetodoPago} />
+
+        <PropinaField
+          amount={propina}
+          onAmountChange={setPropina}
+          method={propinaMetodoElegido ?? metodoPago}
+          onMethodChange={setPropinaMetodoElegido}
+        />
 
         {metodoPago === 'CASH' && !sinPrecio && (
           <div className="cobro-cash">

@@ -1,5 +1,5 @@
 export type MovimientoTipoUI = 'costo_fijo' | 'costo_variable' | 'ingreso';
-export type MovimientoSource = 'MANUAL' | 'CUT' | 'SALE';
+export type MovimientoSource = 'MANUAL' | 'CUT' | 'SALE' | 'COMMISSION';
 
 export interface Movimiento {
   id: string;
@@ -22,4 +22,5 @@ export const MOVIMIENTO_SOURCE_LABELS: Record<MovimientoSource, string> = {
   MANUAL: 'Manual',
   CUT: 'Corte',
   SALE: 'Venta',
+  COMMISSION: 'Liquidación',
 };

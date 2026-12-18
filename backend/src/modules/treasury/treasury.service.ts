@@ -227,7 +227,58 @@ async function recordIncome(
 // completa (corte/venta + movimiento de tesoreria) se revierte junta - ya no
 // puede quedar un corte/venta guardado sin su movimiento asociado (antes era
 // un warning best-effort post-commit, ver auditoria 2026-08-19 #2.2).
+const COMMISSION_CATEGORY_NAME = 'Comisiones y propinas';
+
+// Egreso de una liquidacion de comisiones marcada como pagada. Busca (o crea, si el
+// negocio es anterior a este modulo) la categoria de costos "Comisiones y
+// propinas". Va dentro de la transaccion del cierre: si falla, la liquidacion
+// no queda cerrada sin su egreso.
+async function recordExpenseFromLiquidation(
+  tx: TxClient,
+  liquidation: { id: string; totalToPay: number; description: string }
+): Promise<void> {
+  if (liquidation.totalToPay <= 0) return;
+
+  const parent = await tx.parameterCategory.findFirst({ where: { key: 'categorias-costos', deletedAt: null } });
+  if (!parent) {
+    throw new ConflictError('No se encontro el catalogo "Categorias de costos" en Parametrizados.');
+  }
+  let category = await tx.parameterItem.findFirst({
+    where: { categoryId: parent.id, name: COMMISSION_CATEGORY_NAME },
+  });
+  if (!category) {
+    category = await tx.parameterItem.create({
+      data: {
+        tenantId: getTenantId(),
+        categoryId: parent.id,
+        name: COMMISSION_CATEGORY_NAME,
+        description: 'Costo variable',
+      },
+    });
+  } else if (category.deletedAt || !category.active) {
+    category = await tx.parameterItem.update({
+      where: { id: category.id },
+      data: { deletedAt: null, active: true },
+    });
+  }
+
+  await tx.treasuryEntry.create({
+    data: {
+      tenantId: getTenantId(),
+      type: 'EXPENSE',
+      expenseKind: 'VARIABLE',
+      categoryId: category.id,
+      amount: liquidation.totalToPay,
+      description: liquidation.description,
+      entryDate: new Date(),
+      source: 'COMMISSION',
+      liquidationId: liquidation.id,
+    },
+  });
+}
+
 export const TreasuryService = {
+  recordExpenseFromLiquidation,
   recordIncomeFromCut(tx: TxClient, cut: { id: string; price: number }) {
     return recordIncome(
       tx,

@@ -134,6 +134,7 @@ export function CortesPage() {
                     <th>Tipo de corte</th>
                     <th>Precio</th>
                     <th>Pago</th>
+                    <th>Propina</th>
                     {canDelete && <th></th>}
                   </tr>
                 </thead>
@@ -148,6 +149,7 @@ export function CortesPage() {
                       <td>{corte.tipoCorteNombre}</td>
                       <td>{formatCurrency(corte.precio)}</td>
                       <td>{METODO_PAGO_LABELS[corte.metodoPago]}</td>
+                      <td>{corte.propina > 0 ? formatCurrency(corte.propina) : '-'}</td>
                       {canDelete && (
                         <td className="data-table-actions">
                           <button type="button" onClick={() => handleDelete(corte.id)}>
@@ -159,7 +161,7 @@ export function CortesPage() {
                   ))}
                   {cortes.length === 0 && (
                     <tr>
-                      <td colSpan={canDelete ? 7 : 6}>
+                      <td colSpan={canDelete ? 8 : 7}>
                         <EmptyState message="No hay cortes registrados todavia." />
                       </td>
                     </tr>
