@@ -67,6 +67,11 @@ model Tenant {
   ordenCompraItems     OrdenCompraItem[]
   businessSettings     BusinessSettings[]
   discounts            Discount[]
+  clientProfiles       ClientProfile[]
+  clientPhotos         ClientPhoto[]
+  aestheticRecords     AestheticRecord[]
+  clientConsents       ClientConsent[]
+  clientRecordSettings ClientRecordSettings[]
 
   @@map("tenants")
 }
@@ -117,6 +122,13 @@ model Client {
   appointments Appointment[]
   cuts         Cut[]
   sales        Sale[]
+  // Ficha ampliada: a proposito en tablas aparte y NO como columnas de Client,
+  // porque Client viaja entero en el listado y en la respuesta de la reserva
+  // publica (APPOINTMENT_INCLUDE: client: true). Ver ClientProfile.
+  profile          ClientProfile?
+  photos           ClientPhoto[]
+  aestheticRecord  AestheticRecord?
+  consents         ClientConsent[]
 
   @@unique([tenantId, phone])
   @@index([createdAt])
@@ -260,6 +272,9 @@ model Cut {
   discount       Discount?     @relation(fields: [discountId], references: [id])
   discountAmount Int?
   photoUrl       String?
+  // Nota del servicio (ej. "degrade bajo, sin tijera"): queda en la ficha del cliente.
+  note           String?
+  clientPhotos   ClientPhoto[]
   appointmentId  String?       @unique
   appointment    Appointment?  @relation(fields: [appointmentId], references: [id])
   cutAt          DateTime      @default(now())
@@ -525,6 +540,104 @@ model TreasuryEntry {
   @@index([categoryId])
   @@index([tenantId])
   @@map("treasury_entries")
+}
+
+// ---------------------------------------------------------------------------
+// Ficha de cliente ampliada. Todo esto vive en tablas propias (1:1 con Client)
+// para que NINGUNA consulta existente lo arrastre: Client se serializa entero
+// en el listado de Clientes y en la respuesta de la reserva publica, asi que un
+// campo nuevo ahi quedaria expuesto. Estas tablas solo las lee
+// modules/client-records, siempre con sesion.
+// ---------------------------------------------------------------------------
+
+model ClientProfile {
+  clientId    String   @id
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // YYYY-MM-DD
+  birthDate   String?
+  notes       String?
+  preferences String?
+  tags        String[]
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("client_profiles")
+}
+
+enum ClientPhotoKind {
+  BEFORE
+  AFTER
+  OTHER
+}
+
+// Foto de un trabajo (antes / despues). El archivo vive en el storage PRIVADO
+// (ver lib/storage/privateStorage.ts): solo se sirve por un endpoint con sesion.
+model ClientPhoto {
+  id              String          @id @default(uuid())
+  tenantId        String
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId        String
+  client          Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  cutId           String?
+  cut             Cut?            @relation(fields: [cutId], references: [id], onDelete: SetNull)
+  kind            ClientPhotoKind @default(OTHER)
+  fileKey         String
+  mimeType        String
+  note            String?
+  createdByUserId String?
+  createdAt       DateTime        @default(now())
+
+  @@index([tenantId, clientId])
+  @@map("client_photos")
+}
+
+// DATOS DE SALUD (seccion Estetica): antecedentes del cliente. Acceso solo
+// Encargado/Dev y el profesional que lo atendio (ver client-records.access.ts).
+model AestheticRecord {
+  clientId           String   @id
+  client             Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  tenantId           String
+  tenant             Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  allergies          String?
+  previousTreatments String?
+  contraindications  String?
+  notes              String?
+  updatedByUserId    String?
+  updatedAt          DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("aesthetic_records")
+}
+
+// DATOS DE SALUD: consentimiento firmado (PDF o foto) por tratamiento.
+model ClientConsent {
+  id              String   @id @default(uuid())
+  tenantId        String
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  treatment       String
+  // YYYY-MM-DD
+  signedAt        String
+  fileKey         String
+  mimeType        String
+  createdByUserId String?
+  createdAt       DateTime @default(now())
+
+  @@index([tenantId, clientId])
+  @@map("client_consents")
+}
+
+// Opciones de la ficha por negocio. La seccion Estetica viene desactivada.
+model ClientRecordSettings {
+  tenantId         String   @id
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  aestheticEnabled Boolean  @default(false)
+  updatedAt        DateTime @updatedAt
+
+  @@map("client_record_settings")
 }
 
 enum Plan {

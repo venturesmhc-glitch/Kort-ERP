@@ -16,6 +16,8 @@ export const createCutSchema = z.object({
   tipoCorteId: z.string().uuid('Tipo de corte invalido'),
   price: z.number().positive('El precio debe ser mayor a 0').optional(),
   photoUrl: z.string().optional(),
+  // Nota del servicio: queda en la ficha del cliente.
+  note: z.string().trim().max(500, 'Maximo 500 caracteres').optional(),
   appointmentId: z.string().uuid('Turno invalido').optional(),
   paymentMethod: z.enum(['CASH', 'TRANSFER', 'CARD']).optional(),
   cutAt: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),

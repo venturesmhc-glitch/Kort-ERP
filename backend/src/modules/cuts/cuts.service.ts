@@ -101,6 +101,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
           discountId,
           discountAmount,
           photoUrl: input.photoUrl,
+          note: input.note || undefined,
           appointmentId: input.appointmentId,
           paymentMethod: input.paymentMethod,
           cutAt,

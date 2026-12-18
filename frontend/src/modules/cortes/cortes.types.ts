@@ -13,6 +13,8 @@ export interface Corte {
   metodoPago: MetodoPago;
   fecha: string;
   appointmentId?: string;
+  /** Cliente del corte (null en un corte "al paso"). */
+  clienteId?: string;
 }
 
 export type CorteInput = Omit<Corte, 'id'>;

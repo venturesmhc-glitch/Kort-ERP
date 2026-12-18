@@ -52,6 +52,9 @@ const BusinessSettingsPage = lazy(() =>
   import('./modules/business-settings/BusinessSettingsPage').then((m) => ({ default: m.BusinessSettingsPage }))
 );
 const DiscountsPage = lazy(() => import('./modules/discounts/DiscountsPage').then((m) => ({ default: m.DiscountsPage })));
+const ClientDetailPage = lazy(() =>
+  import('./modules/client-records/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage }))
+);
 
 export const router = createBrowserRouter([
   // Desde el pasaje a multi-tenant el sitio publico vive bajo /t/:slug, asi
@@ -134,6 +137,14 @@ export const router = createBrowserRouter([
             element: (
               <Lazy>
                 <ClientsPage />
+              </Lazy>
+            ),
+          },
+          {
+            path: 'clientes/:id',
+            element: (
+              <Lazy>
+                <ClientDetailPage />
               </Lazy>
             ),
           },
