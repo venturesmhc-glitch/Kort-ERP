@@ -120,7 +120,7 @@ export function CobrarDialog({ turno, tiposCorte, onClose, onCobrar }: CobrarDia
 
         {sinPrecio && (
           <p className="cobro-warning" role="alert">
-            Este servicio no tiene precio cargado. Cargalo en Parametrizados para poder cobrar.
+            Este servicio no tiene precio cargado. Cargalo en Cortes, pestaña Tipos de corte, para poder cobrar.
           </p>
         )}
       </div>
