@@ -42,7 +42,7 @@ export const createDraftOrderRequest = (articleId: string) =>
   apiRequest<{ orderId: string | null }>(`/stock-alerts/${articleId}/draft-order`, { method: 'POST' });
 
 export function daysRemainingLabel(days: number | null): string {
-  if (days === null) return 'Sin ventas en 30 dias';
+  if (days === null) return 'Sin ventas en 30 días';
   if (days === 0) return 'Agotado';
   return `~${days} dia${days === 1 ? '' : 's'}`;
 }

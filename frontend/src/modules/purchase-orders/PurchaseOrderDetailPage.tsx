@@ -150,7 +150,7 @@ function PurchaseOrderDetailPageContent() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Articulo</th>
+                <th>Artículo</th>
                 <th>Cantidad</th>
                 <th>Precio unitario</th>
                 <th>Subtotal</th>

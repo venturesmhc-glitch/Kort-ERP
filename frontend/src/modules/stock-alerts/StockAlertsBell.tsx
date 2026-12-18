@@ -15,7 +15,7 @@ import {
 const POLL_MS = 2 * 60 * 1000;
 
 // Centro de alertas de stock (Plan Integral, Dev/Encargado): icono con contador
-// y lista de articulos en minimo o critico con acceso a su orden de compra.
+// y lista de articulos en mínimo o critico con acceso a su orden de compra.
 export function StockAlertsBell() {
   const { user } = useAuth();
   const { isIntegral } = usePlan();
@@ -88,7 +88,7 @@ export function StockAlertsBell() {
               {alerts && alerts.total > 0 && (
                 <span className="text-muted">
                   {' '}
-                  · {alerts.critical} critico{alerts.critical === 1 ? '' : 's'}, {alerts.low} en minimo
+                  · {alerts.critical} crítico{alerts.critical === 1 ? '' : 's'}, {alerts.low} en mínimo
                 </span>
               )}
             </div>
@@ -101,7 +101,7 @@ export function StockAlertsBell() {
                     <span className="notification-item-message">
                       <strong>{item.name}</strong>
                       <br />
-                      Quedan {item.stock} · {item.level === 'critico' ? 'critico' : 'en minimo'} ·{' '}
+                      Quedan {item.stock} · {item.level === 'critico' ? 'crítico' : 'en mínimo'} ·{' '}
                       {daysRemainingLabel(item.daysRemaining)}
                     </span>
                     <span className="notification-item-date">

@@ -29,14 +29,14 @@ export function PlanGate({ children, feature = 'Esta funcionalidad' }: PlanGateP
 
   return (
     <div className="card plan-upsell">
-      <h2>Actualiza tu Plan Integral</h2>
+      <h2>Pasate al Plan Integral</h2>
       <p className="text-muted">
-        {feature} es parte del Plan Integral. Actualiza tu plan para desbloquear proveedores,
-        ordenes de compra automaticas y reportes/exportacion.
+        {feature} es parte del Plan Integral. Actualizá tu plan para desbloquear proveedores,
+        órdenes de compra automáticas y reportes con exportación.
       </p>
       {user?.role === 'DEV' && (
         <Link to="/admin/plan" className="button-link">
-          Ir a configuracion del plan
+          Ir a la configuración del plan
         </Link>
       )}
     </div>

@@ -12,9 +12,11 @@ import type { SupplierFormValues } from './suppliers.schema';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
 import { PlanGate } from '../../components/PlanGate';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 function SuppliersPageContent() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +54,7 @@ function SuppliersPageContent() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este proveedor?')) return;
+    if (!(await confirmAction({ title: 'Eliminar proveedor', message: 'Se desactiva el proveedor. Las órdenes ya hechas se conservan.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteSupplierRequest(id);
       await loadSuppliers();
@@ -101,7 +103,7 @@ function SuppliersPageContent() {
               <tr>
                 <th>Nombre</th>
                 <th>Contacto</th>
-                <th>Telefono</th>
+                <th>Teléfono</th>
                 <th>Productos</th>
                 <th></th>
               </tr>
@@ -143,7 +145,7 @@ function SuppliersPageContent() {
               {suppliers.length === 0 && (
                 <tr>
                   <td colSpan={5}>
-                    <EmptyState message="No hay proveedores cargados todavia." />
+                    <EmptyState message="No hay proveedores cargados todavía." />
                   </td>
                 </tr>
               )}

@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../comp
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
 import { PlanGate } from '../../components/PlanGate';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 const ESTADOS: OrdenCompraEstado[] = ['BORRADOR', 'CONFIRMADA', 'ENVIADA', 'RECIBIDA'];
 
@@ -21,6 +22,7 @@ const ESTADO_LABEL: Record<OrdenCompraEstado, string> = {
 
 function PurchaseOrdersPageContent() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [ordenes, setOrdenes] = useState<OrdenCompra[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [estadoFiltro, setEstadoFiltro] = useState<OrdenCompraEstado | ''>('');
@@ -54,7 +56,7 @@ function PurchaseOrdersPageContent() {
   }, [estadoFiltro, proveedorFiltro]);
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar esta orden en borrador?')) return;
+    if (!(await confirmAction({ title: 'Eliminar orden en borrador', message: 'Se borra la orden y sus productos. No se puede deshacer.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteOrdenCompraRequest(id);
       await load();
@@ -134,7 +136,7 @@ function PurchaseOrdersPageContent() {
               {ordenes.length === 0 && (
                 <tr>
                   <td colSpan={6}>
-                    <EmptyState message="No hay ordenes de compra todavia." />
+                    <EmptyState message="No hay ordenes de compra todavía." />
                   </td>
                 </tr>
               )}

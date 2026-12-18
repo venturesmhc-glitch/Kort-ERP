@@ -282,3 +282,12 @@ export function IconClock(props: IconProps) {
     </svg>
   );
 }
+
+export function IconLock(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3.5" y="8" width="11" height="7" rx="1.8" />
+      <path d="M6 8V6a3 3 0 0 1 6 0v2" />
+    </svg>
+  );
+}
