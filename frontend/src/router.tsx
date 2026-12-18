@@ -51,6 +51,9 @@ const DiscountsPage = lazy(() => import('./modules/discounts/DiscountsPage').the
 const GrowthSettingsPage = lazy(() =>
   import('./modules/growth/GrowthSettingsPage').then((m) => ({ default: m.GrowthSettingsPage }))
 );
+const ClientDetailPage = lazy(() =>
+  import('./modules/client-records/ClientDetailPage').then((m) => ({ default: m.ClientDetailPage }))
+);
 const LiquidacionPage = lazy(() =>
   import('./modules/comisiones/LiquidacionPage').then((m) => ({ default: m.LiquidacionPage }))
 );
@@ -136,6 +139,14 @@ export const router = createBrowserRouter([
             element: (
               <Lazy>
                 <ClientsPage />
+              </Lazy>
+            ),
+          },
+          {
+            path: 'clientes/:id',
+            element: (
+              <Lazy>
+                <ClientDetailPage />
               </Lazy>
             ),
           },

@@ -42,9 +42,15 @@ export interface ClientVisit {
   barberoNombre: string;
   tipoCorteId: string;
   tipoCorteNombre: string;
+  // Nota del servicio (opcional).
+  nota?: string | null;
 }
 
-// Ultimas visitas (cortes) del cliente, para el detalle del turno.
+export function getClientRequest(id: string) {
+  return apiRequest<Client & { email?: string | null }>(`/clients/${id}`);
+}
+
+// Ultimas visitas (cortes) del cliente, para el detalle del turno y la ficha.
 export function listClientVisitsRequest(id: string, limit = 3) {
   return apiRequest<ClientVisit[]>(`/clients/${id}/visits?limit=${limit}`);
 }

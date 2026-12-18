@@ -12,6 +12,7 @@ interface CutDto {
   tipPaymentMethod?: MetodoPago | null;
   cutAt: string;
   appointmentId: string | null;
+  clientId?: string | null;
   // null en un corte "al paso" cargado sin cliente.
   client: { firstName: string; lastName: string; phone: string } | null;
   barberoId: string;
@@ -44,6 +45,7 @@ function toCorte(dto: CutDto): Corte {
     propinaMetodo: dto.tipPaymentMethod ?? undefined,
     fecha: toLocalDate(dto.cutAt),
     appointmentId: dto.appointmentId ?? undefined,
+    clienteId: dto.clientId ?? undefined,
   };
 }
 
@@ -70,6 +72,7 @@ export async function crearCorteRequest(input: CorteFormValues): Promise<Corte> 
       tipAmount: input.propina > 0 ? input.propina : undefined,
       tipPaymentMethod: input.propina > 0 ? input.propinaMetodo : undefined,
       appointmentId: input.appointmentId || undefined,
+      note: input.nota || undefined,
       cutAt: input.fecha,
     },
   });

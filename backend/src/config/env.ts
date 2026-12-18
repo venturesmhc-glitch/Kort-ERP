@@ -28,6 +28,9 @@ export const env = {
   supabaseUrl: process.env.SUPABASE_URL,
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
   supabaseStorageBucket: process.env.SUPABASE_STORAGE_BUCKET ?? 'article-images',
+  // Bucket PRIVADO (fotos de clientes y consentimientos): debe crearse en
+  // Supabase como NO publico. Nunca se sirve por URL, solo via la API con sesion.
+  supabasePrivateBucket: process.env.SUPABASE_PRIVATE_BUCKET ?? 'client-files-private',
   // Mail transaccional (confirmacion de turno) via Resend. Sin
   // RESEND_API_KEY, EmailProvider cae a un no-op con log (mismo
   // comportamiento que antes de esta integracion).
