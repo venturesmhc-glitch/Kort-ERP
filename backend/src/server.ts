@@ -1,6 +1,7 @@
 import { app } from './app.js';
 import { env } from './config/env.js';
 import { startReminderScheduler } from './modules/notifications/scheduler.service.js';
+import { startWaitlistScheduler } from './modules/waitlist/waitlist.scheduler.js';
 import { startStockAlertsJob } from './modules/stock-alerts/stock-alerts.job.js';
 
 app.listen(env.port, () => {
@@ -8,4 +9,5 @@ app.listen(env.port, () => {
 });
 
 startReminderScheduler();
+startWaitlistScheduler();
 startStockAlertsJob();

@@ -19,7 +19,9 @@ export async function getAvailabilityHandler(req: Request, res: Response) {
     barberoId: req.query.barberoId,
     date: req.query.date,
   });
-  const slots = await appointmentsService.getAvailableSlots(query.barberoId, query.date);
+  // Publico: oculta los huecos reservados por un aviso de lista de espera. El panel
+  // (equipo) usa getAvailableSlots sin ese filtro.
+  const slots = await appointmentsService.getAvailableSlots(query.barberoId, query.date, { excludeHeld: true });
   res.json(slots);
 }
 

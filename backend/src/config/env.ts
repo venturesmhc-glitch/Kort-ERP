@@ -49,4 +49,20 @@ export const env = {
   // Cliente.phone se carga a mano (sin formato forzado, ver clients.schema.ts)
   // - se usa para anteponer el codigo de pais cuando el numero no lo trae.
   whatsappDefaultCountryCode: process.env.WHATSAPP_DEFAULT_COUNTRY_CODE ?? '54',
+  // Respuestas entrantes (webhook de Meta, ver modules/whatsapp-webhook):
+  // el verify token lo elegimos nosotros y se carga en la consola de Meta
+  // para validar la URL (GET); el app secret firma cada POST (X-Hub-Signature-256).
+  // Sin WHATSAPP_APP_SECRET el webhook rechaza todo POST (nunca se acepta un
+  // mensaje sin firma verificada).
+  whatsappVerifyToken: process.env.WHATSAPP_VERIFY_TOKEN,
+  whatsappAppSecret: process.env.WHATSAPP_APP_SECRET,
+  // Si la plantilla del recordatorio ya tiene los botones de respuesta rapida
+  // 'Confirmo' / 'Cancelo' aprobados en Meta, activar para mandarlos con el id
+  // del turno. Con false se manda la plantilla vieja y el cliente responde 1/2.
+  whatsappReminderButtons: process.env.WHATSAPP_REMINDER_BUTTONS === 'true',
+  // Plantilla (aprobada en Meta) del aviso de lista de espera: parametros
+  // {{1}} nombre, {{2}} fecha y hora, {{3}} profesional, {{4}} link.
+  whatsappWaitlistTemplate: process.env.WHATSAPP_WAITLIST_TEMPLATE ?? 'lista_espera_horario',
+  // URL publica del frontend, para armar el link del aviso de lista de espera.
+  frontendUrl: (process.env.FRONTEND_URL ?? (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',')[0].trim()).replace(/\/+$/, ''),
 };

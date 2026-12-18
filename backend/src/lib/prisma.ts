@@ -43,6 +43,7 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'OrdenCompraItem',
   'BusinessSettings',
   'Discount',
+  'WaitlistEntry',
   'CommissionProfile',
   'CommissionException',
   'Liquidation',
