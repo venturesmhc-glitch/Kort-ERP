@@ -2,6 +2,7 @@ import { METODOS_PAGO, METODO_PAGO_LABELS, type MetodoPago } from '../../lib/met
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { crearCorteRequest, deleteCorteRequest, listCortesRequest } from './cortes.api';
+import { uploadPhotoRequest } from '../client-records/clientRecords.api';
 import { CorteForm } from './CorteForm';
 import { TiposCorteTab } from './TiposCorteTab';
 import type { Corte } from './cortes.types';
@@ -51,10 +52,18 @@ export function CortesPage() {
 
   // El POST devuelve el corte creado: se suma a la lista sin volver a pedir
   // todo ni mostrar el skeleton.
-  async function handleCreate(values: CorteFormValues) {
+  async function handleCreate(values: CorteFormValues, foto: File | null) {
     const creado = await crearCorteRequest(values);
     setCortes((prev) => [...prev, creado]);
     setShowForm(false);
+    if (foto && creado.clienteId) {
+      // El corte ya esta guardado: si la foto falla se avisa, no se pierde el corte.
+      try {
+        await uploadPhotoRequest(creado.clienteId, foto, { kind: 'AFTER', cutId: creado.id });
+      } catch (err) {
+        toast.error(toErrorMessage(err, 'El corte se guardo, pero no se pudo subir la foto.'));
+      }
+    }
   }
 
   async function handleDelete(id: string) {

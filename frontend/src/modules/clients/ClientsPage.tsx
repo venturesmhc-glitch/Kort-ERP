@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   createClientRequest,
   deleteClientRequest,
@@ -170,6 +171,9 @@ export function ClientsPage() {
                         WhatsApp
                       </a>
                     )}
+                    <Link className="button-secondary" to={`/admin/clientes/${client.id}`}>
+                      Ver ficha
+                    </Link>
                     <button type="button" onClick={() => setEditingClient(client)}>
                       Editar
                     </button>

@@ -18,7 +18,8 @@ import { ApiError } from '../../lib/apiClient';
 import { getErrorMessage, getFieldError, type FieldIssue } from '../../lib/apiErrors';
 
 interface CorteFormProps {
-  onSubmit: (values: CorteFormValues) => Promise<void>;
+  /** foto: archivo opcional que queda en la ficha del cliente (solo con cliente). */
+  onSubmit: (values: CorteFormValues, foto: File | null) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -41,6 +42,8 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
   const [tipoCorteId, setTipoCorteId] = useState('');
   const [precio, setPrecio] = useState(0);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>(getLastMetodoPago);
+  const [nota, setNota] = useState('');
+  const [foto, setFoto] = useState<File | null>(null);
   const [propina, setPropina] = useState(0);
   // null = sigue al medio de pago del corte hasta que se elija otro a mano.
   const [propinaMetodoElegido, setPropinaMetodoElegido] = useState<MetodoPago | null>(null);
@@ -131,6 +134,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
       tipoCorteNombre: tipo?.nombre ?? '',
       precio,
       metodoPago,
+      nota,
       propina,
       propinaMetodo: propinaMetodoElegido ?? metodoPago,
       fecha,
@@ -143,7 +147,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
 
     setSaving(true);
     try {
-      await onSubmit(parsed.data);
+      await onSubmit(parsed.data, client ? foto : null);
       localStorage.setItem(LAST_TIPO_KEY, tipoCorteId);
       rememberMetodoPago(metodoPago);
     } catch (err) {
@@ -241,6 +245,31 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
 
       <details className="quick-more">
         <summary>Más opciones</summary>
+        <div className="quick-field">
+          <label htmlFor="nota">Nota del servicio</label>
+          <input
+            id="nota"
+            value={nota}
+            maxLength={500}
+            placeholder="Ej: degradé bajo, sin tijera"
+            onChange={(e) => setNota(e.target.value)}
+          />
+          {getFieldError(issues, 'nota') && <p className="form-error">{getFieldError(issues, 'nota')}</p>}
+        </div>
+
+        <div className="quick-field">
+          <label htmlFor="foto">Foto del trabajo</label>
+          <input
+            id="foto"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            disabled={!client}
+            onChange={(e) => setFoto(e.target.files?.[0] ?? null)}
+          />
+          {!client && <span className="text-muted">Elegi un cliente para guardar la foto en su ficha.</span>}
+        </div>
+
         <div className="quick-field">
           <label htmlFor="turno">Vincular turno de hoy</label>
           <select

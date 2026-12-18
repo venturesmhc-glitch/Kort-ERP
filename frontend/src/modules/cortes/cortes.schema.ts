@@ -13,6 +13,8 @@ export const corteFormSchema = z.object({
   fecha: z.string().min(1, 'La fecha es requerida'),
   appointmentId: z.string().optional(),
   metodoPago: z.enum(['CASH', 'TRANSFER', 'CARD']).default('CASH'),
+  // Nota del servicio: queda en la ficha del cliente.
+  nota: z.string().trim().max(500, 'Maximo 500 caracteres').default(''),
   propina: z.coerce.number().int().min(0, 'La propina no puede ser negativa').default(0),
   propinaMetodo: z.enum(['CASH', 'TRANSFER', 'CARD']).default('CASH'),
 });

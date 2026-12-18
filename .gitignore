@@ -16,6 +16,8 @@ backend/prisma/dev.db
 
 # Uploads (StorageService local disk implementation)
 backend/uploads/
+# Archivos privados de clientes (fotos y consentimientos): nunca bajo /uploads
+backend/private-uploads/
 
 # Logs
 npm-debug.log*

@@ -45,7 +45,7 @@ export const ALLOWED_IMAGE_MIME_TYPES = Object.keys(EXTENSION_BY_MIME);
 // con esa extension, habilitando XSS almacenado. Un mimetype fuera del
 // whitelist no deberia llegar aca (ver fileFilter en articles.routes.ts),
 // pero si pasa devolvemos '' antes que confiar en el nombre del cliente.
-function extensionFor(mimeType: string): string {
+export function extensionFor(mimeType: string): string {
   return EXTENSION_BY_MIME[mimeType] ?? '';
 }
 
@@ -58,7 +58,7 @@ const MAX_IMAGE_WIDTH = 1600;
 // Storage, para no inflar el storage ni la carga de la tienda/landing. GIF
 // se deja intacto: podria ser animado, y reencodearlo sin flags extra de
 // sharp pierde la animacion.
-async function optimizeImage(file: UploadableFile): Promise<UploadableFile> {
+export async function optimizeImage(file: UploadableFile): Promise<UploadableFile> {
   if (file.mimeType === 'image/gif') {
     return file;
   }

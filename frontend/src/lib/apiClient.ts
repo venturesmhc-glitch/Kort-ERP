@@ -197,6 +197,24 @@ export async function apiUpload<T>(path: string, formData: FormData): Promise<T>
   return data as T;
 }
 
+// Archivos privados (fotos de clientes, consentimientos): un <img src> no puede
+// llevar el Authorization header, asi que se descargan como blob con la sesion
+// y se muestran con un object URL.
+export async function apiFetchBlob(path: string): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetchWithTimeout(`${API_URL}${path}`, { headers });
+  if (!response.ok) {
+    const data = await response.json().catch(() => undefined);
+    throw new ApiError(data?.message ?? 'No se pudo abrir el archivo', response.status, data?.issues);
+  }
+  return response.blob();
+}
+
 function filenameFromContentDisposition(header: string | null, fallback: string): string {
   const match = header?.match(/filename="?([^"]+)"?/);
   return match?.[1] ?? fallback;
