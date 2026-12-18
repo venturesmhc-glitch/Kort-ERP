@@ -8,7 +8,7 @@ const tx = vi.hoisted(() => ({
 const org = vi.hoisted(() => vi.fn());
 const sync = vi.hoisted(() => vi.fn());
 
-vi.mock('../../lib/prisma.js', () => ({ prisma: { $transaction: (fn: any) => fn(tx) } }));
+vi.mock('../../lib/prisma.js', () => ({ prisma: { $transaction: (fn: (t: unknown) => unknown) => fn(tx) } }));
 vi.mock('../../lib/tenantContext.js', () => ({ getTenantId: () => 't1' }));
 vi.mock('../settings/settings.service.js', () => ({ getOrganizationSettings: org }));
 vi.mock('../purchase-orders/purchase-orders.service.js', () => ({ PurchaseOrdersService: { syncDraftForArticle: sync } }));
