@@ -32,6 +32,7 @@ export const DEFAULT_PARAMETER_CATALOGS = [
       { name: 'Insumos', description: 'Costo variable' },
       { name: 'Servicios (luz, agua, internet)' },
       { name: 'Sueldos', description: 'Costo fijo' },
+      { name: 'Comisiones y propinas', description: 'Costo variable' },
     ],
   },
   {

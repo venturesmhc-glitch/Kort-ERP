@@ -14,7 +14,7 @@ import {
   type PdfTableColumn,
 } from './report-branding.js';
 
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
+export const currencyFormatter = new Intl.NumberFormat('es-AR', {
   style: 'currency',
   currency: 'ARS',
   maximumFractionDigits: 0,
@@ -24,7 +24,7 @@ function parseLocalDate(iso: string, endOfDay = false) {
   return new Date(`${iso}T${endOfDay ? '23:59:59.999' : '00:00:00'}`);
 }
 
-function renderPdf(draw: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
+export function renderPdf(draw: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true });
     const chunks: Buffer[] = [];

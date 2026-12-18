@@ -18,6 +18,10 @@ export const createCutSchema = z.object({
   photoUrl: z.string().optional(),
   appointmentId: z.string().uuid('Turno invalido').optional(),
   paymentMethod: z.enum(['CASH', 'TRANSFER', 'CARD']).optional(),
+  // Propina: opcional (0 por defecto), va entera al barbero. Si falta el medio de
+  // pago de una propina > 0 se asume efectivo.
+  tipAmount: z.number().int('La propina debe ser un monto entero').min(0, 'La propina no puede ser negativa').max(10_000_000).optional(),
+  tipPaymentMethod: z.enum(['CASH', 'TRANSFER', 'CARD']).optional(),
   cutAt: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
 }).superRefine((value, ctx) => {
   const campos = [

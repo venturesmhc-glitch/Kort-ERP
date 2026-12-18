@@ -67,6 +67,7 @@ export const NAV_ITEMS: NavItem[] = [
 
   { to: '/admin/ventas', label: 'Ventas', roles: GESTION, icon: IconSales, group: 'dinero' },
   { to: '/admin/descuentos', label: 'Descuentos', roles: GESTION, icon: IconDiscount, group: 'dinero' },
+  { to: '/admin/liquidacion', label: 'Liquidación', roles: TODOS, icon: IconTreasury, group: 'dinero' },
   { to: '/admin/reportes', label: 'Reportes', roles: TODOS, icon: IconReports, group: 'dinero', integralOnly: true },
   { to: '/admin/estadisticas', label: 'Estadísticas', roles: GESTION, icon: IconStats, group: 'dinero' },
 

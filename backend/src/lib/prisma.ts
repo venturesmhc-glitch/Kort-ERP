@@ -38,6 +38,9 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'OrdenCompraItem',
   'BusinessSettings',
   'Discount',
+  'CommissionProfile',
+  'CommissionException',
+  'Liquidation',
 ]);
 
 // Operaciones de lectura/actualizacion/borrado: Prisma permite agregar

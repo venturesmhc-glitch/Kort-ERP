@@ -174,6 +174,9 @@ export async function listTurnosRequest(range?: DateRange): Promise<Turno[]> {
 export interface CobroExtra {
   tipoCorteId?: string;
   metodoPago?: MetodoPago;
+  /** Propina (monto > 0) y su medio de pago: va entera al barbero. */
+  propina?: number;
+  propinaMetodo?: MetodoPago;
 }
 
 export async function updateTurnoEstadoRequest(
@@ -183,7 +186,13 @@ export async function updateTurnoEstadoRequest(
 ): Promise<Turno> {
   const dto = await apiRequest<AppointmentDto>(`/appointments/${id}/status`, {
     method: 'PUT',
-    body: { status: ESTADO_TO_BACKEND[estado], tipoCorteId: cobro?.tipoCorteId, paymentMethod: cobro?.metodoPago },
+    body: {
+      status: ESTADO_TO_BACKEND[estado],
+      tipoCorteId: cobro?.tipoCorteId,
+      paymentMethod: cobro?.metodoPago,
+      tipAmount: cobro?.propina && cobro.propina > 0 ? cobro.propina : undefined,
+      tipPaymentMethod: cobro?.propina && cobro.propina > 0 ? cobro.propinaMetodo : undefined,
+    },
   });
   return toTurno(dto);
 }
