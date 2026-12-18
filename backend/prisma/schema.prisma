@@ -67,6 +67,9 @@ model Tenant {
   ordenCompraItems     OrdenCompraItem[]
   businessSettings     BusinessSettings[]
   discounts            Discount[]
+  loyaltyTransactions  LoyaltyTransaction[]
+  clientMessages       ScheduledClientMessage[]
+  growthSettings       GrowthSettings[]
   waitlistEntries      WaitlistEntry[]
   clientProfiles       ClientProfile[]
   clientPhotos         ClientPhoto[]
@@ -96,13 +99,13 @@ model User {
   // (forzado en users.service.ts); para el resto de los roles es un toggle
   // editable desde el formulario de Usuarios (ver skills.md: "al sacar el
   // turno no dejaba elegir a un Encargado que tambien corta").
-  esBarbero Boolean  @default(false)
-  dni       String?  @unique
-  phone     String?
-  address   String?
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  esBarbero      Boolean  @default(false)
+  dni            String?  @unique
+  phone          String?
+  address        String?
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   workSchedules WorkSchedule[]
   appointments  Appointment[]
@@ -119,19 +122,31 @@ model User {
 }
 
 model Client {
-  id        String   @id @default(uuid())
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  firstName String
-  lastName  String
-  phone     String
-  email     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                     String    @id @default(uuid())
+  tenantId               String
+  tenant                 Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  firstName              String
+  lastName               String
+  phone                  String
+  email                  String?
+  // Fidelizacion y retencion (ver modulo Growth/loyalty.service.ts):
+  // loyaltyPoints es un contador cacheado (mismo patron que Article.stock),
+  // actualizado junto con cada LoyaltyTransaction. lastVisitAt se actualiza
+  // en Cortes/Ventas/Merch entregado (no en Turnos: reservar no es visitar)
+  // y alimenta el barrido de reactivacion de clientes inactivos.
+  // lastReactivationSentAt evita reenviar el mensaje de reactivacion antes
+  // del cooldown configurado en GrowthSettings.
+  loyaltyPoints          Int       @default(0)
+  lastVisitAt            DateTime?
+  lastReactivationSentAt DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
-  appointments Appointment[]
-  cuts         Cut[]
-  sales        Sale[]
+  appointments            Appointment[]
+  cuts                    Cut[]
+  sales                   Sale[]
+  loyaltyTransactions     LoyaltyTransaction[]
+  scheduledClientMessages ScheduledClientMessage[]
   // Ficha ampliada: a proposito en tablas aparte y NO como columnas de Client,
   // porque Client viaja entero en el listado y en la respuesta de la reserva
   // publica (APPOINTMENT_INCLUDE: client: true). Ver ClientProfile.
@@ -144,6 +159,105 @@ model Client {
   @@index([createdAt])
   @@index([tenantId])
   @@map("clients")
+}
+
+enum LoyaltyTransactionType {
+  EARN
+  REDEEM
+  ADJUST
+}
+
+// Ledger de puntos de fidelidad (mismo patron que StockMovement: contador
+// cacheado en Client.loyaltyPoints + historial inmutable aca). EARN se
+// genera automaticamente al registrar un Corte/Venta/pedido Merch entregado
+// (ver loyalty.service.ts recordClientActivity); REDEEM se genera al
+// canjear puntos por un cupon de descuento (discountId apunta al Discount
+// generado). points siempre se guarda positivo, el signo lo da el type.
+model LoyaltyTransaction {
+  id          String                 @id @default(uuid())
+  tenantId    String
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  clientId    String
+  client      Client                 @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  type        LoyaltyTransactionType
+  points      Int
+  description String
+  cutId       String?
+  saleId      String?
+  discountId  String?
+  createdAt   DateTime               @default(now())
+
+  @@index([clientId])
+  @@index([tenantId])
+  @@map("loyalty_transactions")
+}
+
+enum ClientMessageKind {
+  REVIEW_REQUEST
+  REACTIVATION
+}
+
+// Mensajes de WhatsApp al cliente final fuera del flujo de turnos (ver
+// ScheduledNotification, exclusivo de recordatorios de turno): encuesta de
+// satisfaccion/pedido de resena tras un Corte, y reactivacion de clientes
+// inactivos. Mismo patron de persistencia + cron corto que
+// ScheduledNotification (el proceso puede reiniciarse, Render free duerme
+// el servicio) - ver notifications/clientMessages.service.ts. cutId es solo
+// trazabilidad (no FK, un Corte puede borrarse sin arrastrar este registro).
+// tenantId esta para que el scheduler (que barre todos los tenants a la vez,
+// igual que ScheduledNotification) sepa en que tenant ejecutar cada envio;
+// por eso el modelo NO esta en TENANT_SCOPED_MODELS (ver lib/prisma.ts) y
+// quien lo crea setea tenantId a mano con getTenantId().
+model ScheduledClientMessage {
+  id        String                      @id @default(uuid())
+  tenantId  String
+  tenant    Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  kind      ClientMessageKind
+  clientId  String
+  client    Client                      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  cutId     String?
+  sendAt    DateTime
+  status    ScheduledNotificationStatus @default(PENDING)
+  attempts  Int                         @default(0)
+  lastError String?
+  sentAt    DateTime?
+  createdAt DateTime                    @default(now())
+
+  @@index([status, sendAt])
+  @@index([clientId])
+  @@index([tenantId])
+  @@map("scheduled_client_messages")
+}
+
+// Configuracion global de Fidelizacion y Retencion (ver skills.md: fuera
+// del spec original, modulo nuevo de venta/retencion). Una fila por tenant
+// (tenantId es la propia primary key), mismo patron que AppointmentSettings/
+// OrganizationSettings.
+// reactivationDiscountId no es FK (mismo criterio que
+// Discount.applicableItems): se valida contra el catalogo real en
+// growth-settings.service.ts antes de guardar, sin atar el modelo a un
+// borrado en cascada.
+model GrowthSettings {
+  tenantId                 String   @id
+  tenant                   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  loyaltyEnabled           Boolean  @default(false)
+  // Pesos gastados (en Cortes/Ventas/Merch) por cada punto otorgado.
+  loyaltyEarnRatio         Int      @default(100)
+  // Pesos de descuento que vale cada punto al canjearse.
+  loyaltyRedeemRatio       Int      @default(10)
+  reactivationEnabled      Boolean  @default(false)
+  // Dias sin visitar (ver Client.lastVisitAt) para considerar "inactivo".
+  reactivationInactiveDays Int      @default(45)
+  // Dias minimos entre dos mensajes de reactivacion al mismo cliente.
+  reactivationCooldownDays Int      @default(30)
+  reactivationDiscountId   String?
+  reviewRequestEnabled     Boolean  @default(false)
+  // Horas despues de registrar el corte para pedir la resena.
+  reviewRequestDelayHours  Int      @default(2)
+  googleReviewUrl          String?
+  updatedAt                DateTime @updatedAt
+
+  @@map("growth_settings")
 }
 
 // Modulo Turnos: horario semanal de atencion por barbero. El lapso por turno

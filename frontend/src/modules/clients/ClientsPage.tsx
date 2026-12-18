@@ -12,6 +12,8 @@ import type { ClientFormValues } from './clients.schema';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
 import { useAuth } from '../auth/AuthContext';
+import { redeemLoyaltyPointsRequest } from '../loyalty/loyalty.api';
+import { getErrorMessage } from '../../lib/apiErrors';
 import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
 import { diffDaysIso, todayIso } from '../../lib/format';
 import { whatsappLink } from '../../lib/whatsapp';
@@ -36,6 +38,7 @@ export function ClientsPage() {
   const confirmAction = useConfirm();
   const { user } = useAuth();
   const canDelete = user?.role === 'DEV' || user?.role === 'ENCARGADO';
+  const canRedeem = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +84,26 @@ export function ClientsPage() {
       await loadClients();
     } catch (err) {
       toast.error(toErrorMessage(err, 'No se pudo eliminar el cliente.'));
+    }
+  }
+
+  async function handleRedeem(client: Client) {
+    const input = window.prompt(
+      `${client.firstName} ${client.lastName} tiene ${client.loyaltyPoints} puntos. ¿Cuántos querés canjear?`,
+      String(client.loyaltyPoints)
+    );
+    if (!input) return;
+    const points = Number(input);
+    if (!Number.isInteger(points) || points <= 0) {
+      toast.error('Ingresa una cantidad de puntos valida');
+      return;
+    }
+    try {
+      const discount = await redeemLoyaltyPointsRequest(client.id, points);
+      toast.success(`Cupon generado: ${discount.code} ($${discount.value} de descuento)`);
+      await loadClients();
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'No se pudo canjear los puntos'));
     }
   }
 
@@ -146,6 +169,7 @@ export function ClientsPage() {
                 <th>Nombre</th>
                 <th>Apellido</th>
                 <th>Teléfono</th>
+                <th>Puntos</th>
                 <th>Última visita</th>
                 <th></th>
               </tr>
@@ -155,8 +179,9 @@ export function ClientsPage() {
                 <tr key={client.id}>
                   <td data-label="Nombre">{client.firstName}</td>
                   <td data-label="Apellido">{client.lastName}</td>
-                  <td data-label="Telefono">{client.phone}</td>
-                  <td data-label="Ultima visita">{haceCuanto(client.lastVisitAt)}</td>
+                  <td data-label="Teléfono">{client.phone}</td>
+                  <td data-label="Puntos">{client.loyaltyPoints}</td>
+                  <td data-label="Última visita">{haceCuanto(client.lastVisitAt)}</td>
                   <td className="data-table-actions" data-label="">
                     {soloSinVenir && (
                       <a
@@ -177,6 +202,11 @@ export function ClientsPage() {
                     <button type="button" onClick={() => setEditingClient(client)}>
                       Editar
                     </button>
+                    {canRedeem && client.loyaltyPoints > 0 && (
+                      <button type="button" onClick={() => handleRedeem(client)}>
+                        Canjear puntos
+                      </button>
+                    )}
                     {canDelete && (
                       <button type="button" onClick={() => handleDelete(client.id)}>
                         Eliminar
@@ -187,7 +217,7 @@ export function ClientsPage() {
               ))}
               {clients.length === 0 && (
                 <tr>
-                  <td colSpan={5} data-label="">
+                  <td colSpan={6} data-label="">
                     <EmptyState
                       message={
                         soloSinVenir

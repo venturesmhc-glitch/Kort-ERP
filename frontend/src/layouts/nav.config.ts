@@ -17,6 +17,7 @@ import {
   IconBusiness,
   IconDiscount,
   IconPlan,
+  IconSettings,
   IconWaitlist,
 } from '../components/icons/NavIcons';
 
@@ -76,6 +77,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/admin/usuarios', label: 'Usuarios', roles: GESTION, icon: IconUsers, group: 'equipo' },
   { to: '/admin/equipo/horarios', label: 'Horarios', roles: TODOS, icon: IconClock, group: 'equipo' },
 
+  { to: '/admin/fidelizacion', label: 'Fidelización y retención', roles: GESTION, icon: IconSettings, group: 'ajustes' },
   { to: '/admin/negocio', label: 'Datos del negocio', roles: GESTION, icon: IconBusiness, group: 'ajustes' },
   { to: '/admin/plan', label: 'Plan', roles: ['DEV'], icon: IconPlan, group: 'ajustes' },
 ];

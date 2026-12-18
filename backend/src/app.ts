@@ -30,6 +30,8 @@ import {
 } from './modules/business-settings/business-settings.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { discountsRouter, publicDiscountsRouter } from './modules/discounts/discounts.routes.js';
+import { growthSettingsRouter } from './modules/growth-settings/growth-settings.routes.js';
+import { loyaltyRouter } from './modules/loyalty/loyalty.routes.js';
 import { resolveTenantFromSlug } from './middleware/resolveTenantFromSlug.js';
 import { waitlistRouter, publicWaitlistRouter } from './modules/waitlist/waitlist.routes.js';
 import { whatsappWebhookRouter } from './modules/whatsapp-webhook/whatsapp-webhook.routes.js';
@@ -98,6 +100,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/clients', clientsRouter);
+app.use('/api/clients', loyaltyRouter);
 app.use('/api/client-records', clientRecordsRouter);
 app.use('/api/stock-alerts', stockAlertsRouter);
 app.use('/api/catalogs', catalogsRouter);
@@ -116,6 +119,7 @@ app.use('/api/reports', reportsRouter);
 app.use('/api/business-settings', businessSettingsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/discounts', discountsRouter);
+app.use('/api/growth-settings', growthSettingsRouter);
 app.use('/api/waitlist', waitlistRouter);
 app.use('/api/webhooks/whatsapp', whatsappWebhookRouter);
 app.use('/api/commissions', commissionsRouter);

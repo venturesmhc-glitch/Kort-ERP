@@ -48,6 +48,9 @@ const BusinessSettingsPage = lazy(() =>
   import('./modules/business-settings/BusinessSettingsPage').then((m) => ({ default: m.BusinessSettingsPage }))
 );
 const DiscountsPage = lazy(() => import('./modules/discounts/DiscountsPage').then((m) => ({ default: m.DiscountsPage })));
+const GrowthSettingsPage = lazy(() =>
+  import('./modules/growth/GrowthSettingsPage').then((m) => ({ default: m.GrowthSettingsPage }))
+);
 const WaitlistPage = lazy(() => import('./modules/waitlist/WaitlistPage').then((m) => ({ default: m.WaitlistPage })));
 const WaitlistOfferPage = lazy(() =>
   import('./modules/waitlist/WaitlistOfferPage').then((m) => ({ default: m.WaitlistOfferPage }))
@@ -291,6 +294,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Lazy>
                     <BusinessSettingsPage />
+                  </Lazy>
+                ),
+              },
+              {
+                path: 'fidelizacion',
+                element: (
+                  <Lazy>
+                    <GrowthSettingsPage />
                   </Lazy>
                 ),
               },

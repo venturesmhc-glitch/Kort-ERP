@@ -13,7 +13,9 @@ export const prismaUnscoped = new PrismaClient();
 // tenant activo (ver tenantContext.ts). Deliberadamente NO incluye `Tenant`
 // (es la raiz, no tiene tenantId) ni `ScheduledNotification` (no tiene
 // columna tenantId propia - el scheduler la recorre entera a proposito, ver
-// scheduler.service.ts).
+// scheduler.service.ts) ni `ScheduledClientMessage` (tiene tenantId pero el
+// scheduler de clientMessages.service.ts la barre entera y despues ejecuta
+// cada envio dentro de runWithTenant con su tenantId).
 const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'ClientProfile',
   'ClientPhoto',
@@ -43,6 +45,8 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'OrdenCompraItem',
   'BusinessSettings',
   'Discount',
+  'LoyaltyTransaction',
+  'GrowthSettings',
   'WaitlistEntry',
   'CommissionProfile',
   'CommissionException',

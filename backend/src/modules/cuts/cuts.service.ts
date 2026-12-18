@@ -6,6 +6,8 @@ import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { findOrCreateClientByPhone } from '../clients/clients.service.js';
 import { TreasuryService } from '../treasury/treasury.service.js';
 import { calculateCorteDiscountAmount, incrementUsesCount } from '../discounts/discounts.service.js';
+import { recordClientActivity } from '../loyalty/loyalty.service.js';
+import { scheduleReviewRequest } from '../notifications/clientMessages.service.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
 import type { CreateCutInput } from './cuts.schema.js';
@@ -119,9 +121,15 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
       }
 
       await TreasuryService.recordIncomeFromCut(tx, created);
+      // Un corte sin cliente (cliente opcional) no suma puntos ni visita.
+      if (created.clientId) {
+        await recordClientActivity(tx, created.clientId, finalPrice, { cutId: created.id }, `Corte ${created.id}`);
+      }
 
       return created;
     });
+
+    await scheduleReviewRequest(cut);
 
     return cut;
   } catch (error) {
@@ -165,7 +173,7 @@ export async function createCutFromAppointment(
   }
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    const cut = await prisma.$transaction(async (tx) => {
       let finalPrice = price;
       let discountId: string | undefined;
       let discountAmount: number | undefined;
@@ -201,9 +209,14 @@ export async function createCutFromAppointment(
       });
 
       await TreasuryService.recordIncomeFromCut(tx, created);
+      await recordClientActivity(tx, appointment.clientId, finalPrice, { cutId: created.id }, `Corte ${created.id}`);
 
       return created;
     });
+
+    await scheduleReviewRequest(cut);
+
+    return cut;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       // Choco con otro request concurrente que ya lo creo - no es un error real.
