@@ -14,6 +14,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
 import { diffDaysIso, todayIso } from '../../lib/format';
 import { whatsappLink } from '../../lib/whatsapp';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 // Un cliente de corte cada ~3-4 semanas se considera "perdido" pasado el mes.
 const DIAS_SIN_VENIR = 30;
@@ -31,6 +32,7 @@ function haceCuanto(lastVisitAt?: string | null): string {
 
 export function ClientsPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const { user } = useAuth();
   const canDelete = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [clients, setClients] = useState<Client[]>([]);
@@ -72,7 +74,7 @@ export function ClientsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este cliente?')) return;
+    if (!(await confirmAction({ title: 'Eliminar cliente', message: 'Se borra la ficha del cliente. Si tiene turnos, cortes o ventas, no se va a poder eliminar.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteClientRequest(id);
       await loadClients();

@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../comp
 import { StatusBadge, type StatusTone } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
 import { formatCurrency } from '../../lib/format';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 function typeLabel(type: Discount['type']) {
   return DISCOUNT_TYPE_OPTIONS.find((opt) => opt.value === type)?.label ?? type;
@@ -69,6 +70,7 @@ function toFormValues(discount: Discount): DiscountFormValues {
 
 export function DiscountsPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +107,7 @@ export function DiscountsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este cupon?')) return;
+    if (!(await confirmAction({ title: 'Eliminar cupón', message: 'El cupón deja de estar disponible. Lo ya cobrado no cambia.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteDiscountRequest(id);
       await loadDiscounts();

@@ -13,11 +13,13 @@ import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../comp
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
 import { getErrorMessage } from '../../lib/apiErrors';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 const CATALOG_KEY = 'tipos-corte';
 
 export function TiposCorteTab() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export function TiposCorteTab() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este tipo de corte?')) return;
+    if (!(await confirmAction({ title: 'Eliminar tipo de corte', message: 'Dejará de aparecer para elegir en turnos y cortes nuevos.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteCatalogItemRequest(CATALOG_KEY, id);
       await loadItems();

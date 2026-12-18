@@ -14,6 +14,7 @@ import { BarChart } from '../../components/BarChart';
 import { formatCurrency, formatDate, todayIso, toLocalIso } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 function inicioDeMes() {
   const now = new Date();
@@ -22,6 +23,7 @@ function inicioDeMes() {
 
 export function TesoreriaPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
   const [resumen, setResumen] = useState<TreasurySummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,7 +63,7 @@ export function TesoreriaPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este movimiento?')) return;
+    if (!(await confirmAction({ title: 'Eliminar movimiento', message: 'Se borra de Caja y cambia el balance del período.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteMovimientoRequest(id);
       await loadAll(filtros);

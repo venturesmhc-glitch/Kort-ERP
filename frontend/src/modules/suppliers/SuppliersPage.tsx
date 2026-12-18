@@ -12,9 +12,11 @@ import type { SupplierFormValues } from './suppliers.schema';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
 import { PlanGate } from '../../components/PlanGate';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 function SuppliersPageContent() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +54,7 @@ function SuppliersPageContent() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este proveedor?')) return;
+    if (!(await confirmAction({ title: 'Eliminar proveedor', message: 'Se desactiva el proveedor. Las órdenes ya hechas se conservan.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteSupplierRequest(id);
       await loadSuppliers();

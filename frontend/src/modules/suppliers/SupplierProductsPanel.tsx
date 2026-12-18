@@ -12,6 +12,7 @@ import { Toggle } from '../../components/Toggle';
 import { useToast } from '../../components/toast/ToastProvider';
 import { getErrorMessage, getFieldError, type FieldIssue } from '../../lib/apiErrors';
 import { ApiError } from '../../lib/apiClient';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 interface SupplierProductsPanelProps {
   supplier: Supplier;
@@ -26,6 +27,7 @@ const EMPTY_VALUES: SupplierProductFormValues = {
 
 export function SupplierProductsPanel({ supplier, onChanged }: SupplierProductsPanelProps) {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [articulos, setArticulos] = useState<ArticleCatalogItem[]>([]);
   const [values, setValues] = useState<SupplierProductFormValues>(EMPTY_VALUES);
   const [issues, setIssues] = useState<FieldIssue[] | undefined>(undefined);
@@ -62,7 +64,7 @@ export function SupplierProductsPanel({ supplier, onChanged }: SupplierProductsP
   }
 
   async function handleRemove(articleId: string) {
-    if (!confirm('¿Quitar este articulo del proveedor?')) return;
+    if (!(await confirmAction({ title: 'Quitar artículo del proveedor', message: 'El proveedor deja de ofrecer este artículo en las órdenes automáticas.', confirmLabel: 'Quitar', danger: true }))) return;
     try {
       await removeSupplierProductRequest(supplier.id, articleId);
       await onChanged();

@@ -15,9 +15,11 @@ import { formatCurrency } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 export function ArticulosPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [articulos, setArticulos] = useState<Articulo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function ArticulosPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este articulo?')) return;
+    if (!(await confirmAction({ title: 'Eliminar artículo', message: 'Se va a ocultar del stock y de la tienda. Podés reactivarlo más adelante.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteArticuloRequest(id);
       await loadArticulos();

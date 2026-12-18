@@ -14,6 +14,7 @@ import type { Articulo } from '../articulos/articulos.types';
 import { formatCurrency, formatDate, toLocalIso } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 function fechaHora(iso: string) {
   return `${formatDate(toLocalIso(new Date(iso)))} ${new Date(iso).toLocaleTimeString('es-AR', {
@@ -24,6 +25,7 @@ function fechaHora(iso: string) {
 
 export function VentasPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [ventas, setVentas] = useState<Venta[]>([]);
   const [articulos, setArticulos] = useState<Articulo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +80,7 @@ export function VentasPage() {
   }
 
   async function handleCancelarMerch(id: string) {
-    if (!confirm('¿Cancelar este pedido? El stock reservado se devuelve.')) return;
+    if (!(await confirmAction({ title: 'Cancelar pedido', message: 'El stock reservado se devuelve.', confirmLabel: 'Cancelar pedido', danger: true }))) return;
     try {
       await cancelarMerchPedidoRequest(id);
       loadPedidosMerch();

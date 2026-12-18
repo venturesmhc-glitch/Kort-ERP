@@ -10,11 +10,13 @@ import { formatCurrency, formatDate, todayIso } from '../../lib/format';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 type CortesTab = 'registro' | 'tipos';
 
 export function CortesPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const { user } = useAuth();
   const canDelete = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [tab, setTab] = useState<CortesTab>('registro');
@@ -56,7 +58,7 @@ export function CortesPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este registro de corte?')) return;
+    if (!(await confirmAction({ title: 'Eliminar corte', message: 'Se borra el registro del corte y su ingreso en Caja.', confirmLabel: 'Eliminar', danger: true }))) return;
     const previo = cortes.find((c) => c.id === id);
     setCortes((prev) => prev.filter((c) => c.id !== id));
     try {

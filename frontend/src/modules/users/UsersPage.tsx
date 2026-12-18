@@ -11,9 +11,11 @@ import type { UserFormValues } from './users.schema';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 export function UsersPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,14 @@ export function UsersPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Desactivar este usuario? No va a poder iniciar sesión ni aparecer como barbero disponible.'))
+    if (
+      !(await confirmAction({
+        title: 'Desactivar usuario',
+        message: 'No va a poder iniciar sesión ni aparecer como barbero disponible.',
+        confirmLabel: 'Desactivar',
+        danger: true,
+      }))
+    )
       return;
     try {
       await deleteUserRequest(id);

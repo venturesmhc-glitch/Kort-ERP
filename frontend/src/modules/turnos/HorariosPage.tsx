@@ -12,11 +12,13 @@ import { DIA_LABELS, type Horario, type HorarioInput } from './turnos.types';
 import { useAuth } from '../auth/AuthContext';
 import { EmptyState, ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 // Horarios de atencion de cada barbero + duracion global del turno. Antes era
 // una pestaña de la Agenda; ahora vive en Equipo (/admin/equipo/horarios).
 export function HorariosPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const { user } = useAuth();
   const canManage = user?.role === 'DEV' || user?.role === 'ENCARGADO';
 
@@ -73,7 +75,7 @@ export function HorariosPage() {
   }
 
   async function handleDeleteHorario(id: string) {
-    if (!confirm('¿Eliminar este horario?')) return;
+    if (!(await confirmAction({ title: 'Eliminar horario', message: 'El profesional deja de atender en ese horario.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteHorarioRequest(id);
       await load();
