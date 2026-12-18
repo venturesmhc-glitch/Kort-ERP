@@ -31,6 +31,9 @@ export interface NavItem {
   group: NavGroupId;
   end?: boolean;
   badgeKey?: 'stockBajo';
+  // Funcion del Plan Integral: con plan Basico se muestra con un candado discreto
+  // (la pantalla explica el plan; no queda una pantalla rota).
+  integralOnly?: boolean;
   // Roles para los que el item se promueve a las entradas fijas del riel / de
   // la barra inferior (en lugar de quedar dentro de "Mas").
   fixedFor?: Role[];
@@ -59,12 +62,12 @@ export const NAV_ITEMS: NavItem[] = [
     badgeKey: 'stockBajo',
   },
   // Plan Integral: visible a los 3 roles (el gating es por plan, no por rol, ver PlanGate).
-  { to: '/admin/proveedores', label: 'Proveedores', roles: TODOS, icon: IconSuppliers, group: 'inventario' },
-  { to: '/admin/ordenes-compra', label: 'Órdenes de compra', roles: TODOS, icon: IconPurchaseOrders, group: 'inventario' },
+  { to: '/admin/proveedores', label: 'Proveedores', roles: TODOS, icon: IconSuppliers, group: 'inventario', integralOnly: true },
+  { to: '/admin/ordenes-compra', label: 'Órdenes de compra', roles: TODOS, icon: IconPurchaseOrders, group: 'inventario', integralOnly: true },
 
   { to: '/admin/ventas', label: 'Ventas', roles: GESTION, icon: IconSales, group: 'dinero' },
   { to: '/admin/descuentos', label: 'Descuentos', roles: GESTION, icon: IconDiscount, group: 'dinero' },
-  { to: '/admin/reportes', label: 'Reportes', roles: TODOS, icon: IconReports, group: 'dinero' },
+  { to: '/admin/reportes', label: 'Reportes', roles: TODOS, icon: IconReports, group: 'dinero', integralOnly: true },
   { to: '/admin/estadisticas', label: 'Estadísticas', roles: GESTION, icon: IconStats, group: 'dinero' },
 
   { to: '/admin/usuarios', label: 'Usuarios', roles: GESTION, icon: IconUsers, group: 'equipo' },
