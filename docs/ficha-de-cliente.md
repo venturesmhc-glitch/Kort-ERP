@@ -14,7 +14,7 @@ Disponible en los planes Basico e Integral. API en `/api/client-records`, pantal
 
 "Atendio" = tiene al menos un corte, o un turno no cancelado, con ese cliente (`client-records.access.ts`).
 
-La seccion Estetica se activa por negocio en **Parametrizados** (viene desactivada). Al desactivarla se oculta
+La seccion Estetica se activa por negocio en **Datos del negocio** (viene desactivada). Al desactivarla se oculta
 y la API responde 404, pero no se borra nada.
 
 ## Aislamiento

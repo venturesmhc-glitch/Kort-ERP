@@ -13,6 +13,7 @@ import { getErrorMessage, getFieldError, type FieldIssue } from '../../lib/apiEr
 import { PageSkeleton } from '../../components/AsyncState';
 import { Toggle } from '../../components/Toggle';
 import { useAuth } from '../auth/AuthContext';
+import { FichaClienteSetting } from '../client-records/FichaClienteSetting';
 
 interface ImageUploadFieldProps {
   label: string;
@@ -406,6 +407,8 @@ export function BusinessSettingsPage() {
           </button>
         </div>
       </form>
+
+      <FichaClienteSetting />
     </div>
   );
 }

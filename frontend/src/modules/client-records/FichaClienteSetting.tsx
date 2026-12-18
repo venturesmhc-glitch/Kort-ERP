@@ -4,7 +4,7 @@ import { Toggle } from '../../components/Toggle';
 import { toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
 
-// Parametrizados: activa por negocio la seccion "Estetica" de la ficha de
+// Datos del negocio: activa por negocio la seccion "Estetica" de la ficha de
 // cliente (antecedentes y consentimientos). Viene desactivada.
 export function FichaClienteSetting() {
   const toast = useToast();
