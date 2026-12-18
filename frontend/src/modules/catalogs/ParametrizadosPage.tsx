@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../comp
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
 import { getErrorMessage } from '../../lib/apiErrors';
+import { WaitlistSettingsCard } from '../waitlist/WaitlistSettingsCard';
 
 const ACCENTED_CHARS: Record<string, string> = {
   a: 'aàáâãäå',
@@ -198,6 +199,8 @@ export function ParametrizadosPage() {
           </button>
         ))}
       </div>
+
+      <WaitlistSettingsCard />
 
       {showForm && (
         <CatalogItemForm

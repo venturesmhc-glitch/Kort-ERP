@@ -16,6 +16,7 @@ import { useToast } from '../../components/toast/ToastProvider';
 import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
 import { useBusinessTheme } from '../../config/useBusinessTheme';
 import { validateDiscountRequest, type ValidateDiscountResult } from '../discounts/discounts.api';
+import { WaitlistJoin } from '../waitlist/WaitlistJoin';
 
 const TODAY = todayIso();
 const STEP_LABELS = ['Tus datos', 'Profesional', 'Fecha y horario', 'Servicio', 'Confirmar'];
@@ -497,7 +498,19 @@ export function TurnoWizardPage() {
             </div>
 
             {slots.length === 0 ? (
-              <p className="text-muted">No hay horarios disponibles para esa fecha.</p>
+              <>
+                <p className="text-muted">No hay horarios disponibles para esa fecha.</p>
+                {(barberoId || anyBarbero) && (
+                  <WaitlistJoin
+                    nombre={cliente.nombre}
+                    apellido={cliente.apellido}
+                    telefono={cliente.telefono}
+                    barberoId={anyBarbero ? '' : barberoId}
+                    fecha={fecha}
+                    tiposCorte={tiposCorte}
+                  />
+                )}
+              </>
             ) : (
               <>
                 {manana.length > 0 && (

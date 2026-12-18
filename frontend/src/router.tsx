@@ -52,6 +52,10 @@ const BusinessSettingsPage = lazy(() =>
   import('./modules/business-settings/BusinessSettingsPage').then((m) => ({ default: m.BusinessSettingsPage }))
 );
 const DiscountsPage = lazy(() => import('./modules/discounts/DiscountsPage').then((m) => ({ default: m.DiscountsPage })));
+const WaitlistPage = lazy(() => import('./modules/waitlist/WaitlistPage').then((m) => ({ default: m.WaitlistPage })));
+const WaitlistOfferPage = lazy(() =>
+  import('./modules/waitlist/WaitlistOfferPage').then((m) => ({ default: m.WaitlistOfferPage }))
+);
 
 export const router = createBrowserRouter([
   // Desde el pasaje a multi-tenant el sitio publico vive bajo /t/:slug, asi
@@ -76,6 +80,17 @@ export const router = createBrowserRouter([
       <PublicTenantGate>
         <Lazy>
           <TurnoWizardPage />
+        </Lazy>
+      </PublicTenantGate>
+    ),
+  },
+  // Link del aviso de lista de espera: pagina propia (sin PublicLayout), igual que el wizard.
+  {
+    path: '/t/:slug/espera/:token',
+    element: (
+      <PublicTenantGate>
+        <Lazy>
+          <WaitlistOfferPage />
         </Lazy>
       </PublicTenantGate>
     ),
@@ -217,6 +232,14 @@ export const router = createBrowserRouter([
                 element: (
                   <Lazy>
                     <DiscountsPage />
+                  </Lazy>
+                ),
+              },
+              {
+                path: 'lista-espera',
+                element: (
+                  <Lazy>
+                    <WaitlistPage />
                   </Lazy>
                 ),
               },

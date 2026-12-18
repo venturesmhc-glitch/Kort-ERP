@@ -67,6 +67,7 @@ model Tenant {
   ordenCompraItems     OrdenCompraItem[]
   businessSettings     BusinessSettings[]
   discounts            Discount[]
+  waitlistEntries      WaitlistEntry[]
 
   @@map("tenants")
 }
@@ -98,6 +99,7 @@ model User {
   cuts          Cut[]
   sales         Sale[]
   workSessions  WorkSession[]
+  waitlistEntries WaitlistEntry[]
 
   @@index([tenantId])
   @@map("users")
@@ -150,6 +152,12 @@ model AppointmentSettings {
   tenantId    String   @id
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   slotMinutes Int      @default(30)
+  // Lista de espera (ver WaitlistEntry): opt-in por negocio, porque avisa por
+  // WhatsApp a clientes con una plantilla propia. waitlistOfferMinutes es
+  // cuanto tiempo se le reserva el hueco a quien recibio el aviso antes de
+  // pasar al siguiente de la lista.
+  waitlistEnabled      Boolean @default(false)
+  waitlistOfferMinutes Int     @default(30)
   updatedAt   DateTime @updatedAt
 
   @@map("appointment_settings")
@@ -184,14 +192,64 @@ model Appointment {
   cut                    Cut?
   merchSale              Sale?
   scheduledNotifications ScheduledNotification[]
+  waitlistEntry          WaitlistEntry?
 
   @@unique([tenantId, code])
-  @@unique([barberoId, scheduledAt])
+  // NO es @@unique: la garantia de "un barbero, un horario" es un indice
+  // unico PARCIAL (WHERE status <> 'CANCELLED') creado a mano en la migracion
+  // 20261218120000_appointment_slot_partial_unique, porque Prisma no sabe
+  // expresar indices parciales. Asi un turno cancelado libera el horario.
+  @@index([barberoId, scheduledAt])
   @@index([clientId])
   @@index([tipoCorteId])
   @@index([discountId])
   @@index([tenantId])
   @@map("appointments")
+}
+
+enum WaitlistStatus {
+  WAITING
+  NOTIFIED
+  BOOKED
+  EXPIRED
+}
+
+// Lista de espera del sitio publico: alguien que no encontro horario para un
+// dia y se anota (servicio, profesional opcional, franja horaria). Cuando se
+// libera un hueco compatible (ver waitlist.service.ts offerFreedSlot) se le
+// manda un aviso por WhatsApp con un link de un solo uso (offerToken) y se le
+// reserva el hueco hasta offerExpiresAt; si no reserva a tiempo pasa a
+// EXPIRED y el hueco se ofrece al siguiente.
+model WaitlistEntry {
+  id                 String         @id @default(uuid())
+  tenantId           String
+  tenant             Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  firstName          String
+  lastName           String
+  phone              String
+  tipoCorteId        String
+  tipoCorte          ParameterItem  @relation(fields: [tipoCorteId], references: [id])
+  // null = "cualquier profesional".
+  barberoId          String?
+  barbero            User?          @relation(fields: [barberoId], references: [id], onDelete: SetNull)
+  // Dia (YYYY-MM-DD, hora de Argentina) y franja "HH:mm" [timeFrom, timeTo).
+  date               String
+  timeFrom           String
+  timeTo             String
+  status             WaitlistStatus @default(WAITING)
+  offerToken         String?        @unique
+  notifiedAt         DateTime?
+  offerExpiresAt     DateTime?
+  offeredBarberoId   String?
+  offeredScheduledAt DateTime?
+  appointmentId      String?        @unique
+  appointment        Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([tenantId, status, date])
+  @@index([status, offerExpiresAt])
+  @@map("waitlist_entries")
 }
 
 enum NotificationChannel {
@@ -318,6 +376,7 @@ model ParameterItem {
   cuts            Cut[]
   articles        Article[]
   treasuryEntries TreasuryEntry[]
+  waitlistEntries WaitlistEntry[]
 
   @@unique([categoryId, name])
   @@index([tenantId])

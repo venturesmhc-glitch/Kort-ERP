@@ -36,6 +36,7 @@ const TENANT_SCOPED_MODELS = new Set<Prisma.ModelName>([
   'OrdenCompraItem',
   'BusinessSettings',
   'Discount',
+  'WaitlistEntry',
 ]);
 
 // Operaciones de lectura/actualizacion/borrado: Prisma permite agregar
