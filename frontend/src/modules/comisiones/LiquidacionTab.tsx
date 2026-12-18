@@ -7,6 +7,7 @@ import {
 } from './comisiones.api';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
 import { formatCurrency, formatDate, shiftIso, todayIso } from '../../lib/format';
 
 interface LiquidacionTabProps {
@@ -16,6 +17,7 @@ interface LiquidacionTabProps {
 
 export function LiquidacionTab({ canClose }: LiquidacionTabProps) {
   const toast = useToast();
+  const confirmAction = useConfirm();
   const [desde, setDesde] = useState(() => shiftIso(todayIso(), -14));
   const [hasta, setHasta] = useState(todayIso);
   const [view, setView] = useState<LiquidationView | null>(null);
@@ -44,9 +46,12 @@ export function LiquidacionTab({ canClose }: LiquidacionTabProps) {
   }, [load]);
 
   async function handleClose(barberoId: string, nombre: string, total: number) {
-    if (!confirm(`¿Marcar como pagado a ${nombre} (${formatCurrency(total)})? Se registra un egreso en Caja y la liquidación queda cerrada.`)) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: 'Marcar como pagado',
+      message: `¿Marcar como pagado a ${nombre} (${formatCurrency(total)})? Se registra un egreso en Caja y la liquidación queda cerrada.`,
+      confirmLabel: 'Marcar como pagado',
+    });
+    if (!ok) return;
     setClosing(barberoId);
     try {
       await closeLiquidationRequest({ barberoId, desde, hasta });

@@ -197,6 +197,16 @@ export function IconBell(props: IconProps) {
   );
 }
 
+export function IconStockAlert(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 3.2 15.5 14.5h-13z" />
+      <path d="M9 7.5v3.2" />
+      <path d="M9 12.6v.1" />
+    </svg>
+  );
+}
+
 export function IconScissors(props: IconProps) {
   return (
     <svg {...base} {...props}>
@@ -269,6 +279,15 @@ export function IconClock(props: IconProps) {
     <svg {...base} {...props}>
       <circle cx="9" cy="9" r="6.5" />
       <path d="M9 5.2V9l2.6 1.6" />
+    </svg>
+  );
+}
+
+export function IconLock(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3.5" y="8" width="11" height="7" rx="1.8" />
+      <path d="M6 8V6a3 3 0 0 1 6 0v2" />
     </svg>
   );
 }

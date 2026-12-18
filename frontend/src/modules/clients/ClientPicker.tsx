@@ -78,7 +78,7 @@ export function ClientPicker({ value, onChange, autoFocus }: ClientPickerProps) 
           />
         </div>
         <input
-          placeholder="Telefono"
+          placeholder="Teléfono"
           inputMode="tel"
           value={current.phone}
           onChange={(e) => patch('phone', e.target.value)}
@@ -111,7 +111,7 @@ export function ClientPicker({ value, onChange, autoFocus }: ClientPickerProps) 
     <div className="client-picker">
       <input
         type="search"
-        placeholder="Buscar cliente por nombre o telefono"
+        placeholder="Buscar cliente por nombre o teléfono"
         value={query}
         autoFocus={autoFocus}
         onChange={(e) => setQuery(e.target.value)}

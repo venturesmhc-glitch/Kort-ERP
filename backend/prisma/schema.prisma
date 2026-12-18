@@ -70,6 +70,8 @@ model Tenant {
   commissionProfiles   CommissionProfile[]
   commissionExceptions CommissionException[]
   liquidations         Liquidation[]
+  stockAlertSettings   StockAlertSettings[]
+  stockAlertEvents     StockAlertEvent[]
 
   @@map("tenants")
 }
@@ -371,6 +373,7 @@ model Article {
   saleItems      SaleItem[]
   proveedores    ProveedorProducto[]
   ordenItems     OrdenCompraItem[]
+  alertEvents    StockAlertEvent[]
 
   @@index([tenantId])
   @@map("articles")
@@ -390,6 +393,39 @@ model StockMovement {
   @@index([articleId])
   @@index([tenantId])
   @@map("stock_movements")
+}
+
+// Alertas de stock avanzadas (Plan Integral). Opciones por negocio: aviso por
+// email al Encargado cuando un articulo cruza a critico y resumen diario a la
+// hora configurada en Parametrizados (hora de Argentina, "HH:MM").
+model StockAlertSettings {
+  tenantId             String   @id
+  tenant               Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  criticalEmailEnabled Boolean  @default(true)
+  dailyDigestEnabled   Boolean  @default(true)
+  dailyDigestTime      String   @default("09:00")
+  // Ultimo dia (YYYY-MM-DD, Argentina) en que se envio el resumen: evita duplicados.
+  lastDigestDate       String?
+  updatedAt            DateTime @updatedAt
+
+  @@map("stock_alert_settings")
+}
+
+// Un articulo cruzo a stock critico. Se crea dentro de la misma transaccion
+// que el movimiento de stock (ver StockService.applyMovement) y un job lo envia
+// por email despues del commit: si la venta se revierte, no queda aviso.
+model StockAlertEvent {
+  id         String    @id @default(uuid())
+  tenantId   String
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  articleId  String
+  article    Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  stock      Int
+  createdAt  DateTime  @default(now())
+  notifiedAt DateTime?
+
+  @@index([tenantId, notifiedAt])
+  @@map("stock_alert_events")
 }
 
 enum SaleChannel {

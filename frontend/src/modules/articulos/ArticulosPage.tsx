@@ -15,9 +15,17 @@ import { formatCurrency } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useConfirm } from '../../components/confirm/ConfirmProvider';
+import { usePlan } from '../plan/PlanContext';
+import { StockAlertsSetting } from '../stock-alerts/StockAlertsSetting';
+import { daysRemainingLabel, getStockForecastRequest } from '../stock-alerts/stockAlerts.api';
 
 export function ArticulosPage() {
   const toast = useToast();
+  const confirmAction = useConfirm();
+  const { isIntegral } = usePlan();
+  // Plan Integral: días de stock restante por artículo (últimos 30 días de ventas y consumos).
+  const [forecast, setForecast] = useState<Map<string, number | null>>(new Map());
   const [articulos, setArticulos] = useState<Articulo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +39,7 @@ export function ArticulosPage() {
     try {
       setArticulos(await listArticulosRequest());
     } catch (err) {
-      setError(toErrorMessage(err, 'No se pudieron cargar los articulos.'));
+      setError(toErrorMessage(err, 'No se pudieron cargar los artículos.'));
     } finally {
       setLoading(false);
     }
@@ -40,6 +48,13 @@ export function ArticulosPage() {
   useEffect(() => {
     loadArticulos();
   }, []);
+
+  useEffect(() => {
+    if (!isIntegral) return;
+    getStockForecastRequest()
+      .then((rows) => setForecast(new Map(rows.map((r) => [r.articleId, r.daysRemaining]))))
+      .catch(() => setForecast(new Map()));
+  }, [isIntegral, articulos]);
 
   async function handleCreate(values: ArticuloFormValues, imagenFile: File | null) {
     const articulo = await createArticuloRequest(values);
@@ -61,12 +76,12 @@ export function ArticulosPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('¿Eliminar este articulo?')) return;
+    if (!(await confirmAction({ title: 'Eliminar artículo', message: 'Se va a ocultar del stock y de la tienda. Podés reactivarlo más adelante.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteArticuloRequest(id);
       await loadArticulos();
     } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo eliminar el articulo.'));
+      toast.error(toErrorMessage(err, 'No se pudo eliminar el artículo.'));
     }
   }
 
@@ -80,13 +95,16 @@ export function ArticulosPage() {
   return (
     <div>
       <div className="page-header">
-        <h1>Articulos y stock</h1>
+        <h1>Artículos y stock</h1>
         {!showForm && !editingArticulo && !movementArticulo && (
           <button type="button" onClick={() => setShowForm(true)}>
             Nuevo articulo
           </button>
         )}
       </div>
+
+      {/* Parametrizados ya no existe: la configuracion de los avisos vive aca, junto al stock (solo Integral). */}
+      <StockAlertsSetting />
 
       {showForm && <ArticuloForm onSubmit={handleCreate} onCancel={() => setShowForm(false)} />}
 
@@ -129,6 +147,7 @@ export function ArticulosPage() {
                 <th>Tipo</th>
                 <th>Precio</th>
                 <th>Stock</th>
+                {isIntegral && <th>Dias de stock</th>}
                 <th></th>
               </tr>
             </thead>
@@ -158,6 +177,11 @@ export function ArticulosPage() {
                       {articulo.stock}
                     </StatusBadge>
                   </td>
+                  {isIntegral && (
+                    <td data-label="Dias de stock">
+                      {forecast.has(articulo.id) ? daysRemainingLabel(forecast.get(articulo.id) ?? null) : '-'}
+                    </td>
+                  )}
                   <td className="data-table-actions" data-label="">
                     <button type="button" onClick={() => setMovementArticulo(articulo)}>
                       Movimiento
@@ -173,8 +197,8 @@ export function ArticulosPage() {
               ))}
               {articulos.length === 0 && (
                 <tr>
-                  <td colSpan={6} data-label="">
-                    <EmptyState message="No hay articulos cargados todavia." />
+                  <td colSpan={isIntegral ? 7 : 6} data-label="">
+                    <EmptyState message="No hay artículos cargados todavía." />
                   </td>
                 </tr>
               )}

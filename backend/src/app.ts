@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { clientsRouter } from './modules/clients/clients.routes.js';
+import { stockAlertsRouter } from './modules/stock-alerts/stock-alerts.routes.js';
 import { catalogsRouter, publicCatalogsRouter } from './modules/catalogs/catalogs.routes.js';
 import { usersRouter, publicUsersRouter } from './modules/users/users.routes.js';
 import {
@@ -16,7 +17,6 @@ import { cutsRouter } from './modules/cuts/cuts.routes.js';
 import { articlesRouter, publicArticlesRouter } from './modules/articles/articles.routes.js';
 import { salesRouter } from './modules/sales/sales.routes.js';
 import { treasuryRouter } from './modules/treasury/treasury.routes.js';
-import { workshiftsRouter } from './modules/workshifts/workshifts.routes.js';
 import { statsRouter } from './modules/stats/stats.routes.js';
 import { merchRouter, publicMerchRouter } from './modules/merch/merch.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
@@ -87,6 +87,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/clients', clientsRouter);
+app.use('/api/stock-alerts', stockAlertsRouter);
 app.use('/api/catalogs', catalogsRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/appointments', appointmentsRouter);
@@ -94,7 +95,6 @@ app.use('/api/cuts', cutsRouter);
 app.use('/api/articles', articlesRouter);
 app.use('/api/sales', salesRouter);
 app.use('/api/treasury', treasuryRouter);
-app.use('/api/workshifts', workshiftsRouter);
 app.use('/api/stats', statsRouter);
 app.use('/api/merch', merchRouter);
 app.use('/api/settings', settingsRouter);

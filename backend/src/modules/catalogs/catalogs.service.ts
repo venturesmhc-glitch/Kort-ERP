@@ -1,24 +1,11 @@
 import { prisma } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
-import type {
-  CreateCategoryInput,
-  CreateItemInput,
-  ReorderItemsInput,
-  UpdateCategoryInput,
-  UpdateItemInput,
-} from './catalogs.schema.js';
+import type { CreateItemInput, UpdateItemInput } from './catalogs.schema.js';
 
 // Catalogos expuestos sin autenticacion (landing de turnos y tienda de merch).
 // Sumar una key aca no requiere migracion, solo habilitar la lectura publica.
 export const PUBLIC_CATALOG_KEYS = ['tipos-corte', 'tipos-producto'];
-
-export function listCategories() {
-  return prisma.parameterCategory.findMany({
-    where: { deletedAt: null },
-    orderBy: [{ order: 'asc' }, { name: 'asc' }],
-  });
-}
 
 export async function getCategoryByKey(key: string) {
   const category = await prisma.parameterCategory.findFirst({
@@ -28,38 +15,6 @@ export async function getCategoryByKey(key: string) {
     throw new NotFoundError('Catalogo no encontrado');
   }
   return category;
-}
-
-export async function createCategory(input: CreateCategoryInput) {
-  const existing = await prisma.parameterCategory.findFirst({ where: { key: input.key } });
-  if (existing) {
-    throw new ConflictError('Ya existe un catalogo con esa clave');
-  }
-  return prisma.parameterCategory.create({ data: { ...input, tenantId: getTenantId() } });
-}
-
-export async function updateCategory(key: string, input: UpdateCategoryInput) {
-  const category = await getCategoryByKey(key);
-  return prisma.parameterCategory.update({ where: { id: category.id }, data: input });
-}
-
-export async function deleteCategory(key: string) {
-  const category = await getCategoryByKey(key);
-  if (category.isSystem) {
-    throw new ConflictError('No se puede eliminar un catalogo del sistema');
-  }
-
-  const activeItemsCount = await prisma.parameterItem.count({
-    where: { categoryId: category.id, deletedAt: null },
-  });
-  if (activeItemsCount > 0) {
-    throw new ConflictError('No se puede eliminar un catalogo que tiene items');
-  }
-
-  await prisma.parameterCategory.update({
-    where: { id: category.id },
-    data: { deletedAt: new Date() },
-  });
 }
 
 export async function listItems(key: string, includeInactive: boolean) {
@@ -132,23 +87,4 @@ export async function deleteItem(key: string, itemId: string) {
     where: { id: item.id },
     data: { deletedAt: new Date(), active: false },
   });
-}
-
-export async function reorderItems(key: string, input: ReorderItemsInput) {
-  const category = await getCategoryByKey(key);
-
-  const items = await prisma.parameterItem.findMany({
-    where: { categoryId: category.id, deletedAt: null, id: { in: input.items.map((i) => i.id) } },
-  });
-  if (items.length !== input.items.length) {
-    throw new NotFoundError('Alguno de los items no pertenece a este catalogo');
-  }
-
-  await prisma.$transaction(
-    input.items.map((item) =>
-      prisma.parameterItem.update({ where: { id: item.id }, data: { order: item.order } })
-    )
-  );
-
-  return listItems(key, true);
 }

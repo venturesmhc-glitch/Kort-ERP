@@ -64,7 +64,7 @@ export function SupplierForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
         onChange={(e) => setValues((prev) => ({ ...prev, contacto: e.target.value }))}
       />
 
-      <label htmlFor="telefono">Telefono (opcional)</label>
+      <label htmlFor="telefono">Teléfono (opcional)</label>
       <input
         id="telefono"
         value={values.telefono ?? ''}

@@ -270,7 +270,7 @@ export function DashboardPage() {
         <Link to="/admin/turnos?nuevo=1" className="button-primary" title="Nuevo turno (N)">
           + Turno
         </Link>
-        <Link to="/admin/cortes?nuevo=1" className="button-secondary" title="Corte rapido (C)">
+        <Link to="/admin/cortes?nuevo=1" className="button-secondary" title="Corte rápido (C)">
           + Corte rapido
         </Link>
       </div>
@@ -427,7 +427,7 @@ export function DashboardPage() {
           <div>
             {renderSinCerrar()}
             <div className="dash-section-title">
-              <h2>Agenda del dia</h2>
+              <h2>Agenda del día</h2>
               <Link to="/admin/turnos">Ver agenda</Link>
             </div>
             {turnosHoy.length === 0 ? (
@@ -461,7 +461,7 @@ export function DashboardPage() {
                 </div>
                 {canSeeStock && (
                   <div className="dash-pending-row">
-                    <span>Articulos bajo minimo</span>
+                    <span>Artículos bajo mínimo</span>
                     <strong className="danger">{stockBajo.length}</strong>
                   </div>
                 )}
