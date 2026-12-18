@@ -1,13 +1,5 @@
 import { apiRequest } from '../../lib/apiClient';
-import type { CatalogCategory, CatalogCategoryInput, CatalogInput, CatalogItem, CatalogKey } from './catalogs.types';
-
-interface CategoryDto {
-  id: string;
-  key: string;
-  name: string;
-  description: string | null;
-  isSystem: boolean;
-}
+import type { CatalogInput, CatalogItem, CatalogKey } from './catalogs.types';
 
 interface ItemDto {
   id: string;
@@ -15,10 +7,6 @@ interface ItemDto {
   description: string | null;
   active: boolean;
   price: number | null;
-}
-
-function toCategory(dto: CategoryDto): CatalogCategory {
-  return { id: dto.id, key: dto.key, name: dto.name, description: dto.description, isSystem: dto.isSystem };
 }
 
 function toItem(dto: ItemDto): CatalogItem {
@@ -38,20 +26,6 @@ function fromInput(input: CatalogInput) {
     active: input.activo,
     price: input.precio,
   };
-}
-
-export async function listCategoriesRequest(): Promise<CatalogCategory[]> {
-  const dtos = await apiRequest<CategoryDto[]>('/catalogs');
-  return dtos.map(toCategory);
-}
-
-export async function createCategoryRequest(input: CatalogCategoryInput): Promise<CatalogCategory> {
-  const dto = await apiRequest<CategoryDto>('/catalogs', { method: 'POST', body: input });
-  return toCategory(dto);
-}
-
-export async function deleteCategoryRequest(key: CatalogKey): Promise<void> {
-  return apiRequest<void>(`/catalogs/${key}`, { method: 'DELETE' });
 }
 
 export async function listCatalogItemsRequest(key: CatalogKey): Promise<CatalogItem[]> {

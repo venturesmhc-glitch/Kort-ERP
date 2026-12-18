@@ -17,15 +17,11 @@ import { TurnosRoute } from './modules/turnos/TurnosRoute';
 const DashboardPage = lazy(() => import('./modules/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const ClientsPage = lazy(() => import('./modules/clients/ClientsPage').then((m) => ({ default: m.ClientsPage })));
 const UsersPage = lazy(() => import('./modules/users/UsersPage').then((m) => ({ default: m.UsersPage })));
-const ParametrizadosPage = lazy(() =>
-  import('./modules/catalogs/ParametrizadosPage').then((m) => ({ default: m.ParametrizadosPage }))
-);
 const HorariosPage = lazy(() => import('./modules/turnos/HorariosPage').then((m) => ({ default: m.HorariosPage })));
 const CortesPage = lazy(() => import('./modules/cortes/CortesPage').then((m) => ({ default: m.CortesPage })));
 const ArticulosPage = lazy(() => import('./modules/articulos/ArticulosPage').then((m) => ({ default: m.ArticulosPage })));
 const VentasPage = lazy(() => import('./modules/ventas/VentasPage').then((m) => ({ default: m.VentasPage })));
 const TesoreriaPage = lazy(() => import('./modules/tesoreria/TesoreriaPage').then((m) => ({ default: m.TesoreriaPage })));
-const JornadasPage = lazy(() => import('./modules/jornadas/JornadasPage').then((m) => ({ default: m.JornadasPage })));
 const EstadisticasPage = lazy(() =>
   import('./modules/estadisticas/EstadisticasPage').then((m) => ({ default: m.EstadisticasPage }))
 );
@@ -229,26 +225,10 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                path: 'parametrizados',
-                element: (
-                  <Lazy>
-                    <ParametrizadosPage />
-                  </Lazy>
-                ),
-              },
-              {
                 path: 'usuarios',
                 element: (
                   <Lazy>
                     <UsersPage />
-                  </Lazy>
-                ),
-              },
-              {
-                path: 'jornadas',
-                element: (
-                  <Lazy>
-                    <JornadasPage />
                   </Lazy>
                 ),
               },
