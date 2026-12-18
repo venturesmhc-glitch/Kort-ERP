@@ -15,9 +15,15 @@ import { formatCurrency } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
+import { usePlan } from '../plan/PlanContext';
+import { StockAlertsSetting } from '../stock-alerts/StockAlertsSetting';
+import { daysRemainingLabel, getStockForecastRequest } from '../stock-alerts/stockAlerts.api';
 
 export function ArticulosPage() {
   const toast = useToast();
+  const { isIntegral } = usePlan();
+  // Plan Integral: dias de stock restante por articulo (ultimos 30 dias de ventas y consumos).
+  const [forecast, setForecast] = useState<Map<string, number | null>>(new Map());
   const [articulos, setArticulos] = useState<Articulo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +46,13 @@ export function ArticulosPage() {
   useEffect(() => {
     loadArticulos();
   }, []);
+
+  useEffect(() => {
+    if (!isIntegral) return;
+    getStockForecastRequest()
+      .then((rows) => setForecast(new Map(rows.map((r) => [r.articleId, r.daysRemaining]))))
+      .catch(() => setForecast(new Map()));
+  }, [isIntegral, articulos]);
 
   async function handleCreate(values: ArticuloFormValues, imagenFile: File | null) {
     const articulo = await createArticuloRequest(values);
@@ -88,6 +101,9 @@ export function ArticulosPage() {
         )}
       </div>
 
+      {/* Parametrizados ya no existe: la configuracion de los avisos vive aca, junto al stock (solo Integral). */}
+      <StockAlertsSetting />
+
       {showForm && <ArticuloForm onSubmit={handleCreate} onCancel={() => setShowForm(false)} />}
 
       {editingArticulo && (
@@ -129,6 +145,7 @@ export function ArticulosPage() {
                 <th>Tipo</th>
                 <th>Precio</th>
                 <th>Stock</th>
+                {isIntegral && <th>Dias de stock</th>}
                 <th></th>
               </tr>
             </thead>
@@ -158,6 +175,11 @@ export function ArticulosPage() {
                       {articulo.stock}
                     </StatusBadge>
                   </td>
+                  {isIntegral && (
+                    <td data-label="Dias de stock">
+                      {forecast.has(articulo.id) ? daysRemainingLabel(forecast.get(articulo.id) ?? null) : '-'}
+                    </td>
+                  )}
                   <td className="data-table-actions" data-label="">
                     <button type="button" onClick={() => setMovementArticulo(articulo)}>
                       Movimiento
@@ -173,7 +195,7 @@ export function ArticulosPage() {
               ))}
               {articulos.length === 0 && (
                 <tr>
-                  <td colSpan={6} data-label="">
+                  <td colSpan={isIntegral ? 7 : 6} data-label="">
                     <EmptyState message="No hay articulos cargados todavia." />
                   </td>
                 </tr>

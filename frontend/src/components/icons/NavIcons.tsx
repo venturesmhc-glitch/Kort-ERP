@@ -197,6 +197,16 @@ export function IconBell(props: IconProps) {
   );
 }
 
+export function IconStockAlert(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 3.2 15.5 14.5h-13z" />
+      <path d="M9 7.5v3.2" />
+      <path d="M9 12.6v.1" />
+    </svg>
+  );
+}
+
 export function IconScissors(props: IconProps) {
   return (
     <svg {...base} {...props}>
