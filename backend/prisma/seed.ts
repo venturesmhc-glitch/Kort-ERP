@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '../src/lib/prisma.js';
-import { runWithTenant } from '../src/lib/tenantContext.js';
+import { getTenantId, runWithTenant } from '../src/lib/tenantContext.js';
 import { seedDefaultParameterCatalogs } from '../src/lib/defaultParameterCatalogs.js';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'] as const;

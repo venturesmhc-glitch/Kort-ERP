@@ -37,3 +37,8 @@ jobs:
 
       - name: Typecheck + build (shared, backend, frontend)
         run: npm run build
+
+      # El build del backend solo cubre src/: sin esto, un error en el seed o en
+      # los scripts recien aparece al correrlos.
+      - name: Typecheck (seed y scripts del backend)
+        run: npm run typecheck -w backend
