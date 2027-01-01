@@ -428,6 +428,10 @@
 }
 
 .wizard-cta {
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
   padding: 17px;
   border-radius: 14px;
   font-size: 15px;
@@ -723,8 +727,8 @@
 .wizard-done-code {
   font-variant-numeric: tabular-nums;
   font-size: 28px;
+  font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--color-accent-ink);
   text-align: center;
 }
 

@@ -964,13 +964,11 @@ button:disabled {
   filter: none;
 }
 
-/* Reset generico para <button type="button"> sueltos (Cancelar, Editar...)
-   que no llevan una clase de componente propia. A proposito NO usa
-   :not(.theme-toggle): un selector con :not(.clase) suma la especificidad
-   de esa clase (0,2,1 en vez de 0,1,1), lo que le ganaba a cualquier
-   .algo.active de dos clases (0,2,0) e impedia que el estado
-   seleccionado de wizard-slot, mobile-tab, etc. se viera. */
-button[type='button'] {
+/* Reset generico para <button type="button"> sueltos (Cancelar, Editar...) que no
+   llevan una clase de componente propia. Va con :where() para que pese lo mismo que
+   "button" a secas: cualquier clase (.button-primary, .toggle-track, .wizard-slot)
+   le gana y conserva su propio fondo, borde y color. */
+button:where([type='button']) {
   background-color: transparent;
   color: var(--color-text);
   border: 1px solid var(--color-border-strong);
@@ -2391,6 +2389,12 @@ button[type='button'] {
 .page-header .dash-quick-actions {
   margin-bottom: 0;
   flex: none;
+}
+
+.page-header .dash-quick-actions > * {
+  flex: none;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .dash-row-clickable {
