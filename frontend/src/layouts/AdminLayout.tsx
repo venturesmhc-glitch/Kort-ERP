@@ -40,8 +40,8 @@ export function AdminLayout() {
   const navigate = useNavigate();
   useBusinessTheme();
   const { isIntegral } = usePlan();
-  // Rediseno (styles/ui-v2.css): formas y tipografia de todo el panel menos la
-  // agenda "Lista viva". Los colores son los mismos en los dos. Va en <html> para que alcance tambien a los dialogos
+  // Rediseno (styles/ui-v2.css): formas y tamanos de todo el panel menos la
+  // agenda "Lista viva". Colores y tipografia son los mismos en los dos. Va en <html> para que alcance tambien a los dialogos
   // (portales).
   const isAgenda = location.pathname.startsWith('/admin/turnos');
   useLayoutEffect(() => {

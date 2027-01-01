@@ -212,7 +212,7 @@
 }
 
 .admin-header-eyebrow {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1178,7 +1178,7 @@ button[type='button'] {
 }
 
 .data-table th {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1582,7 +1582,7 @@ button[type='button'] {
 }
 
 .dash-greeting-date {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--color-text-muted);
   letter-spacing: 0.04em;
@@ -1683,7 +1683,7 @@ button[type='button'] {
 }
 
 .dash-current-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -1762,7 +1762,7 @@ button[type='button'] {
 }
 
 .dash-row-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   color: var(--color-text-muted);
   width: 42px;
@@ -1985,7 +1985,7 @@ button[type='button'] {
 .stats-hero-axis {
   display: flex;
   justify-content: space-between;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   opacity: 0.6;
   margin-top: 4px;
@@ -2106,7 +2106,7 @@ button[type='button'] {
 
   .table-wrap--cards td[data-label]::before {
     content: attr(data-label);
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -2526,7 +2526,7 @@ button[type='button'] {
 .more-group-title {
   margin: 0;
   padding: 2px 10px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -2648,7 +2648,7 @@ button[type='button'] {
 }
 
 .agd-eyebrow {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2662,14 +2662,14 @@ button[type='button'] {
 
 .agd-title {
   margin: 0;
-  font-size: 34px;
+  font-size: 28px;
   line-height: 1.1;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .agd-mono {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
 }
 
@@ -3016,7 +3016,7 @@ button[type='button'] {
   border-radius: 6px;
   background-color: var(--color-accent);
   color: var(--color-accent-contrast);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 600;
 }
@@ -3137,7 +3137,7 @@ button[type='button'] {
 }
 
 .agd-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 15px;
   font-weight: 600;
 }
@@ -3408,7 +3408,7 @@ button[type='button'] {
   }
 
   .agd-dow {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 10px;
     font-weight: 500;
   }
@@ -3644,7 +3644,7 @@ button[type='button'] {
 }
 
 .dr-summary-total {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 20px;
 }
 
@@ -3655,7 +3655,7 @@ button[type='button'] {
 }
 
 .dr-label {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -3785,7 +3785,7 @@ button[type='button'] {
 }
 
 .tp-chip--hora {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   min-width: 68px;
   justify-content: center;
   padding: 0 10px;
@@ -3800,7 +3800,7 @@ button[type='button'] {
 }
 
 .tp-chip-price {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 500;
   opacity: 0.8;
@@ -3830,7 +3830,7 @@ button[type='button'] {
 }
 
 .det-grid dt {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;

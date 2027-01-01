@@ -1,14 +1,13 @@
 /* ====================================================================== */
-/* Kort · rediseno visual (handoff kort-ui-handoff): formas, tamanos y     */
-/* tipografia. Rige con html.ui-v2, que AdminLayout activa en todo el      */
-/* panel menos en la agenda ("Lista viva"), que tiene su propio layout.    */
+/* Kort · rediseno visual (handoff kort-ui-handoff): formas y tamanos.     */
+/* Rige con html.ui-v2, que AdminLayout activa en todo el panel menos en   */
+/* la agenda ("Lista viva"), que tiene su propio layout.                   */
 /*                                                                        */
-/* Aca NO se definen colores: la paleta es una sola para todo el sistema   */
-/* y vive en theme/theme.css (--color-*).                                  */
+/* Aca NO se definen colores ni tipografia: son uno solo para todo el      */
+/* sistema y viven en theme/theme.css (--color-*, --font-sans).            */
 /* ====================================================================== */
 
 :root {
-  --font: 'Manrope', system-ui, sans-serif;
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
@@ -17,13 +16,7 @@
   --tap: 44px;
 }
 
-html.ui-v2 {
-  --font-sans: var(--font);
-}
-
 html.ui-v2 body {
-  font-family: var(--font);
-  -webkit-font-smoothing: antialiased;
   line-height: 1.4;
 }
 
@@ -171,7 +164,6 @@ html.ui-v2 .client-form {
 }
 
 html.ui-v2 .data-table th {
-  font-family: var(--font);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -194,7 +186,6 @@ html.ui-v2 .admin-header-title {
 }
 
 html.ui-v2 .font-mono {
-  font-family: var(--font);
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: -0.02em;
