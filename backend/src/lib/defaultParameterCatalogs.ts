@@ -12,9 +12,9 @@ export const DEFAULT_PARAMETER_CATALOGS = [
     key: 'tipos-corte',
     name: 'Tipos de corte',
     items: [
-      { name: 'Corte clasico' },
+      { name: 'Corte clásico' },
       { name: 'Fade' },
-      { name: 'Diseno' },
+      { name: 'Diseño' },
       { name: 'Barba' },
       { name: 'Combo corte + barba' },
     ],
@@ -22,11 +22,11 @@ export const DEFAULT_PARAMETER_CATALOGS = [
   {
     key: 'tipos-producto',
     name: 'Tipos de producto',
-    items: [{ name: 'Cosmetica' }, { name: 'Indumentaria' }, { name: 'Accesorios' }],
+    items: [{ name: 'Cosmética' }, { name: 'Indumentaria' }, { name: 'Accesorios' }],
   },
   {
     key: 'categorias-costos',
-    name: 'Categorias de costos',
+    name: 'Categorías de costos',
     items: [
       { name: 'Alquiler', description: 'Costo fijo' },
       { name: 'Insumos', description: 'Costo variable' },
@@ -37,7 +37,7 @@ export const DEFAULT_PARAMETER_CATALOGS = [
   },
   {
     key: 'categorias-ingresos',
-    name: 'Categorias de ingresos',
+    name: 'Categorías de ingresos',
     items: [{ name: 'Cortes' }, { name: 'Ventas merchandising' }, { name: 'Otros' }],
   },
 ];
