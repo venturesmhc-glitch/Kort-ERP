@@ -8,6 +8,10 @@
 // Uso:
 //   npm run create-tenant -- --slug mi-barberia --name "Mi Barberia" --email dev@mibarberia.com [--password Secreta123!]
 //
+// La cuenta que se crea es DEV, o sea del equipo de Kort: el --email tiene que
+// ser nuestro, no del cliente (un DEV entra aunque el negocio este suspendido y
+// puede cambiar el plan). Al dueño se le crea un Encargado desde Usuarios.
+//
 // Si no se pasa --password, se genera una temporal y se imprime una sola vez
 // (no se guarda en ningun lado): quien la reciba debe cambiarla despues del
 // primer login.
@@ -42,7 +46,7 @@ function parseArgs(): Args {
   const { slug, name, email, password } = args;
   if (!slug || !name || !email) {
     console.error(
-      'Uso: npm run create-tenant -- --slug <slug> --name "<Nombre>" --email <admin@mail.com> [--password <contrasena>]'
+      'Uso: npm run create-tenant -- --slug <slug> --name "<Nombre>" --email <cuenta-de-kort@mail.com> [--password <contrasena>]'
     );
     process.exit(1);
   }
@@ -89,7 +93,7 @@ async function main() {
     console.log('\nTenant creado:');
     console.log(`  slug:  ${tenant.slug}`);
     console.log(`  id:    ${tenant.id}`);
-    console.log(`  admin: ${devUser.email}`);
+    console.log(`  cuenta Dev (equipo Kort, no es la del cliente): ${devUser.email}`);
     if (!password) {
       console.log(`  password temporal: ${plainPassword}  (cambiarla despues del primer login)`);
     }

@@ -25,6 +25,12 @@ declare global {
 
 export const TENANT_SUSPENDED_MESSAGE = 'El negocio esta suspendido. Contactate con Kort.';
 
+// Suspender un negocio deja afuera a su gente, no al equipo de Kort (rol DEV),
+// que tiene que poder entrar a revisarlo o resolver el problema.
+export function isBlockedBySuspension(account: { role: Role; tenant: { active: boolean } }): boolean {
+  return !account.tenant.active && account.role !== 'DEV';
+}
+
 interface TokenPayload {
   sub: string;
   role: Role;
@@ -61,7 +67,7 @@ export const verifyToken = asyncHandler(async (req: Request, _res: Response, nex
   if (!account || !account.active || account.tenantId !== payload.tenantId) {
     throw new UnauthorizedError('Tu usuario ya no tiene acceso');
   }
-  if (!account.tenant.active) {
+  if (isBlockedBySuspension(account)) {
     throw new UnauthorizedError(TENANT_SUSPENDED_MESSAGE);
   }
 

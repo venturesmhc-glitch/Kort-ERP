@@ -36,9 +36,16 @@ describe('verifyToken', () => {
     expect((await run()).error?.message).toContain('ya no tiene acceso');
   });
 
-  it('corta a un negocio suspendido', async () => {
-    findUnique.mockResolvedValue({ ...account, tenant: { active: false } });
+  it.each(['ENCARGADO', 'BARBERO'])('un negocio suspendido deja afuera a %s', async (role) => {
+    findUnique.mockResolvedValue({ ...account, role, tenant: { active: false } });
     expect((await run()).error?.message).toContain('suspendido');
+  });
+
+  it('el equipo de Kort (DEV) puede entrar a un negocio suspendido', async () => {
+    findUnique.mockResolvedValue({ ...account, role: 'DEV', tenant: { active: false } });
+    const { req, error } = await run();
+    expect(error).toBeUndefined();
+    expect(req.user?.role).toBe('DEV');
   });
 
   it('usa el rol actual y no el del token', async () => {

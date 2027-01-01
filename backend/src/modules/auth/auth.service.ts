@@ -3,7 +3,7 @@ import jwt, { type SignOptions } from 'jsonwebtoken';
 import { prismaUnscoped } from '../../lib/prisma.js';
 import { env } from '../../config/env.js';
 import { ForbiddenError, UnauthorizedError } from '../../utils/errors.js';
-import { TENANT_SUSPENDED_MESSAGE } from '../../middleware/auth.js';
+import { isBlockedBySuspension, TENANT_SUSPENDED_MESSAGE } from '../../middleware/auth.js';
 import { runWithTenant } from '../../lib/tenantContext.js';
 import { WorkSessionService } from '../workshifts/workshifts.service.js';
 import type { LoginInput } from './auth.schema.js';
@@ -43,7 +43,7 @@ export async function login({ email, password }: LoginInput) {
 
   // Recien despues de validar la clave: no se le cuenta a cualquiera que el
   // negocio esta suspendido.
-  if (!user.tenant.active) {
+  if (isBlockedBySuspension(user)) {
     throw new ForbiddenError(TENANT_SUSPENDED_MESSAGE);
   }
 
