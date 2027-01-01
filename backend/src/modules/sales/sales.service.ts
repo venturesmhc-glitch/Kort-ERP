@@ -10,6 +10,7 @@ import { calculateDiscountAmount, incrementUsesCount, resolveEligibleDiscount } 
 import { recordClientActivity } from '../loyalty/loyalty.service.js';
 import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
 import { businessDayFilter } from '../../utils/businessTime.js';
+import { CHARGED_SALE_STATUSES } from './sales.status.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type { CreateSaleInput, ListSalesQuery } from './sales.schema.js';
 
@@ -122,22 +123,25 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
   return sale;
 }
 
+// Ventas cobradas. totalAmount es la suma de TODO lo filtrado, no solo de la
+// pagina devuelta.
 export async function listSales(filters: ListSalesQuery) {
   const where: Prisma.SaleWhereInput = {
+    status: { in: CHARGED_SALE_STATUSES },
     sellerId: filters.sellerId,
     items: filters.articleId ? { some: { articleId: filters.articleId } } : undefined,
     createdAt: businessDayFilter(filters.dateFrom, filters.dateTo),
   };
 
-  const [items, total] = await Promise.all([
+  const [items, totals] = await Promise.all([
     prisma.sale.findMany({
       where,
       include: SALE_INCLUDE,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       ...paginationSkipTake(filters),
     }),
-    prisma.sale.count({ where }),
+    prisma.sale.aggregate({ where, _count: { _all: true }, _sum: { totalAmount: true } }),
   ]);
 
-  return toPaginated(items, total, filters);
+  return { ...toPaginated(items, totals._count._all, filters), totalAmount: totals._sum.totalAmount ?? 0 };
 }

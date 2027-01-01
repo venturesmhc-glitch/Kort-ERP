@@ -6,6 +6,7 @@ import {
   getBarberStatsHandler,
   getClientStatsHandler,
   getCutStatsHandler,
+  getRevenueStatsHandler,
   getSaleStatsHandler,
 } from './stats.controller.js';
 
@@ -16,4 +17,5 @@ statsRouter.use(verifyToken, authorize('DEV', 'ENCARGADO'));
 statsRouter.get('/clients', asyncHandler(getClientStatsHandler));
 statsRouter.get('/barbers', asyncHandler(getBarberStatsHandler));
 statsRouter.get('/cuts', asyncHandler(getCutStatsHandler));
+statsRouter.get('/revenue', asyncHandler(getRevenueStatsHandler));
 statsRouter.get('/sales', asyncHandler(getSaleStatsHandler));

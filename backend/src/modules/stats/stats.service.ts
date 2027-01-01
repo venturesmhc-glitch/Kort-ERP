@@ -1,6 +1,8 @@
 import { prisma } from '../../lib/prisma.js';
 import { getWorkedHoursReport } from '../workshifts/workshifts.service.js';
 import { businessDayKey, reportRange } from '../../utils/businessTime.js';
+import { CHARGED_SALE_STATUSES } from '../sales/sales.status.js';
+import { summarizeRevenue } from './stats.revenue.js';
 import type { StatsQuery } from './stats.schema.js';
 
 // Clientes: altas por dia en el periodo + nuevos vs. recurrentes entre los
@@ -140,35 +142,35 @@ export async function getCutStats(query: StatsQuery) {
   };
 }
 
-// Ventas: totales por dia, por articulo y por categoria de producto
+// Facturacion del periodo: lo cobrado por cortes y productos (ver stats.revenue.ts).
+export async function getRevenueStats(query: StatsQuery) {
+  const { from, to } = reportRange(query);
+  const entries = await prisma.treasuryEntry.findMany({
+    where: { type: 'INCOME', source: { in: ['CUT', 'SALE'] }, entryDate: { gte: from, lte: to } },
+    select: { amount: true, entryDate: true, source: true },
+  });
+  return { from: businessDayKey(from), to: businessDayKey(to), ...summarizeRevenue(entries) };
+}
+
+// Ventas de productos ya cobradas: por articulo y por categoria de producto
 // (Parametrizados). La agrupacion por categoria no la soporta groupBy de
 // Prisma (es un campo de una relacion de dos saltos: SaleItem -> Article ->
 // ParameterItem), asi que se resuelve en JS igual que en Tesoreria.
 export async function getSaleStats(query: StatsQuery) {
   const { from, to } = reportRange(query);
+  const sale = { createdAt: { gte: from, lte: to }, status: { in: CHARGED_SALE_STATUSES } };
 
-  const [sales, porArticuloGroup, itemsConCategoria] = await Promise.all([
-    prisma.sale.findMany({
-      where: { createdAt: { gte: from, lte: to } },
-      select: { createdAt: true, totalAmount: true },
-    }),
+  const [porArticuloGroup, itemsConCategoria] = await Promise.all([
     prisma.saleItem.groupBy({
       by: ['articleId'],
-      where: { sale: { createdAt: { gte: from, lte: to } } },
+      where: { sale },
       _sum: { subtotal: true, quantity: true },
     }),
     prisma.saleItem.findMany({
-      where: { sale: { createdAt: { gte: from, lte: to } } },
+      where: { sale },
       select: { subtotal: true, article: { select: { tipoProducto: { select: { id: true, name: true } } } } },
     }),
   ]);
-
-  const totalPorDia = new Map<string, number>();
-  let totalVentas = 0;
-  for (const sale of sales) {
-    totalPorDia.set(businessDayKey(sale.createdAt), (totalPorDia.get(businessDayKey(sale.createdAt)) ?? 0) + sale.totalAmount);
-    totalVentas += sale.totalAmount;
-  }
 
   const articleIds = porArticuloGroup.map((a) => a.articleId);
   const articles = articleIds.length
@@ -191,10 +193,6 @@ export async function getSaleStats(query: StatsQuery) {
   return {
     from: businessDayKey(from),
     to: businessDayKey(to),
-    totalVentas,
-    serieDiaria: [...totalPorDia.entries()]
-      .map(([date, total]) => ({ date, total }))
-      .sort((a, b) => a.date.localeCompare(b.date)),
     porArticulo: porArticuloGroup.map((a) => ({
       articleId: a.articleId,
       articleNombre: nombreByArticleId.get(a.articleId) ?? 'Desconocido',

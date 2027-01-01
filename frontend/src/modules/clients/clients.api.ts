@@ -1,26 +1,18 @@
 import { apiRequest } from '../../lib/apiClient';
+import type { Page } from '../../lib/usePagedList';
 import type { Client, ClientInput } from './clients.types';
-
-export interface ClientPage {
-  items: Client[];
-  total: number;
-  page: number;
-  totalPages: number;
-}
-
-const CLIENTS_PAGE_SIZE = 50;
 
 // q busca por nombre, apellido o telefono en TODOS los clientes, no solo en la
 // pagina cargada. inactiveDays: los que vinieron alguna vez pero no en los
 // ultimos N dias (recontacto).
-export function listClientsRequest(options: { page?: number; q?: string; inactiveDays?: number } = {}) {
+export function listClientsRequest(options: { page: number; pageSize: number; q?: string; inactiveDays?: number }) {
   const params = new URLSearchParams({
-    page: String(options.page ?? 1),
-    pageSize: String(CLIENTS_PAGE_SIZE),
+    page: String(options.page),
+    pageSize: String(options.pageSize),
   });
   if (options.q) params.set('q', options.q);
   if (options.inactiveDays) params.set('inactiveDays', String(options.inactiveDays));
-  return apiRequest<ClientPage>(`/clients?${params}`);
+  return apiRequest<Page<Client>>(`/clients?${params}`);
 }
 
 export function createClientRequest(input: ClientInput) {

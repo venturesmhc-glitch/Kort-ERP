@@ -1,5 +1,5 @@
 import { apiRequest } from '../../lib/apiClient';
-import type { BarberStat, ClientStats, CutStats, SaleStats } from './estadisticas.types';
+import type { BarberStat, ClientStats, CutStats, RevenueStats, SaleStats } from './estadisticas.types';
 
 export interface StatsFiltros {
   fechaDesde?: string;
@@ -24,6 +24,10 @@ export function getBarberStatsRequest(filtros: StatsFiltros = {}): Promise<Barbe
 
 export function getCutStatsRequest(filtros: StatsFiltros = {}): Promise<CutStats> {
   return apiRequest<CutStats>(`/stats/cuts${buildQuery(filtros)}`);
+}
+
+export function getRevenueStatsRequest(filtros: StatsFiltros = {}): Promise<RevenueStats> {
+  return apiRequest<RevenueStats>(`/stats/revenue${buildQuery(filtros)}`);
 }
 
 export function getSaleStatsRequest(filtros: StatsFiltros = {}): Promise<SaleStats> {

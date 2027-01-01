@@ -11,6 +11,7 @@ import { MovimientoForm } from './MovimientoForm';
 import { MOVIMIENTO_SOURCE_LABELS, MOVIMIENTO_TIPO_LABELS, type Movimiento, type MovimientoTipoUI } from './tesoreria.types';
 import type { MovimientoFormValues } from './tesoreria.schema';
 import { BarChart } from '../../components/BarChart';
+import { HorizontalBars } from '../../components/HorizontalBars';
 import { formatCurrency, formatDate, todayIso, toLocalIso } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
@@ -190,9 +191,8 @@ export function TesoreriaPage() {
           {resumen.categoryBreakdown.length > 0 && (
             <div className="card">
               <h2>Por categoria</h2>
-              <BarChart
+              <HorizontalBars
                 data={resumen.categoryBreakdown.map((c) => ({ label: c.categoryName, value: c.total }))}
-                color="var(--color-accent)"
                 formatValue={formatCurrency}
               />
             </div>

@@ -12,11 +12,17 @@ interface BarChartProps {
 const VIEW_WIDTH = 300;
 const VIEW_HEIGHT = 160;
 const BOTTOM_MARGIN = 24;
+const MAX_LABELS = 6;
 
 export function BarChart({ data, color = 'var(--color-primary)', formatValue }: BarChartProps) {
   const max = Math.max(1, ...data.map((d) => d.value));
   const usableWidth = VIEW_WIDTH - 10;
   const barSlot = usableWidth / Math.max(data.length, 1);
+  // Con muchas barras (un mes dia por dia) los textos se pisan: se rotula una
+  // de cada tantas y solo el valor mas alto. El resto se ve al pasar el mouse.
+  const labelStep = Math.ceil(data.length / MAX_LABELS);
+  const maxIndex = data.findIndex((d) => d.value === max);
+  const format = (value: number) => (formatValue ? formatValue(value) : String(value));
 
   return (
     <svg
@@ -39,19 +45,37 @@ export function BarChart({ data, color = 'var(--color-primary)', formatValue }: 
         const y = VIEW_HEIGHT - BOTTOM_MARGIN - barHeight;
         return (
           <g key={d.label}>
+            <title>{`${d.label}: ${format(d.value)}`}</title>
+            <rect
+              x={5 + i * barSlot}
+              y={0}
+              width={barSlot}
+              height={VIEW_HEIGHT}
+              fill="transparent"
+            />
             <rect x={x} y={y} width={width} height={barHeight} fill={color} rx={2} />
-            <text x={x + width / 2} y={y - 4} fontSize="8" textAnchor="middle" fill="var(--color-text)">
-              {formatValue ? formatValue(d.value) : d.value}
-            </text>
-            <text
-              x={x + width / 2}
-              y={VIEW_HEIGHT - BOTTOM_MARGIN + 12}
-              fontSize="8"
-              textAnchor="middle"
-              fill="var(--color-text-muted)"
-            >
-              {d.label}
-            </text>
+            {(labelStep === 1 || i === maxIndex) && (
+              <text
+                x={x + width / 2}
+                y={y - 4}
+                fontSize="10"
+                textAnchor="middle"
+                fill="var(--color-text)"
+              >
+                {format(d.value)}
+              </text>
+            )}
+            {i % labelStep === 0 && (
+              <text
+                x={x + width / 2}
+                y={VIEW_HEIGHT - BOTTOM_MARGIN + 14}
+                fontSize="10"
+                textAnchor="middle"
+                fill="var(--color-text-muted)"
+              >
+                {d.label}
+              </text>
+            )}
           </g>
         );
       })}

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { dateRangeQuerySchema } from '../../utils/dateRange.js';
+import { paginationQuerySchema } from '../../utils/pagination.js';
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,3 +42,7 @@ export const createCutSchema = z.object({
 });
 
 export type CreateCutInput = z.infer<typeof createCutSchema>;
+
+export const cutHistoryQuerySchema = paginationQuerySchema.merge(dateRangeQuerySchema);
+
+export type CutHistoryQuery = z.infer<typeof cutHistoryQuerySchema>;

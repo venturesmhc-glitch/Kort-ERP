@@ -11,7 +11,8 @@ import { scheduleReviewRequest } from '../notifications/clientMessages.service.j
 import type { AuthUser } from '../../middleware/auth.js';
 import { businessDateTime } from '../../utils/businessTime.js';
 import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
-import type { CreateCutInput } from './cuts.schema.js';
+import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
+import type { CreateCutInput, CutHistoryQuery } from './cuts.schema.js';
 import { normalizeTip, type TipInput } from './cuts.tip.js';
 
 const CUT_INCLUDE = {
@@ -228,16 +229,34 @@ export async function createCutFromAppointment(
   }
 }
 
+// Un barbero solo ve sus propios cortes.
+function visibleCuts(user: AuthUser, range: DateRangeQuery): Prisma.CutWhereInput {
+  return { barberoId: user.role === 'BARBERO' ? user.id : undefined, cutAt: toDateFilter(range) };
+}
+
+// Todos los cortes de un rango corto (Inicio, Agenda). Para recorrer el
+// historial completo esta listCutHistory.
 export function listCuts(user: AuthUser, range: DateRangeQuery = {}) {
-  const cutAt = toDateFilter(range);
   return prisma.cut.findMany({
-    where: {
-      ...(user.role === 'BARBERO' ? { barberoId: user.id } : {}),
-      ...(cutAt ? { cutAt } : {}),
-    },
+    where: visibleCuts(user, range),
     include: CUT_INCLUDE,
     orderBy: { cutAt: 'desc' },
   });
+}
+
+// Historial paginado, del mas nuevo al mas viejo.
+export async function listCutHistory(user: AuthUser, query: CutHistoryQuery) {
+  const where = visibleCuts(user, query);
+  const [items, total] = await Promise.all([
+    prisma.cut.findMany({
+      where,
+      include: CUT_INCLUDE,
+      orderBy: [{ cutAt: 'desc' }, { id: 'asc' }],
+      ...paginationSkipTake(query),
+    }),
+    prisma.cut.count({ where }),
+  ]);
+  return toPaginated(items, total, query);
 }
 
 export async function deleteCut(id: string) {
