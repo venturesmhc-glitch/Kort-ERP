@@ -267,7 +267,7 @@ function PurchaseOrderDetailPageContent() {
 
 export function PurchaseOrderDetailPage() {
   return (
-    <PlanGate feature="Las ordenes de compra">
+    <PlanGate feature="Las órdenes de compra">
       <PurchaseOrderDetailPageContent />
     </PlanGate>
   );

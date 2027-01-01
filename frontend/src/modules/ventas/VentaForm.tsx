@@ -254,7 +254,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
           id="discountCode"
           value={discountCode}
           onChange={(e) => setDiscountCode(e.target.value)}
-          placeholder="CODIGO"
+          placeholder="CÓDIGO"
         />
         <button
           type="button"

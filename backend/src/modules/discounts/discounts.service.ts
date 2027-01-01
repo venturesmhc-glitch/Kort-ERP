@@ -30,7 +30,7 @@ async function generateUniqueCode(): Promise<string> {
       return code;
     }
   }
-  throw new AppError('No se pudo generar un codigo unico, intenta nuevamente');
+  throw new AppError('No se pudo generar un código único, intentá nuevamente');
 }
 
 function assertDiscountBusinessRules(data: {
@@ -53,7 +53,7 @@ function assertDiscountBusinessRules(data: {
   // Merch (filtran Article) - un cupon de Cortes discrimina un solo servicio,
   // no una lista de items.
   if (data.scope === 'CORTES' && (data.applicableItems.length > 0 || data.applicableCategories.length > 0)) {
-    throw new AppError('Los cupones de cortes no pueden restringir por articulos o categorias');
+    throw new AppError('Los cupones de cortes no pueden restringir por artículos o categorías');
   }
 }
 
@@ -65,7 +65,7 @@ async function assertApplicableRefs(applicableItems?: string[], applicableCatego
     const ids = [...new Set(applicableItems)];
     const count = await prisma.article.count({ where: { id: { in: ids } } });
     if (count !== ids.length) {
-      throw new NotFoundError('Alguno de los articulos seleccionados no existe');
+      throw new NotFoundError('Alguno de los artículos seleccionados no existe');
     }
   }
 
@@ -75,7 +75,7 @@ async function assertApplicableRefs(applicableItems?: string[], applicableCatego
       where: { id: { in: ids }, deletedAt: null, category: { key: 'tipos-producto' } },
     });
     if (count !== ids.length) {
-      throw new NotFoundError('Alguna de las categorias seleccionadas no existe');
+      throw new NotFoundError('Alguna de las categorías seleccionadas no existe');
     }
   }
 }
@@ -87,7 +87,7 @@ export function listDiscounts() {
 export async function getDiscount(id: string) {
   const discount = await prisma.discount.findFirst({ where: { id, deletedAt: null } });
   if (!discount) {
-    throw new NotFoundError('Cupon no encontrado');
+    throw new NotFoundError('Cupón no encontrado');
   }
   return discount;
 }
@@ -109,7 +109,7 @@ export async function createDiscount(input: CreateDiscountInput) {
   if (input.code) {
     const existing = await prisma.discount.findFirst({ where: { code } });
     if (existing) {
-      throw new ConflictError('Ya existe un cupon con ese codigo');
+      throw new ConflictError('Ya existe un cupón con ese código');
     }
   }
 
@@ -152,7 +152,7 @@ export async function updateDiscount(id: string, input: UpdateDiscountInput) {
   if (code && code !== discount.code) {
     const existing = await prisma.discount.findFirst({ where: { code } });
     if (existing) {
-      throw new ConflictError('Ya existe un cupon con ese codigo');
+      throw new ConflictError('Ya existe un cupón con ese código');
     }
   } else {
     code = undefined;
@@ -259,7 +259,7 @@ async function priceMerchItems(
   for (const item of items) {
     const article = articleMap.get(item.articleId);
     if (!article || !article.active) {
-      throw new NotFoundError(`Articulo no encontrado o inactivo: ${item.articleId}`);
+      throw new NotFoundError(`Artículo no encontrado o inactivo: ${item.articleId}`);
     }
   }
 
@@ -286,16 +286,16 @@ export async function resolveEligibleDiscount(code: string, now: Date = new Date
     where: { code: normalizeCode(code), deletedAt: null },
   });
   if (!discount) {
-    return { ok: false, reason: 'Cupon inexistente' };
+    return { ok: false, reason: 'Cupón inexistente' };
   }
 
   const expired = (discount.validFrom && discount.validFrom > now) || (discount.validUntil && discount.validUntil < now);
   if (!discount.isActive || expired) {
-    return { ok: false, reason: 'Cupon inactivo o expirado' };
+    return { ok: false, reason: 'Cupón inactivo o expirado' };
   }
 
   if (discount.maxUses !== null && discount.usesCount >= discount.maxUses) {
-    return { ok: false, reason: 'Cupon con usos agotados' };
+    return { ok: false, reason: 'Cupón con usos agotados' };
   }
 
   return { ok: true, discount };
@@ -395,13 +395,13 @@ export async function validateDiscount(input: ValidateDiscountInput): Promise<Va
       if (price <= 0) {
         reason = reason ?? 'Este tipo de corte no tiene precio configurado';
       } else if (discount.minOrderAmount !== null && price < discount.minOrderAmount) {
-        reason = reason ?? 'No se alcanzo el monto minimo de compra para este cupon';
+        reason = reason ?? 'No se alcanzó el monto mínimo de compra para este cupón';
       } else {
         const discountAmount = calculateCorteDiscountAmount(discount, price);
         corte = { subtotal: price, discountAmount, total: price - discountAmount };
       }
     } else {
-      reason = reason ?? 'Este cupon no aplica a turnos';
+      reason = reason ?? 'Este cupón no aplica a turnos';
     }
   }
 
@@ -413,7 +413,7 @@ export async function validateDiscount(input: ValidateDiscountInput): Promise<Va
       const priced = saleItems ?? (await priceMerchItems(input.items!));
       const cartTotal = merchSale ? merchSale.totalAmount : priced.reduce((sum, item) => sum + item.subtotal, 0);
       if (discount.minOrderAmount !== null && cartTotal < discount.minOrderAmount) {
-        reason = reason ?? 'No se alcanzo el monto minimo de compra para este cupon';
+        reason = reason ?? 'No se alcanzó el monto mínimo de compra para este cupón';
       } else if (fixedAmountConsumedByCorte) {
         merch = { subtotal: cartTotal, discountAmount: 0, total: cartTotal };
       } else {
@@ -421,12 +421,12 @@ export async function validateDiscount(input: ValidateDiscountInput): Promise<Va
         merch = { subtotal: cartTotal, discountAmount, total: cartTotal - discountAmount };
       }
     } else {
-      reason = reason ?? 'Este cupon no aplica a productos';
+      reason = reason ?? 'Este cupón no aplica a productos';
     }
   }
 
   if (!merch && !corte) {
-    return { valid: false, reason: reason ?? 'Cupon no aplicable' };
+    return { valid: false, reason: reason ?? 'Cupón no aplicable' };
   }
 
   return {

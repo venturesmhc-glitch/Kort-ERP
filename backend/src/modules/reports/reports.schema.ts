@@ -9,8 +9,8 @@ export const stockReportQuerySchema = z.object({
 });
 
 export const dateRangeQuerySchema = z.object({
-  dateFrom: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
-  dateTo: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
+  dateFrom: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)').optional(),
+  dateTo: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)').optional(),
 });
 
 export const ventasCortesQuerySchema = dateRangeQuerySchema.extend({

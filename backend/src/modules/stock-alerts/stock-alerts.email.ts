@@ -21,9 +21,9 @@ export function escapeHtml(value: string): string {
 
 function daysLabel(days: number | null | undefined): string {
   if (days === undefined) return '';
-  if (days === null) return ' · sin ventas en 30 dias';
+  if (days === null) return ' · sin ventas en 30 días';
   if (days === 0) return ' · se agoto';
-  return ` · alcanza para ~${days} dia${days === 1 ? '' : 's'}`;
+  return ` · alcanza para ~${days} día${days === 1 ? '' : 's'}`;
 }
 
 function listHtml(items: AlertEmailArticle[]): string {
@@ -31,17 +31,17 @@ function listHtml(items: AlertEmailArticle[]): string {
     .map(
       (a) =>
         `<li><strong>${escapeHtml(a.name)}</strong>: quedan ${a.stock}` +
-        `${a.stockCritico !== null ? ` (critico: ${a.stockCritico})` : ''}${daysLabel(a.daysRemaining)}</li>`
+        `${a.stockCritico !== null ? ` (crítico: ${a.stockCritico})` : ''}${daysLabel(a.daysRemaining)}</li>`
     )
     .join('')}</ul>`;
 }
 
 export function buildCriticalEmail(businessName: string, items: AlertEmailArticle[]) {
   return {
-    subject: `${items.length === 1 ? '1 articulo llego' : `${items.length} articulos llegaron`} a stock critico - ${businessName}`,
+    subject: `${items.length === 1 ? '1 artículo llegó' : `${items.length} artículos llegaron`} a stock crítico - ${businessName}`,
     html:
-      `<p>Hola! En <strong>${escapeHtml(businessName)}</strong> estos articulos cruzaron el stock critico:</p>` +
-      `${listHtml(items)}<p>Revisa el centro de alertas de Kort para armar la orden de compra.</p>`,
+      `<p>Hola! En <strong>${escapeHtml(businessName)}</strong> estos artículos cruzaron el stock crítico:</p>` +
+      `${listHtml(items)}<p>Revisá el centro de alertas de Kort para armar la orden de compra.</p>`,
   };
 }
 
@@ -49,11 +49,11 @@ export function buildDigestEmail(businessName: string, items: AlertEmailArticle[
   const critical = items.filter((i) => i.level === 'critico');
   const low = items.filter((i) => i.level === 'bajo');
   return {
-    subject: `Resumen de stock: ${critical.length} critico${critical.length === 1 ? '' : 's'}, ${low.length} en minimo - ${businessName}`,
+    subject: `Resumen de stock: ${critical.length} crítico${critical.length === 1 ? '' : 's'}, ${low.length} en mínimo - ${businessName}`,
     html:
       `<p>Resumen diario de stock de <strong>${escapeHtml(businessName)}</strong>.</p>` +
-      (critical.length ? `<h3>Criticos</h3>${listHtml(critical)}` : '') +
-      (low.length ? `<h3>Por debajo del minimo</h3>${listHtml(low)}` : '') +
-      '<p>Podes crear las ordenes de compra desde el centro de alertas de Kort.</p>',
+      (critical.length ? `<h3>Críticos</h3>${listHtml(critical)}` : '') +
+      (low.length ? `<h3>Por debajo del mínimo</h3>${listHtml(low)}` : '') +
+      '<p>Podés crear las órdenes de compra desde el centro de alertas de Kort.</p>',
   };
 }

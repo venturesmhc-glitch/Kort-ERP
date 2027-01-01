@@ -162,21 +162,21 @@ export function TesoreriaPage() {
             <h2>Punto de equilibrio</h2>
             {breakeven.breakevenRevenue !== null ? (
               <p className="text-muted">
-                Ingreso minimo estimado para no estar en perdida en el periodo:{' '}
-                <strong>{formatCurrency(breakeven.breakevenRevenue)}</strong> (margen de contribucion
+                Ingreso mínimo estimado para no estar en pérdida en el período:{' '}
+                <strong>{formatCurrency(breakeven.breakevenRevenue)}</strong> (margen de contribución
                 aproximado: {((breakeven.contributionMarginRatio ?? 0) * 100).toFixed(1)}%).
               </p>
             ) : (
               <p className="text-muted">
-                Con los costos variables cargados en el periodo, el margen de contribucion es nulo o
-                negativo - no hay un ingreso objetivo finito. Revisa la carga de costos variables.
+                Con los costos variables cargados en el período, el margen de contribución es nulo o
+                negativo - no hay un ingreso objetivo finito. Revisá la carga de costos variables.
               </p>
             )}
             <p className="text-muted">
-              Calculo aproximado sobre los movimientos del periodo (no hay costo real por
-              articulo/corte todavia): asume que el costo variable escala con el ingreso.
+              Cálculo aproximado sobre los movimientos del período (no hay costo real por
+              artículo/corte todavía): asume que el costo variable escala con el ingreso.
               {breakeven.reachedAt
-                ? ` El acumulado del período paso a favor el ${formatDate(breakeven.reachedAt)}.`
+                ? ` El acumulado del período pasó a favor el ${formatDate(breakeven.reachedAt)}.`
                 : ' Los ingresos acumulados todavía no superaron a los costos acumulados en este período.'}
             </p>
             <BarChart
@@ -192,7 +192,7 @@ export function TesoreriaPage() {
 
           {resumen.categoryBreakdown.length > 0 && (
             <div className="card">
-              <h2>Por categoria</h2>
+              <h2>Por categoría</h2>
               <HorizontalBars
                 data={resumen.categoryBreakdown.map((c) => ({ label: c.categoryName, value: c.total }))}
                 formatValue={formatCurrency}
@@ -215,7 +215,7 @@ export function TesoreriaPage() {
                 <tr>
                   <th>Fecha</th>
                   <th>Tipo</th>
-                  <th>Categoria</th>
+                  <th>Categoría</th>
                   <th>Descripción</th>
                   <th>Origen</th>
                   <th>Monto</th>

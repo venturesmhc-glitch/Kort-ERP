@@ -23,7 +23,7 @@ declare global {
   }
 }
 
-export const TENANT_SUSPENDED_MESSAGE = 'El negocio esta suspendido. Contactate con Kort.';
+export const TENANT_SUSPENDED_MESSAGE = 'El negocio está suspendido. Contactate con Kort.';
 
 // Suspender un negocio deja afuera a su gente, no al equipo de Kort (rol DEV),
 // que tiene que poder entrar a revisarlo o resolver el problema.
@@ -49,13 +49,13 @@ export const verifyToken = asyncHandler(async (req: Request, _res: Response, nex
   try {
     payload = jwt.verify(token, env.jwtSecret) as TokenPayload;
   } catch {
-    throw new UnauthorizedError('Token invalido o expirado');
+    throw new UnauthorizedError('Token inválido o expirado');
   }
 
   if (!payload.tenantId) {
     // Token emitido antes de multi-tenancy (sin tenantId): se trata como
     // invalido en vez de asumir un tenant por defecto, para no mezclar datos.
-    throw new UnauthorizedError('Token invalido o expirado');
+    throw new UnauthorizedError('Token inválido o expirado');
   }
 
   // El token dura horas: la cuenta, el negocio y el rol se confirman en cada

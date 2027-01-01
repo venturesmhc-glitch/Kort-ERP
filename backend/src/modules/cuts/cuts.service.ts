@@ -72,7 +72,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
   const price = input.price ?? tipoCorte.price ?? undefined;
   if (!price || price <= 0) {
     throw new ConflictError(
-      'Este tipo de corte no tiene precio configurado en Parametrizados, ingresa uno manualmente'
+      'Este tipo de corte no tiene precio configurado en Parametrizados, ingresá uno manualmente'
     );
   }
 
@@ -263,7 +263,7 @@ export async function deleteCut(id: string) {
   // Ya liquidado (pagado al barbero): borrarlo dejaria la liquidacion cerrada
   // con importes que no coinciden con los cortes que la componen.
   if (cut.liquidationId) {
-    throw new ConflictError('Este corte ya fue incluido en una liquidacion pagada, no se puede eliminar');
+    throw new ConflictError('Este corte ya fue incluido en una liquidación pagada, no se puede eliminar');
   }
   // La FK de treasury_entries.cutId es ON DELETE SET NULL: sin este paso el
   // ingreso automatico del corte queda huerfano (desvinculado pero sumando

@@ -127,7 +127,7 @@ export function BusinessSettingsPage() {
         <h1>Datos del negocio</h1>
       </div>
       <p className="text-muted">
-        Nombre, contacto y colores de marca que se muestran en la landing publica (inicio, turnos,
+        Nombre, contacto y colores de marca que se muestran en la landing pública (inicio, turnos,
         tienda y contacto) y en el encabezado de los reportes en PDF y Excel.
       </p>
 
@@ -215,8 +215,8 @@ export function BusinessSettingsPage() {
           }
         />
         <p className="text-muted">
-          Para marcar el punto exacto del local: en Google Maps toca Compartir y pega el link aca. Se usa en el mapa y
-          en "Como llegar" del sitio publico; sin link se busca por la direccion.
+          Para marcar el punto exacto del local: en Google Maps tocá Compartir y pegá el link acá. Se usa en el mapa y
+          en "Cómo llegar" del sitio público; sin link se busca por la dirección.
         </p>
         {issues?.some((issue) => issue.path.join('.') === 'contact.mapUrl') && (
           <p className="form-error">{issues.find((issue) => issue.path.join('.') === 'contact.mapUrl')?.message}</p>

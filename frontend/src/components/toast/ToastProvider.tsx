@@ -52,7 +52,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               className="toast-close"
               onClick={() => dismiss(toast.id)}
-              aria-label="Cerrar notificacion"
+              aria-label="Cerrar notificación"
             >
               ×
             </button>

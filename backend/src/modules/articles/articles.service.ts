@@ -22,7 +22,7 @@ export function listArticles() {
 export async function getArticle(id: string) {
   const article = await prisma.article.findUnique({ where: { id }, include: ARTICLE_INCLUDE });
   if (!article) {
-    throw new NotFoundError('Articulo no encontrado');
+    throw new NotFoundError('Artículo no encontrado');
   }
   return article;
 }

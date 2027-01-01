@@ -109,12 +109,12 @@ export function ClientsPage() {
     if (!input) return;
     const points = Number(input);
     if (!Number.isInteger(points) || points <= 0) {
-      toast.error('Ingresa una cantidad de puntos valida');
+      toast.error('Ingresá una cantidad de puntos válida');
       return;
     }
     try {
       const discount = await redeemLoyaltyPointsRequest(client.id, points);
-      toast.success(`Cupon generado: ${discount.code} ($${discount.value} de descuento)`);
+      toast.success(`Cupón generado: ${discount.code} ($${discount.value} de descuento)`);
       await refresh();
     } catch (err) {
       toast.error(getErrorMessage(err, 'No se pudo canjear los puntos'));

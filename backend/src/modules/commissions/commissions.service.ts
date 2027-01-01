@@ -267,7 +267,7 @@ export async function closeLiquidation(input: CloseLiquidationInput, user: AuthU
       }),
     ]);
     if (cuts.length === 0 && sales.length === 0) {
-      throw new ConflictError('No hay cortes ni ventas pendientes de liquidar para ese barbero en el periodo');
+      throw new ConflictError('No hay cortes ni ventas pendientes de liquidar para ese barbero en el período');
     }
 
     const rate = (await loadRates(tx, [barbero.id])).get(barbero.id)!;
@@ -308,7 +308,7 @@ export async function closeLiquidation(input: CloseLiquidationInput, user: AuthU
         claimed += result.count;
       }
       if (claimed !== commissions.size) {
-        throw new ConflictError('Otra liquidacion tomo estos cortes al mismo tiempo, volve a intentar');
+        throw new ConflictError('Otra liquidación tomó estos cortes al mismo tiempo, volvé a intentar');
       }
     }
     await claim('cut', calc.cutCommissions);
@@ -317,7 +317,7 @@ export async function closeLiquidation(input: CloseLiquidationInput, user: AuthU
     await TreasuryService.recordExpenseFromLiquidation(tx, {
       id: liquidation.id,
       totalToPay: calc.totalToPay,
-      description: `Liquidacion ${fullName(barbero)} ${input.desde} a ${input.hasta}`,
+      description: `Liquidación ${fullName(barbero)} ${input.desde} a ${input.hasta}`,
     });
 
     return liquidation;

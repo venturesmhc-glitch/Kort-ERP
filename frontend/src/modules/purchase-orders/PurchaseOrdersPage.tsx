@@ -44,7 +44,7 @@ function PurchaseOrdersPageContent() {
       setOrdenes(ordenesData);
       setSuppliers(suppliersData);
     } catch (err) {
-      setError(toErrorMessage(err, 'No se pudieron cargar las ordenes de compra.'));
+      setError(toErrorMessage(err, 'No se pudieron cargar las órdenes de compra.'));
     } finally {
       setLoading(false);
     }
@@ -68,11 +68,11 @@ function PurchaseOrdersPageContent() {
   return (
     <div>
       <div className="page-header">
-        <h1>Ordenes de compra</h1>
+        <h1>Órdenes de compra</h1>
       </div>
       <p className="text-muted">
-        Las ordenes en borrador se generan automaticamente cuando un articulo cruza su stock
-        minimo y tiene un proveedor cargado.
+        Las órdenes en borrador se generan automáticamente cuando un artículo cruza su stock
+        mínimo y tiene un proveedor cargado.
       </p>
 
       <div className="filters-row">
@@ -136,7 +136,7 @@ function PurchaseOrdersPageContent() {
               {ordenes.length === 0 && (
                 <tr>
                   <td colSpan={6}>
-                    <EmptyState message="No hay ordenes de compra todavía." />
+                    <EmptyState message="No hay órdenes de compra todavía." />
                   </td>
                 </tr>
               )}
@@ -150,7 +150,7 @@ function PurchaseOrdersPageContent() {
 
 export function PurchaseOrdersPage() {
   return (
-    <PlanGate feature="Las ordenes de compra">
+    <PlanGate feature="Las órdenes de compra">
       <PurchaseOrdersPageContent />
     </PlanGate>
   );

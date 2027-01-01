@@ -30,7 +30,7 @@ export async function createMerchOrder(input: CheckoutInput) {
   for (const item of input.items) {
     const article = articleMap.get(item.articleId);
     if (!article || !article.active) {
-      throw new NotFoundError(`Articulo no encontrado o inactivo: ${item.articleId}`);
+      throw new NotFoundError(`Artículo no encontrado o inactivo: ${item.articleId}`);
     }
   }
 
@@ -99,7 +99,7 @@ export async function updateMerchOrderStatus(id: string, input: UpdateMerchStatu
         await StockService.increaseStock(
           item.articleId,
           item.quantity,
-          `Cancelacion pedido merch ${sale.id}`,
+          `Cancelación pedido merch ${sale.id}`,
           tx
         );
       }
@@ -145,7 +145,7 @@ export async function updateMerchOrderStatus(id: string, input: UpdateMerchStatu
         await incrementUsesCount(prisma, updated.discountId, discount.maxUses);
       }
     } catch (error) {
-      console.error('[DiscountService] No se pudo registrar el uso del cupon del pedido', updated.id, error);
+      console.error('[DiscountService] No se pudo registrar el uso del cupón del pedido', updated.id, error);
     }
   }
 

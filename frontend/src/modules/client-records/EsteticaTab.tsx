@@ -33,7 +33,7 @@ export function EsteticaTab({ clientId }: { clientId: string }) {
       setRecord(r);
       setConsents(c);
     } catch (err) {
-      setError(toErrorMessage(err, 'No se pudieron cargar los datos de Estetica.'));
+      setError(toErrorMessage(err, 'No se pudieron cargar los datos de Estética.'));
     }
   }, [clientId]);
 
@@ -61,7 +61,7 @@ export function EsteticaTab({ clientId }: { clientId: string }) {
   async function handleUpload() {
     const file = fileRef.current?.files?.[0];
     if (!file) {
-      toast.error('Elegi el PDF o la foto del consentimiento.');
+      toast.error('Elegí el PDF o la foto del consentimiento.');
       return;
     }
     if (!treatment.trim()) {
@@ -111,7 +111,7 @@ export function EsteticaTab({ clientId }: { clientId: string }) {
   return (
     <div>
       <p className="text-muted">
-        Datos de salud: solo los ven el Encargado, el Dev y el profesional que atendio a este cliente.
+        Datos de salud: solo los ven el Encargado, el Dev y el profesional que atendió a este cliente.
       </p>
 
       <form className="client-form" onSubmit={handleSave}>

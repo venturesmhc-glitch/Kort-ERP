@@ -8,7 +8,7 @@ import { z } from 'zod';
 export const userBaseFields = {
   firstName: z.string().min(1, 'El nombre es requerido'),
   lastName: z.string().min(1, 'El apellido es requerido'),
-  email: z.string().email('Ingresa un email valido'),
+  email: z.string().email('Ingresá un email válido'),
   role: z.enum(['DEV', 'ENCARGADO', 'BARBERO']),
   // Solo relevante quando role !== 'BARBERO' (un Barbero siempre puede
   // atender turnos); el backend fuerza esBarbero=true cuando role=BARBERO
@@ -21,4 +21,4 @@ export const userBaseFields = {
 
 export const userPasswordSchema = z
   .string()
-  .min(6, 'La contrasena debe tener al menos 6 caracteres');
+  .min(6, 'La contraseña debe tener al menos 6 caracteres');

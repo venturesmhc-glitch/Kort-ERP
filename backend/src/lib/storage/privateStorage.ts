@@ -33,7 +33,7 @@ function newKey(folder: string, mimeType: string): string {
 function safeLocalPath(key: string): string {
   const resolved = path.resolve(PRIVATE_DIR, key);
   if (!resolved.startsWith(PRIVATE_DIR + path.sep)) {
-    throw new Error('Ruta de archivo invalida');
+    throw new Error('Ruta de archivo inválida');
   }
   return resolved;
 }
@@ -43,14 +43,14 @@ function safeLocalPath(key: string): string {
 async function prepare(file: { buffer: Buffer; mimeType: string }) {
   if (file.mimeType === 'application/pdf') {
     if (file.buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
-      throw new AppError('El archivo no es un PDF valido');
+      throw new AppError('El archivo no es un PDF válido');
     }
     return file;
   }
   try {
     await sharp(file.buffer).metadata();
   } catch {
-    throw new AppError('El archivo no es una imagen valida');
+    throw new AppError('El archivo no es una imagen válida');
   }
   const optimized = await optimizeImage({ ...file, originalName: '' });
   return { buffer: optimized.buffer, mimeType: file.mimeType };

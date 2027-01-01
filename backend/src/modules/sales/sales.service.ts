@@ -38,7 +38,7 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
   for (const item of input.items) {
     const article = articleMap.get(item.articleId);
     if (!article || !article.active) {
-      throw new NotFoundError(`Articulo no encontrado o inactivo: ${item.articleId}`);
+      throw new NotFoundError(`Artículo no encontrado o inactivo: ${item.articleId}`);
     }
   }
 
@@ -61,10 +61,10 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
       throw new AppError(eligible.reason);
     }
     if (eligible.discount.scope !== 'MERCH' && eligible.discount.scope !== 'BOTH') {
-      throw new AppError('Este cupon no aplica a productos');
+      throw new AppError('Este cupón no aplica a productos');
     }
     if (eligible.discount.minOrderAmount !== null && cartTotal < eligible.discount.minOrderAmount) {
-      throw new AppError('No se alcanzo el monto minimo de compra para este cupon');
+      throw new AppError('No se alcanzó el monto mínimo de compra para este cupón');
     }
     discount = eligible.discount;
     const pricedItems = itemsWithPrice.map((item) => ({

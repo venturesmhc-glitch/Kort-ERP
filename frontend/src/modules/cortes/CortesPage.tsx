@@ -78,7 +78,7 @@ export function CortesPage() {
       try {
         await uploadPhotoRequest(creado.clienteId, foto, { kind: 'AFTER', cutId: creado.id });
       } catch (err) {
-        toast.error(toErrorMessage(err, 'El corte se guardo, pero no se pudo subir la foto.'));
+        toast.error(toErrorMessage(err, 'El corte se guardó, pero no se pudo subir la foto.'));
       }
     }
   }

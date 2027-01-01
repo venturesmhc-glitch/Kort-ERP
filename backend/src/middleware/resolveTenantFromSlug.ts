@@ -16,7 +16,7 @@ export const resolveTenantFromSlug = asyncHandler(
     const tenant = await prismaUnscoped.tenant.findUnique({ where: { slug } });
 
     if (!tenant || !tenant.active) {
-      throw new NotFoundError('Barberia no encontrada');
+      throw new NotFoundError('Barbería no encontrada');
     }
 
     await runWithTenant(tenant.id, async () => {

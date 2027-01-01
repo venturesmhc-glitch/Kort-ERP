@@ -8,8 +8,8 @@ const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 // antes. Los dias son del negocio (ver
 // businessTime.ts).
 export const dateRangeQuerySchema = z.object({
-  desde: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
-  hasta: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
+  desde: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)').optional(),
+  hasta: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)').optional(),
 });
 
 export type DateRangeQuery = z.infer<typeof dateRangeQuerySchema>;

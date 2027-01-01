@@ -53,7 +53,7 @@ export function LandingHomePage() {
             <IconCalendar />
           </span>
           <h2>Turnos online</h2>
-          <p>Reserva en minutos, eligiendo barbero, horario disponible y tipo de corte.</p>
+          <p>Reservá en minutos, eligiendo barbero, horario disponible y tipo de corte.</p>
         </div>
         <div className="landing-feature-card">
           <span className="landing-feature-icon">

@@ -5,7 +5,7 @@ import { KORT_COLORS } from '../../lib/palette';
 // landing no debe romper por falta de datos, solo se ve generica hasta que
 // carga la config real desde /admin/negocio.
 export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
-  name: 'Mi Barberia',
+  name: 'Mi Barbería',
   tagline: '',
   logoUrl: '',
   headerImageUrl: '',

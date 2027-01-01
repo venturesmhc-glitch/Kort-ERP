@@ -30,7 +30,7 @@ async function applyMovement(
     });
     const updated = await tx.article.findUnique({ where: { id: articleId } });
     if (!updated) {
-      throw new NotFoundError('Articulo no encontrado');
+      throw new NotFoundError('Artículo no encontrado');
     }
     if (count === 0) {
       throw new ConflictError('Stock insuficiente para este egreso');

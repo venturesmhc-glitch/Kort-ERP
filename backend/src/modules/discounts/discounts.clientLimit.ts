@@ -2,8 +2,8 @@ import type { Discount } from '@prisma/client';
 import type { Db } from '../../lib/prisma.js';
 import { businessDayKey, businessDayStart } from '../../utils/businessTime.js';
 
-export const CLIENT_REQUIRED = 'Este cupon tiene un limite por cliente: carga el cliente para usarlo';
-export const CLIENT_LIMIT_REACHED = 'Este cupon ya se uso el maximo de veces permitido por cliente';
+export const CLIENT_REQUIRED = 'Este cupón tiene un límite por cliente: cargá el cliente para usarlo';
+export const CLIENT_LIMIT_REACHED = 'Este cupón ya se usó el máximo de veces permitido por cliente';
 
 type LimitedDiscount = Pick<Discount, 'id' | 'maxUsesPerUser'>;
 

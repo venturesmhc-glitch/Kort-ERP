@@ -40,7 +40,7 @@ export function GrowthSettingsPage() {
       setSettings(loadedSettings);
       setDiscounts(loadedDiscounts.filter((d) => d.isActive));
     } catch (err) {
-      setError(toErrorMessage(err, 'No se pudo cargar la configuracion.'));
+      setError(toErrorMessage(err, 'No se pudo cargar la configuración.'));
     } finally {
       setLoading(false);
     }
@@ -55,9 +55,9 @@ export function GrowthSettingsPage() {
     try {
       const updated = await updateGrowthSettingsRequest(settings);
       setSettings(updated);
-      toast.success('Configuracion guardada');
+      toast.success('Configuración guardada');
     } catch (err) {
-      toast.error(getErrorMessage(err, 'No se pudo guardar la configuracion'));
+      toast.error(getErrorMessage(err, 'No se pudo guardar la configuración'));
     } finally {
       setSaving(false);
     }
@@ -69,11 +69,11 @@ export function GrowthSettingsPage() {
   return (
     <div>
       <div className="page-header">
-        <h1>Fidelizacion y Retencion</h1>
+        <h1>Fidelización y Retención</h1>
       </div>
       <p className="text-muted">
-        Puntos de fidelidad, reactivacion automatica de clientes inactivos por WhatsApp y
-        solicitud de resena tras un corte.
+        Puntos de fidelidad, reactivación automática de clientes inactivos por WhatsApp y
+        solicitud de reseña tras un corte.
       </p>
 
       <div className="card" style={{ marginBottom: '1rem' }}>
@@ -105,16 +105,16 @@ export function GrowthSettingsPage() {
       </div>
 
       <div className="card" style={{ marginBottom: '1rem' }}>
-        <h2>Reactivacion de clientes inactivos</h2>
+        <h2>Reactivación de clientes inactivos</h2>
         <div className="checkbox-field">
           <Toggle
             checked={settings.reactivationEnabled}
             onChange={(reactivationEnabled) => setSettings((prev) => ({ ...prev, reactivationEnabled }))}
-            label="Habilitar reactivacion automatica"
+            label="Habilitar reactivación automática"
           />
           <span>Habilitado</span>
         </div>
-        <label htmlFor="reactivationInactiveDays">Dias sin visitar para considerarlo inactivo</label>
+        <label htmlFor="reactivationInactiveDays">Días sin visitar para considerarlo inactivo</label>
         <input
           id="reactivationInactiveDays"
           type="number"
@@ -124,7 +124,7 @@ export function GrowthSettingsPage() {
             setSettings((prev) => ({ ...prev, reactivationInactiveDays: Number(e.target.value) }))
           }
         />
-        <label htmlFor="reactivationCooldownDays">Dias minimos entre dos mensajes al mismo cliente</label>
+        <label htmlFor="reactivationCooldownDays">Días mínimos entre dos mensajes al mismo cliente</label>
         <input
           id="reactivationCooldownDays"
           type="number"
@@ -134,7 +134,7 @@ export function GrowthSettingsPage() {
             setSettings((prev) => ({ ...prev, reactivationCooldownDays: Number(e.target.value) }))
           }
         />
-        <label htmlFor="reactivationDiscountId">Cupon para ofrecer en el mensaje</label>
+        <label htmlFor="reactivationDiscountId">Cupón para ofrecer en el mensaje</label>
         <select
           id="reactivationDiscountId"
           value={settings.reactivationDiscountId ?? ''}
@@ -142,7 +142,7 @@ export function GrowthSettingsPage() {
             setSettings((prev) => ({ ...prev, reactivationDiscountId: e.target.value || null }))
           }
         >
-          <option value="">Sin cupon</option>
+          <option value="">Sin cupón</option>
           {discounts.map((discount) => (
             <option key={discount.id} value={discount.id}>
               {discount.code} - {discount.name}
@@ -152,16 +152,16 @@ export function GrowthSettingsPage() {
       </div>
 
       <div className="card" style={{ marginBottom: '1rem' }}>
-        <h2>Solicitud de resena</h2>
+        <h2>Solicitud de reseña</h2>
         <div className="checkbox-field">
           <Toggle
             checked={settings.reviewRequestEnabled}
             onChange={(reviewRequestEnabled) => setSettings((prev) => ({ ...prev, reviewRequestEnabled }))}
-            label="Habilitar solicitud de resena"
+            label="Habilitar solicitud de reseña"
           />
           <span>Habilitado</span>
         </div>
-        <label htmlFor="reviewRequestDelayHours">Horas despues del corte para pedir la resena</label>
+        <label htmlFor="reviewRequestDelayHours">Horas después del corte para pedir la reseña</label>
         <input
           id="reviewRequestDelayHours"
           type="number"
@@ -171,7 +171,7 @@ export function GrowthSettingsPage() {
             setSettings((prev) => ({ ...prev, reviewRequestDelayHours: Number(e.target.value) }))
           }
         />
-        <label htmlFor="googleReviewUrl">Link para dejar la resena en Google</label>
+        <label htmlFor="googleReviewUrl">Link para dejar la reseña en Google</label>
         <input
           id="googleReviewUrl"
           type="url"

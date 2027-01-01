@@ -60,12 +60,12 @@ function confirmationEmailHtml(appointment: AppointmentForNotification, business
   return `
     <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
       <h2>${businessName}</h2>
-      <p>Hola ${appointment.client.firstName}, tu turno quedo confirmado.</p>
+      <p>Hola ${appointment.client.firstName}, tu turno quedó confirmado.</p>
       <ul>
         <li><strong>Fecha:</strong> ${fecha}</li>
         <li><strong>Con:</strong> ${appointment.barbero.firstName} ${appointment.barbero.lastName}</li>
         <li><strong>Servicio:</strong> ${appointment.tipoCorte.name}</li>
-        <li><strong>Codigo de turno:</strong> ${appointment.code}</li>
+        <li><strong>Código de turno:</strong> ${appointment.code}</li>
       </ul>
       <p>Te vamos a escribir por WhatsApp unas horas antes como recordatorio.</p>
     </div>
@@ -87,7 +87,7 @@ export const NotificationService = {
         html: confirmationEmailHtml(appointment, business.name),
       });
     } catch (error) {
-      console.error('[NotificationService] No se pudo enviar el mail de confirmacion', error);
+      console.error('[NotificationService] No se pudo enviar el mail de confirmación', error);
     }
   },
   async scheduleAppointmentReminder(appointment: AppointmentForNotification) {
@@ -166,7 +166,7 @@ export async function createWorkSchedule(input: CreateWorkScheduleInput) {
     return await prisma.workSchedule.create({ data: { ...input, tenantId: getTenantId() } });
   } catch (error) {
     if (isUniqueConstraintError(error)) {
-      throw new ConflictError('Ya existe un horario cargado para ese barbero en ese dia');
+      throw new ConflictError('Ya existe un horario cargado para ese barbero en ese día');
     }
     throw error;
   }
@@ -187,7 +187,7 @@ export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleIn
     return await prisma.workSchedule.update({ where: { id }, data: input });
   } catch (error) {
     if (isUniqueConstraintError(error)) {
-      throw new ConflictError('Ya existe un horario cargado para ese barbero en ese dia');
+      throw new ConflictError('Ya existe un horario cargado para ese barbero en ese día');
     }
     throw error;
   }
@@ -200,7 +200,7 @@ export async function deleteWorkSchedule(id: string) {
 
 // --- Disponibilidad ---
 
-const SLOT_TAKEN = 'Ese horario ya no esta disponible, elegi otro';
+const SLOT_TAKEN = 'Ese horario ya no está disponible, elegí otro';
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
 // Turnos activos del barbero que pueden tocar [from, to). Se mira un dia hacia
@@ -381,7 +381,7 @@ async function applyDiscountCode(
       return { corte, merch };
     });
   } catch (error) {
-    console.error('[DiscountService] No se pudo aplicar el cupon al turno', error);
+    console.error('[DiscountService] No se pudo aplicar el cupón al turno', error);
     return { corte: false, merch: false };
   }
 }
@@ -411,14 +411,14 @@ async function validateSlot(
     where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
   if (!schedule || time < schedule.startTime || time >= schedule.endTime) {
-    throw new ConflictError('El horario elegido esta fuera de la disponibilidad del barbero');
+    throw new ConflictError('El horario elegido está fuera de la disponibilidad del barbero');
   }
 
   const scheduledAt = businessDateTime(date, time);
   const settings = await getOrCreateSettings();
 
   if (opts.publicRules && scheduledAt.getTime() <= Date.now()) {
-    throw new ConflictError('Ese horario ya paso, elegi otro');
+    throw new ConflictError('Ese horario ya pasó, elegí otro');
   }
   if (!opts.ignoreHold) {
     if (
@@ -480,7 +480,7 @@ async function insertAppointment(params: {
         throw new ConflictError(SLOT_TAKEN);
       }
       if (attempt === MAX_CODE_ATTEMPTS) {
-        throw new ConflictError('No se pudo generar un codigo de turno unico, intenta de nuevo');
+        throw new ConflictError('No se pudo generar un código de turno único, intentá de nuevo');
       }
     }
   }
@@ -539,7 +539,7 @@ export async function createAppointment(input: CreateAppointmentInput, opts: { i
 export async function createPanelAppointment(input: CreatePanelAppointmentInput, user: AuthUser) {
   const barberoId = user.role === 'BARBERO' ? user.id : input.barberoId;
   if (!barberoId) {
-    throw new ConflictError('Elegi el barbero del turno');
+    throw new ConflictError('Elegí el barbero del turno');
   }
   if (user.role === 'BARBERO' && input.barberoId && input.barberoId !== user.id) {
     throw new ConflictError('Un barbero solo puede cargar sus propios turnos');
@@ -736,7 +736,7 @@ export async function rescheduleAppointment(
     where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
   if (!schedule || input.time < schedule.startTime || input.time >= schedule.endTime) {
-    throw new ConflictError('El horario elegido esta fuera de la disponibilidad del barbero');
+    throw new ConflictError('El horario elegido está fuera de la disponibilidad del barbero');
   }
 
   const scheduledAt = businessDateTime(input.date, input.time);

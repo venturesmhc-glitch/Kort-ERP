@@ -190,7 +190,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
         <p className="form-error">{getFieldError(issues, 'minOrderAmount')}</p>
       )}
 
-      <label htmlFor="maxUses">Usos maximos totales (opcional)</label>
+      <label htmlFor="maxUses">Usos máximos totales (opcional)</label>
       <input
         id="maxUses"
         type="number"
@@ -199,7 +199,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
       />
       {getFieldError(issues, 'maxUses') && <p className="form-error">{getFieldError(issues, 'maxUses')}</p>}
 
-      <label htmlFor="maxUsesPerUser">Usos maximos por cliente (opcional)</label>
+      <label htmlFor="maxUsesPerUser">Usos máximos por cliente (opcional)</label>
       <input
         id="maxUsesPerUser"
         type="number"
@@ -231,7 +231,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
 
       {showMerchFilters && (
         <>
-          <label>Restringir a articulos (opcional, vacio = todo el carrito)</label>
+          <label>Restringir a artículos (opcional, vacío = todo el carrito)</label>
           <div className="checkbox-list">
             {articulos.map((articulo) => (
               <label key={articulo.id} className="checkbox-list-item">
@@ -246,7 +246,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
             {articulos.length === 0 && <p className="text-muted">No hay artículos cargados.</p>}
           </div>
 
-          <label>Restringir a categorias (opcional)</label>
+          <label>Restringir a categorías (opcional)</label>
           <div className="checkbox-list">
             {categorias.map((categoria) => (
               <label key={categoria.id} className="checkbox-list-item">
@@ -258,7 +258,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
                 {categoria.nombre}
               </label>
             ))}
-            {categorias.length === 0 && <p className="text-muted">No hay categorias cargadas.</p>}
+            {categorias.length === 0 && <p className="text-muted">No hay categorías cargadas.</p>}
           </div>
         </>
       )}
@@ -281,7 +281,7 @@ export function DiscountForm({ initialValues = EMPTY_VALUES, onSubmit, onCancel 
         </button>
       </div>
       {slowSave && (
-        <p className="text-muted">El servidor estaba inactivo y esta iniciando, puede tardar unos segundos...</p>
+        <p className="text-muted">El servidor estaba inactivo y está iniciando, puede tardar unos segundos...</p>
       )}
     </form>
   );

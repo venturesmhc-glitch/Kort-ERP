@@ -98,7 +98,7 @@ export function ArticulosPage() {
         <h1>Artículos y stock</h1>
         {!showForm && !editingArticulo && !movementArticulo && (
           <button type="button" onClick={() => setShowForm(true)}>
-            Nuevo articulo
+            Nuevo artículo
           </button>
         )}
       </div>
@@ -147,7 +147,7 @@ export function ArticulosPage() {
                 <th>Tipo</th>
                 <th>Precio</th>
                 <th>Stock</th>
-                {isIntegral && <th>Dias de stock</th>}
+                {isIntegral && <th>Días de stock</th>}
                 <th></th>
               </tr>
             </thead>
@@ -178,7 +178,7 @@ export function ArticulosPage() {
                     </StatusBadge>
                   </td>
                   {isIntegral && (
-                    <td data-label="Dias de stock">
+                    <td data-label="Días de stock">
                       {forecast.has(articulo.id) ? daysRemainingLabel(forecast.get(articulo.id) ?? null) : '-'}
                     </td>
                   )}

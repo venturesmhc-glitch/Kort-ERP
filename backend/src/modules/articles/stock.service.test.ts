@@ -49,7 +49,7 @@ describe('movimiento de stock', () => {
 
   it('un articulo inexistente da no encontrado, no stock insuficiente', async () => {
     withArticle(null);
-    await expect(StockService.decreaseStock('a1', 1)).rejects.toThrow('Articulo no encontrado');
+    await expect(StockService.decreaseStock('a1', 1)).rejects.toThrow('Artículo no encontrado');
   });
 
   it('varios articulos se descuentan siempre en el mismo orden', async () => {

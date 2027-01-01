@@ -34,7 +34,7 @@ export async function scheduleReviewRequest(cut: { id: string; clientId: string 
       },
     });
   } catch (error) {
-    console.error('[RetentionService] No se pudo programar la solicitud de resena', error);
+    console.error('[RetentionService] No se pudo programar la solicitud de reseña', error);
   }
 }
 
@@ -68,7 +68,7 @@ async function runReactivationSweepForTenant(): Promise<void> {
         data: { tenantId: getTenantId(), kind: 'REACTIVATION', clientId: candidate.id, sendAt: now },
       });
     } catch (error) {
-      console.error('[RetentionService] No se pudo programar la reactivacion del cliente', candidate.id, error);
+      console.error('[RetentionService] No se pudo programar la reactivación del cliente', candidate.id, error);
     }
   }
 }
@@ -82,7 +82,7 @@ export async function runReactivationSweep(): Promise<void> {
     try {
       await runWithTenant(tenant.id, runReactivationSweepForTenant);
     } catch (error) {
-      console.error('[RetentionService] Error en el barrido de reactivacion del tenant', tenant.id, error);
+      console.error('[RetentionService] Error en el barrido de reactivación del tenant', tenant.id, error);
     }
   }
 }
@@ -140,7 +140,7 @@ async function processDueClientMessage(message: {
   } catch (error) {
     const attempts = message.attempts + 1;
     const lastError = error instanceof Error ? error.message : String(error);
-    console.error(`[RetentionService] Fallo el intento ${attempts} para ${message.id}`, error);
+    console.error(`[RetentionService] Falló el intento ${attempts} para ${message.id}`, error);
     await prisma.scheduledClientMessage.update({
       where: { id: message.id },
       data: { attempts, lastError, status: attempts >= MAX_ATTEMPTS ? 'FAILED' : 'PENDING' },
@@ -187,7 +187,7 @@ export function startClientMessageScheduler(): void {
     if (sweepRunning) return;
     sweepRunning = true;
     runReactivationSweep()
-      .catch((error) => console.error('[RetentionService] Error en el barrido de reactivacion', error))
+      .catch((error) => console.error('[RetentionService] Error en el barrido de reactivación', error))
       .finally(() => {
         sweepRunning = false;
       });

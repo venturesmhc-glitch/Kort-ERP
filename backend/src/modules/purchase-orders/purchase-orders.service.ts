@@ -94,7 +94,7 @@ export async function receiveOrder(id: string) {
       await StockService.increaseStock(
         item.articleId,
         item.cantidad,
-        `Recepcion orden de compra ${id}`,
+        `Recepción orden de compra ${id}`,
         tx
       );
     }

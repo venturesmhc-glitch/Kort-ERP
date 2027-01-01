@@ -27,7 +27,7 @@ export async function updateGrowthSettings(input: UpdateGrowthSettingsInput) {
       where: { id: reactivationDiscountId, deletedAt: null },
     });
     if (!discount) {
-      throw new AppError('El cupon de reactivacion seleccionado no existe');
+      throw new AppError('El cupón de reactivación seleccionado no existe');
     }
   }
 

@@ -18,7 +18,7 @@ import { useToast } from '../../components/toast/ToastProvider';
 import { useAuth } from '../auth/AuthContext';
 import { PlanGate } from '../../components/PlanGate';
 
-const NIVEL_LABEL: Record<NivelStock, string> = { ok: 'OK', bajo: 'Bajo', critico: 'Critico' };
+const NIVEL_LABEL: Record<NivelStock, string> = { ok: 'OK', bajo: 'Bajo', critico: 'Crítico' };
 
 function ReportsPageContent() {
   const toast = useToast();
@@ -134,7 +134,7 @@ function ReportsPageContent() {
         <h2>Listado de stock</h2>
         <div className="filters-row">
           <select value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)}>
-            <option value="">Todas las categorias</option>
+            <option value="">Todas las categorías</option>
             {tipos.map((tipo) => (
               <option key={tipo.id} value={tipo.id}>
                 {tipo.nombre}
@@ -145,7 +145,7 @@ function ReportsPageContent() {
             <option value="">Todos los estados</option>
             <option value="ok">OK</option>
             <option value="bajo">Bajo</option>
-            <option value="critico">Critico</option>
+            <option value="critico">Crítico</option>
           </select>
           <select value={ordenarPor} onChange={(e) => setOrdenarPor(e.target.value as 'nombre' | 'stock')}>
             <option value="nombre">Ordenar por nombre</option>
@@ -169,10 +169,10 @@ function ReportsPageContent() {
               <thead>
                 <tr>
                   <th>Artículo</th>
-                  <th>Categoria</th>
+                  <th>Categoría</th>
                   <th>Stock</th>
                   <th>Mínimo</th>
-                  <th>Critico</th>
+                  <th>Crítico</th>
                   <th>Estado</th>
                   <th>Precio</th>
                 </tr>
@@ -249,7 +249,7 @@ function ReportsPageContent() {
 
 export function ReportsPage() {
   return (
-    <PlanGate feature="Los reportes y exportacion">
+    <PlanGate feature="Los reportes y exportación">
       <ReportsPageContent />
     </PlanGate>
   );

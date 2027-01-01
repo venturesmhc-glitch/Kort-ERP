@@ -163,7 +163,7 @@ export function stampPageNumbers(doc: PDFKit.PDFDocument): void {
       .font('Helvetica')
       .fontSize(8)
       .fillColor(`#${REPORT_COLORS.textMuted}`)
-      .text(`Pagina ${i + 1} de ${range.count}`, doc.page.margins.left, bottom, {
+      .text(`Página ${i + 1} de ${range.count}`, doc.page.margins.left, bottom, {
         width: doc.page.width - doc.page.margins.left - doc.page.margins.right,
         align: 'center',
       });

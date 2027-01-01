@@ -17,7 +17,7 @@ export function PlanSettingsPage() {
     try {
       await updateSettingsRequest(nextPlan);
       await refreshPlan();
-      toast.success(`Plan actualizado a ${nextPlan === 'INTEGRAL' ? 'Integral' : 'Basico'}`);
+      toast.success(`Plan actualizado a ${nextPlan === 'INTEGRAL' ? 'Integral' : 'Básico'}`);
     } catch (err) {
       toast.error(getErrorMessage(err, 'No se pudo actualizar el plan'));
     } finally {
@@ -31,8 +31,8 @@ export function PlanSettingsPage() {
         <h1>Plan</h1>
       </div>
       <p className="text-muted">
-        Definir el plan de esta instalacion. El Plan Integral habilita Proveedores, Ordenes de
-        compra automaticas y Reportes/exportacion para todos los usuarios.
+        Definir el plan de esta instalación. El Plan Integral habilita Proveedores, Órdenes de
+        compra automáticas y Reportes/exportacion para todos los usuarios.
       </p>
 
       {loading ? (
@@ -57,9 +57,9 @@ export function PlanSettingsPage() {
           >
             <h2>Plan Integral</h2>
             <p className="text-muted">
-              Todo lo del Plan Basico, mas alertas de stock avanzadas (centro de alertas con acceso a la
-              orden de compra, aviso por email al llegar a stock critico con resumen diario, y dias de
-              stock restante por articulo), proveedores, ordenes de compra automaticas y
+              Todo lo del Plan Básico, más alertas de stock avanzadas (centro de alertas con acceso a la
+              orden de compra, aviso por email al llegar a stock crítico con resumen diario, y días de
+              stock restante por artículo), proveedores, órdenes de compra automáticas y
               reportes/exportacion.
             </p>
           </button>

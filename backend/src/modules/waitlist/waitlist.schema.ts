@@ -7,11 +7,11 @@ const rangeKeys = Object.keys(WAITLIST_RANGES) as [keyof typeof WAITLIST_RANGES,
 export const createWaitlistEntrySchema = z.object({
   firstName: z.string().trim().min(1, 'El nombre es requerido'),
   lastName: z.string().trim().min(1, 'El apellido es requerido'),
-  phone: z.string().trim().min(6, 'Telefono invalido'),
-  tipoCorteId: z.string().uuid('Tipo de corte invalido'),
+  phone: z.string().trim().min(6, 'Teléfono inválido'),
+  tipoCorteId: z.string().uuid('Tipo de corte inválido'),
   // Opcional: sin profesional = "cualquiera".
-  barberoId: z.string().uuid('Barbero invalido').optional(),
-  date: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)'),
+  barberoId: z.string().uuid('Barbero inválido').optional(),
+  date: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)'),
   franja: z.enum(rangeKeys),
 });
 

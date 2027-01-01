@@ -85,7 +85,7 @@ export function MovimientoForm({ onSubmit, onCancel }: MovimientoFormProps) {
         ))}
       </select>
 
-      <label htmlFor="categoria">Categoria</label>
+      <label htmlFor="categoria">Categoría</label>
       <select
         id="categoria"
         value={values.categoriaId}
@@ -98,7 +98,7 @@ export function MovimientoForm({ onSubmit, onCancel }: MovimientoFormProps) {
           }));
         }}
       >
-        {categorias.length === 0 && <option value="">Sin categorias parametrizadas</option>}
+        {categorias.length === 0 && <option value="">Sin categorías parametrizadas</option>}
         {categorias.map((categoria) => (
           <option key={categoria.id} value={categoria.id}>
             {categoria.nombre}

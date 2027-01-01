@@ -29,7 +29,7 @@ export function BarChart({ data, color = 'var(--chart-color-1)', formatValue }: 
       viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
       className="chart-svg"
       role="img"
-      aria-label="Grafico de barras"
+      aria-label="Gráfico de barras"
     >
       <line
         x1={5}

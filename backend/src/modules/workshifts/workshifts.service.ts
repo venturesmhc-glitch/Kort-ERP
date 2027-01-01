@@ -77,7 +77,7 @@ export async function assertSessionActive(userId: string) {
         data: { logoutAt: openSession.lastActivityAt, closeReason: 'TIMEOUT' },
       });
     }
-    throw new UnauthorizedError('Sesion cerrada por inactividad, inicia sesion de nuevo');
+    throw new UnauthorizedError('Sesión cerrada por inactividad, iniciá sesión de nuevo');
   }
 
   if (now.getTime() - openSession.lastActivityAt.getTime() < ACTIVITY_THROTTLE_MS) {

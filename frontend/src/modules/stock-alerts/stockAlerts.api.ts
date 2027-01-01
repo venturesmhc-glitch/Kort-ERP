@@ -44,5 +44,5 @@ export const createDraftOrderRequest = (articleId: string) =>
 export function daysRemainingLabel(days: number | null): string {
   if (days === null) return 'Sin ventas en 30 días';
   if (days === 0) return 'Agotado';
-  return `~${days} dia${days === 1 ? '' : 's'}`;
+  return `~${days} día${days === 1 ? '' : 's'}`;
 }

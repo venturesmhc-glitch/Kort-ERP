@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
 export const updatePurchaseOrderSchema = z.object({
-  proveedorId: z.string().uuid('Proveedor invalido').optional(),
+  proveedorId: z.string().uuid('Proveedor inválido').optional(),
   items: z
     .array(
       z.object({
-        articleId: z.string().uuid('Articulo invalido'),
+        articleId: z.string().uuid('Artículo inválido'),
         cantidad: z.number().int().positive('La cantidad debe ser mayor a 0'),
         precioUnitario: z.number().int().nonnegative('El precio no puede ser negativo'),
       })

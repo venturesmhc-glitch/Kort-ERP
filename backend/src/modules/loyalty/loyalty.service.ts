@@ -67,7 +67,7 @@ export async function redeemPoints(clientId: string, points: number) {
 
   const settings = await getGrowthSettings();
   if (!settings.loyaltyEnabled) {
-    throw new AppError('El programa de fidelidad no esta habilitado');
+    throw new AppError('El programa de fidelidad no está habilitado');
   }
   if (client.loyaltyPoints < points) {
     throw new AppError(`El cliente solo tiene ${client.loyaltyPoints} puntos disponibles`);
@@ -92,7 +92,7 @@ export async function redeemPoints(clientId: string, points: number) {
           clientId,
           type: 'REDEEM',
           points,
-          description: `Canje por cupon ${discount.code}`,
+          description: `Canje por cupón ${discount.code}`,
           discountId: discount.id,
         },
       }),

@@ -47,12 +47,12 @@ export async function updateWaitlistConfig(input: { enabled?: boolean; offerMinu
 export async function createWaitlistEntry(input: CreateWaitlistEntryInput) {
   const settings = await getSettings();
   if (!settings.waitlistEnabled) {
-    throw new ConflictError('La lista de espera no esta disponible en este momento');
+    throw new ConflictError('La lista de espera no está disponible en este momento');
   }
 
   const today = toBusinessDateTime(new Date()).date;
   if (input.date < today) {
-    throw new ConflictError('Elegi un dia de hoy en adelante');
+    throw new ConflictError('Elegí un día de hoy en adelante');
   }
 
   const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: input.tipoCorteId } });
@@ -86,7 +86,7 @@ export async function createWaitlistEntry(input: CreateWaitlistEntryInput) {
     return duplicate;
   }
   if (active.length >= MAX_ACTIVE_ENTRIES_PER_PHONE) {
-    throw new ConflictError('Ya tenes varias anotaciones en lista de espera');
+    throw new ConflictError('Ya tenés varias anotaciones en lista de espera');
   }
 
   return prisma.waitlistEntry.create({
@@ -120,7 +120,7 @@ export function listWaitlistEntries() {
 export async function deleteWaitlistEntry(id: string) {
   const entry = await prisma.waitlistEntry.findUnique({ where: { id } });
   if (!entry) {
-    throw new NotFoundError('Anotacion no encontrada');
+    throw new NotFoundError('Anotación no encontrada');
   }
   await prisma.waitlistEntry.delete({ where: { id } });
 }

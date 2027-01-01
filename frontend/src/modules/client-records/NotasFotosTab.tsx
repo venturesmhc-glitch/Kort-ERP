@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../comp
 import { useToast } from '../../components/toast/ToastProvider';
 import { formatDate } from '../../lib/format';
 
-const KIND_LABELS: Record<PhotoKind, string> = { BEFORE: 'Antes', AFTER: 'Despues', OTHER: 'Otra' };
+const KIND_LABELS: Record<PhotoKind, string> = { BEFORE: 'Antes', AFTER: 'Después', OTHER: 'Otra' };
 
 export function NotasFotosTab({ clientId }: { clientId: string }) {
   const toast = useToast();
@@ -137,7 +137,7 @@ export function NotasFotosTab({ clientId }: { clientId: string }) {
       </div>
 
       {photos.length === 0 ? (
-        <EmptyState message="Todavia no hay fotos de este cliente." />
+        <EmptyState message="Todavía no hay fotos de este cliente." />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 }}>
           {photos.map((photo) => (

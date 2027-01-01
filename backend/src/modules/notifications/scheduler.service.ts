@@ -39,7 +39,7 @@ async function processDueReminder(notification: {
   } catch (error) {
     const attempts = notification.attempts + 1;
     const lastError = error instanceof Error ? error.message : String(error);
-    console.error(`[ReminderScheduler] Fallo el intento ${attempts} para ${notification.id}`, error);
+    console.error(`[ReminderScheduler] Falló el intento ${attempts} para ${notification.id}`, error);
     await prisma.scheduledNotification.update({
       where: { id: notification.id },
       data: {

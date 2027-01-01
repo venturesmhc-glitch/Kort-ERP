@@ -242,7 +242,7 @@ export function DashboardPage() {
     return (
       <div className="dash-current">
         <div className="dash-current-head">
-          <span className="dash-current-label">{heroEsProximo ? 'Proximo' : 'En curso'}</span>
+          <span className="dash-current-label">{heroEsProximo ? 'Próximo' : 'En curso'}</span>
           <span className="dash-current-time font-mono">
             {heroTurno.hora} - {addMinutes(heroTurno.hora, slotMinutos)}
           </span>
@@ -274,7 +274,7 @@ export function DashboardPage() {
           + Turno
         </Link>
         <Link to="/admin/cortes?nuevo=1" className="button-secondary" title="Corte rápido (C)">
-          + Corte rapido
+          + Corte rápido
         </Link>
       </div>
     );
@@ -377,7 +377,7 @@ export function DashboardPage() {
         </div>
         {restoSiguientes.length === 0 ? (
           <p className="text-muted" style={{ marginBottom: 20 }}>
-            No hay mas turnos agendados para hoy.
+            No hay más turnos agendados para hoy.
           </p>
         ) : (
           <div className="dash-rows">
@@ -401,7 +401,7 @@ export function DashboardPage() {
           <div className="dash-alert">
             <span className="dash-alert-dot" aria-hidden="true" />
             <span className="dash-alert-text">
-              {stockBajo.length} articulo{stockBajo.length === 1 ? '' : 's'} bajo stock minimo
+              {stockBajo.length} artículo{stockBajo.length === 1 ? '' : 's'} bajo stock mínimo
             </span>
             <Link to="/admin/articulos" className="dash-alert-link">
               Ver
@@ -475,7 +475,7 @@ export function DashboardPage() {
               <h2>Equipo hoy</h2>
               {cortesEquipo.length === 0 ? (
                 <p className="text-muted" style={{ marginTop: 12 }}>
-                  Todavia no hay cortes registrados hoy.
+                  Todavía no hay cortes registrados hoy.
                 </p>
               ) : (
                 <div className="dash-team-rows">

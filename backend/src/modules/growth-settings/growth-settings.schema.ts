@@ -11,7 +11,7 @@ export const updateGrowthSettingsSchema = z.object({
   reviewRequestEnabled: z.boolean(),
   reviewRequestDelayHours: z.number().int().min(1, 'Tiene que ser mayor a 0'),
   googleReviewUrl: z
-    .union([z.string().url('Ingresa una URL valida'), z.literal('')])
+    .union([z.string().url('Ingresá una URL válida'), z.literal('')])
     .optional()
     .nullable(),
 });

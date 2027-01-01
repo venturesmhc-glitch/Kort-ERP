@@ -158,7 +158,7 @@ export function StorePage() {
 
       {confirmado && (
         <div className="card">
-          <p>¡Reserva confirmada! El stock quedo reservado para retirar en tu proximo turno.</p>
+          <p>¡Reserva confirmada! El stock quedó reservado para retirar en tu próximo turno.</p>
         </div>
       )}
 

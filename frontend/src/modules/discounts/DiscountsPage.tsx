@@ -122,7 +122,7 @@ export function DiscountsPage() {
         <h1>Descuentos</h1>
         {!showForm && !editingDiscount && (
           <button type="button" onClick={() => setShowForm(true)}>
-            Nuevo cupon
+            Nuevo cupón
           </button>
         )}
       </div>

@@ -111,13 +111,13 @@ export function AdminLayout() {
   const accountActions = (
     <>
       <NavLink to={publicSiteUrl} className="account-popover-item">
-        <IconExternal /> Ver sitio publico
+        <IconExternal /> Ver sitio público
       </NavLink>
       <button type="button" className="account-popover-item" onClick={toggleTheme}>
         {theme === 'light' ? 'Modo oscuro' : 'Modo claro'}
       </button>
       <button type="button" className="account-popover-item" onClick={logout}>
-        <IconLogout /> Cerrar sesion
+        <IconLogout /> Cerrar sesión
       </button>
     </>
   );

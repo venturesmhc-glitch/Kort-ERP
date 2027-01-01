@@ -12,7 +12,7 @@ export async function getCategoryByKey(key: string) {
     where: { key, deletedAt: null },
   });
   if (!category) {
-    throw new NotFoundError('Catalogo no encontrado');
+    throw new NotFoundError('Catálogo no encontrado');
   }
   return category;
 }
@@ -31,7 +31,7 @@ export async function listItems(key: string, includeInactive: boolean) {
 
 export async function listPublicItems(key: string) {
   if (!PUBLIC_CATALOG_KEYS.includes(key)) {
-    throw new NotFoundError('Catalogo no encontrado');
+    throw new NotFoundError('Catálogo no encontrado');
   }
   const items = await listItems(key, false);
   // precio solo tiene sentido para "tipos-corte" (ver comentario en schema.prisma
@@ -47,7 +47,7 @@ export async function createItem(key: string, input: CreateItemInput) {
     where: { categoryId: category.id, name: input.name, deletedAt: null },
   });
   if (existing) {
-    throw new ConflictError('Ya existe un item con ese nombre en este catalogo');
+    throw new ConflictError('Ya existe un ítem con ese nombre en este catálogo');
   }
 
   return prisma.parameterItem.create({
@@ -61,7 +61,7 @@ async function getOwnedItem(key: string, itemId: string) {
     where: { id: itemId, categoryId: category.id, deletedAt: null },
   });
   if (!item) {
-    throw new NotFoundError('Item no encontrado');
+    throw new NotFoundError('Ítem no encontrado');
   }
   return item;
 }
@@ -74,7 +74,7 @@ export async function updateItem(key: string, itemId: string, input: UpdateItemI
       where: { categoryId: item.categoryId, name: input.name, deletedAt: null },
     });
     if (existing && existing.id !== item.id) {
-      throw new ConflictError('Ya existe un item con ese nombre en este catalogo');
+      throw new ConflictError('Ya existe un ítem con ese nombre en este catálogo');
     }
   }
 

@@ -131,7 +131,7 @@ export function UsersPage() {
                   </td>
                   <td data-label="Email">{user.email}</td>
                   <td data-label="Rol">{user.role}</td>
-                  <td data-label="Telefono">{user.phone ?? '-'}</td>
+                  <td data-label="Teléfono">{user.phone ?? '-'}</td>
                   <td data-label="Estado">
                     <StatusBadge tone={user.active ? 'success' : 'muted'}>
                       {user.active ? 'Activo' : 'Inactivo'}

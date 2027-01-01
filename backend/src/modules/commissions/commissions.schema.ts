@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-const day = z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)');
+const day = z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)');
 const percent = z.number().min(0, 'El porcentaje no puede ser negativo').max(100, 'El porcentaje no puede superar 100');
 
 export const liquidationQuerySchema = z
   .object({
     desde: day,
     hasta: day,
-    barberoId: z.string().uuid('Barbero invalido').optional(),
+    barberoId: z.string().uuid('Barbero inválido').optional(),
   })
   .refine((q) => q.desde <= q.hasta, { message: 'La fecha "desde" no puede ser posterior a "hasta"', path: ['desde'] });
 
@@ -18,7 +18,7 @@ export const exportLiquidationQuerySchema = liquidationQuerySchema.and(
 
 export const closeLiquidationSchema = z
   .object({
-    barberoId: z.string().uuid('Barbero invalido'),
+    barberoId: z.string().uuid('Barbero inválido'),
     desde: day,
     hasta: day,
   })
@@ -28,7 +28,7 @@ export const updateCommissionSchema = z.object({
   servicePercent: percent,
   productPercent: percent,
   exceptions: z
-    .array(z.object({ tipoCorteId: z.string().uuid('Tipo de corte invalido'), percent }))
+    .array(z.object({ tipoCorteId: z.string().uuid('Tipo de corte inválido'), percent }))
     .max(200)
     .default([]),
 });

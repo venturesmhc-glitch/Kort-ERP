@@ -5,10 +5,10 @@ export const DIAS_SEMANA: DiaSemana[] = ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB
 export const DIA_LABELS: Record<DiaSemana, string> = {
   LUN: 'Lunes',
   MAR: 'Martes',
-  MIE: 'Miercoles',
+  MIE: 'Miércoles',
   JUE: 'Jueves',
   VIE: 'Viernes',
-  SAB: 'Sabado',
+  SAB: 'Sábado',
   DOM: 'Domingo',
 };
 

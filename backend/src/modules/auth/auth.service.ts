@@ -12,7 +12,7 @@ import { clearFailedAttempts, isLockedOut, registerFailedAttempt } from './login
 export async function login({ email, password }: LoginInput) {
   if (isLockedOut(email)) {
     throw new UnauthorizedError(
-      'Cuenta bloqueada temporalmente por demasiados intentos fallidos. Intenta de nuevo en unos minutos.'
+      'Cuenta bloqueada temporalmente por demasiados intentos fallidos. Intentá de nuevo en unos minutos.'
     );
   }
 
@@ -29,14 +29,14 @@ export async function login({ email, password }: LoginInput) {
   if (!user || !user.active) {
     registerFailedAttempt(email);
     console.warn(`[auth] login fallido (usuario inexistente o inactivo): email=${email}`);
-    throw new UnauthorizedError('Credenciales invalidas');
+    throw new UnauthorizedError('Credenciales inválidas');
   }
 
   const passwordMatches = await bcrypt.compare(password, user.password);
   if (!passwordMatches) {
     registerFailedAttempt(email);
-    console.warn(`[auth] login fallido (contrasena incorrecta): userId=${user.id}`);
-    throw new UnauthorizedError('Credenciales invalidas');
+    console.warn(`[auth] login fallido (contraseña incorrecta): userId=${user.id}`);
+    throw new UnauthorizedError('Credenciales inválidas');
   }
 
   clearFailedAttempts(email);

@@ -53,9 +53,9 @@ export function HorariosPage() {
     setSavingSlot(true);
     try {
       await updateAppointmentSettingsRequest(slotMinutos);
-      toast.success('Duracion del turno guardada.');
+      toast.success('Duración del turno guardada.');
     } catch (err) {
-      toast.error(toErrorMessage(err, 'No se pudo guardar la duracion del turno.'));
+      toast.error(toErrorMessage(err, 'No se pudo guardar la duración del turno.'));
     } finally {
       setSavingSlot(false);
     }
@@ -88,7 +88,7 @@ export function HorariosPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1>Horarios de atencion</h1>
+          <h1>Horarios de atención</h1>
         </div>
         <div className="page-header-actions">
           {canManage && !showForm && !editingHorario && (
@@ -111,7 +111,7 @@ export function HorariosPage() {
         <div>
           {canManage && slotMinutos !== null && (
             <form className="client-form" onSubmit={handleSlotMinutosSubmit} style={{ marginBottom: '1.5rem' }}>
-              <label htmlFor="slotMinutos">Duracion del turno para todos los barberos (minutos)</label>
+              <label htmlFor="slotMinutos">Duración del turno para todos los barberos (minutos)</label>
               <input
                 id="slotMinutos"
                 type="number"
@@ -122,7 +122,7 @@ export function HorariosPage() {
               />
               <div className="client-form-actions">
                 <button type="submit" disabled={savingSlot}>
-                  {savingSlot ? 'Guardando...' : 'Guardar duracion'}
+                  {savingSlot ? 'Guardando...' : 'Guardar duración'}
                 </button>
               </div>
             </form>
@@ -148,7 +148,7 @@ export function HorariosPage() {
               <thead>
                 <tr>
                   <th>Barbero</th>
-                  <th>Dia</th>
+                  <th>Día</th>
                   <th>Horario</th>
                   <th></th>
                 </tr>
@@ -157,7 +157,7 @@ export function HorariosPage() {
                 {horarios.map((horario) => (
                   <tr key={horario.id}>
                     <td data-label="Barbero">{horario.barberoNombre}</td>
-                    <td data-label="Dia">{DIA_LABELS[horario.dia]}</td>
+                    <td data-label="Día">{DIA_LABELS[horario.dia]}</td>
                     <td data-label="Horario" className="font-mono">
                       {horario.horaInicio} - {horario.horaFin}
                     </td>
@@ -178,7 +178,7 @@ export function HorariosPage() {
                 {horarios.length === 0 && (
                   <tr>
                     <td colSpan={4} data-label="">
-                      <EmptyState message="No hay horarios cargados todavia." />
+                      <EmptyState message="No hay horarios cargados todavía." />
                     </td>
                   </tr>
                 )}

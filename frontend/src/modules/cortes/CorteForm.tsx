@@ -223,7 +223,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
           <BarberoChips
             barberos={barberos}
             value={barberoId}
-            label="Quien lo hace"
+            label="Quién lo hace"
             onChange={(id) => {
               setBarberoId(id);
               // El turno vinculado es de otro barbero: se desvincula.
@@ -267,7 +267,7 @@ export function CorteForm({ onSubmit, onCancel }: CorteFormProps) {
             disabled={!client}
             onChange={(e) => setFoto(e.target.files?.[0] ?? null)}
           />
-          {!client && <span className="text-muted">Elegi un cliente para guardar la foto en su ficha.</span>}
+          {!client && <span className="text-muted">Elegí un cliente para guardar la foto en su ficha.</span>}
         </div>
 
         <div className="quick-field">

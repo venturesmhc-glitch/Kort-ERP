@@ -68,11 +68,11 @@ export async function buildStockExcel(query: StockReportQuery) {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Stock');
   const columns: { header: string; key: string; width: number }[] = [
-    { header: 'Articulo', key: 'name', width: 30 },
-    { header: 'Categoria', key: 'categoria', width: 20 },
+    { header: 'Artículo', key: 'name', width: 30 },
+    { header: 'Categoría', key: 'categoria', width: 20 },
     { header: 'Stock actual', key: 'stock', width: 14 },
-    { header: 'Stock minimo', key: 'stockMinimo', width: 14 },
-    { header: 'Stock critico', key: 'stockCritico', width: 14 },
+    { header: 'Stock mínimo', key: 'stockMinimo', width: 14 },
+    { header: 'Stock crítico', key: 'stockCritico', width: 14 },
     { header: 'Estado', key: 'nivelStock', width: 12 },
     { header: 'Precio', key: 'price', width: 14 },
   ];
@@ -107,11 +107,11 @@ export async function buildStockExcel(query: StockReportQuery) {
 }
 
 const STOCK_PDF_COLUMNS: PdfTableColumn[] = [
-  { header: 'Articulo', width: 140 },
-  { header: 'Categoria', width: 90 },
+  { header: 'Artículo', width: 140 },
+  { header: 'Categoría', width: 90 },
   { header: 'Stock', width: 50, align: 'right' },
-  { header: 'Minimo', width: 50, align: 'right' },
-  { header: 'Critico', width: 50, align: 'right' },
+  { header: 'Mínimo', width: 50, align: 'right' },
+  { header: 'Crítico', width: 50, align: 'right' },
   { header: 'Estado', width: 60 },
   { header: 'Precio', width: 75, align: 'right' },
 ];
@@ -126,7 +126,7 @@ export async function buildStockPdf(query: StockReportQuery) {
       doc
         .fontSize(10)
         .fillColor('#111111')
-        .text('No hay articulos que coincidan con el filtro.', doc.page.margins.left, startY);
+        .text('No hay artículos que coincidan con el filtro.', doc.page.margins.left, startY);
       return;
     }
 
@@ -167,7 +167,7 @@ export async function buildContableExcel(query: DateRangeQuery) {
   const columns: { header: string; key: string; width: number }[] = [
     { header: 'Fecha', key: 'fecha', width: 14 },
     { header: 'Tipo', key: 'tipo', width: 12 },
-    { header: 'Categoria', key: 'categoria', width: 22 },
+    { header: 'Categoría', key: 'categoria', width: 22 },
     { header: 'Concepto', key: 'concepto', width: 32 },
     { header: 'Monto', key: 'monto', width: 14 },
     { header: 'Saldo acumulado', key: 'saldo', width: 16 },
@@ -237,7 +237,7 @@ export async function buildVentasCortesPdf(query: VentasCortesQuery) {
   }
 
   return renderPdf((doc) => {
-    const periodo = `Periodo: ${query.dateFrom ?? 'inicio'} a ${query.dateTo ?? 'hoy'}`;
+    const periodo = `Período: ${query.dateFrom ?? 'inicio'} a ${query.dateTo ?? 'hoy'}`;
     let y = drawPdfHeader(doc, branding, 'Ventas y cortes', periodo);
 
     doc
@@ -260,7 +260,7 @@ export async function buildVentasCortesPdf(query: VentasCortesQuery) {
         .font('Helvetica')
         .fontSize(10)
         .fillColor('#111111')
-        .text('No hay cortes registrados en el periodo.', doc.page.margins.left, y);
+        .text('No hay cortes registrados en el período.', doc.page.margins.left, y);
       return;
     }
 

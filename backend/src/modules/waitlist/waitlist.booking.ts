@@ -3,7 +3,7 @@ import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { createAppointment } from '../appointments/appointments.service.js';
 import { toBusinessDateTime } from '../../utils/businessTime.js';
 
-const OFFER_GONE = 'Este aviso ya no esta vigente';
+const OFFER_GONE = 'Este aviso ya no está vigente';
 
 async function findLiveOffer(token: string) {
   const entry = await prisma.waitlistEntry.findFirst({

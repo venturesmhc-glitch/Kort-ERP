@@ -24,15 +24,15 @@ async function assertCategoryMatchesType(categoryId: string, type: 'INCOME' | 'E
     include: { category: true },
   });
   if (!category || category.deletedAt || !category.active) {
-    throw new NotFoundError('Categoria no encontrada');
+    throw new NotFoundError('Categoría no encontrada');
   }
 
   const expectedKey = type === 'INCOME' ? 'categorias-ingresos' : 'categorias-costos';
   if (category.category.key !== expectedKey) {
     throw new ConflictError(
       type === 'INCOME'
-        ? 'La categoria debe pertenecer a Categorias de ingresos'
-        : 'La categoria debe pertenecer a Categorias de costos'
+        ? 'La categoría debe pertenecer a Categorías de ingresos'
+        : 'La categoría debe pertenecer a Categorías de costos'
     );
   }
 }
@@ -97,7 +97,7 @@ export async function deleteEntry(id: string) {
     throw new NotFoundError('Movimiento no encontrado');
   }
   if (entry.source !== 'MANUAL') {
-    throw new ConflictError('No se puede eliminar un movimiento generado automaticamente');
+    throw new ConflictError('No se puede eliminar un movimiento generado automáticamente');
   }
   await prisma.treasuryEntry.delete({ where: { id } });
 }
@@ -205,7 +205,7 @@ async function recordIncome(
   });
   if (!category) {
     throw new ConflictError(
-      `No se encontro la categoria de ingresos "${type.name}" en Parametrizados. Cargala en ` +
+      `No se encontró la categoría de ingresos "${type.name}" en Parametrizados. Cargala en ` +
         `Parametrizados antes de registrar este ${source === 'CUT' ? 'corte' : 'pedido/venta'}.`
     );
   }
@@ -244,7 +244,7 @@ async function recordExpenseFromLiquidation(
 
   const parent = await tx.parameterCategory.findFirst({ where: { key: 'categorias-costos', deletedAt: null } });
   if (!parent) {
-    throw new ConflictError('No se encontro el catalogo "Categorias de costos" en Parametrizados.');
+    throw new ConflictError('No se encontró el catálogo "Categorías de costos" en Parametrizados.');
   }
   let category = await tx.parameterItem.findFirst({
     where: { categoryId: parent.id, name: COMMISSION_CATEGORY_NAME },

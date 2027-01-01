@@ -21,10 +21,10 @@ export async function updateBusinessSettingsHandler(req: Request, res: Response)
 export async function uploadBusinessImageHandler(req: Request, res: Response) {
   const field = req.params.field as BusinessImageField;
   if (!BUSINESS_IMAGE_FIELDS.includes(field)) {
-    throw new AppError('Campo de imagen invalido');
+    throw new AppError('Campo de imagen inválido');
   }
   if (!req.file) {
-    throw new AppError('No se envio ninguna imagen');
+    throw new AppError('No se envió ninguna imagen');
   }
   const settings = await businessSettingsService.uploadBusinessImage(field, {
     buffer: req.file.buffer,

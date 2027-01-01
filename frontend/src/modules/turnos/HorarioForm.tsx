@@ -46,7 +46,7 @@ export function HorarioForm({ initialValues, onSubmit, onCancel }: HorarioFormPr
     setIssues(undefined);
 
     if (!values.barberoId) {
-      setIssues([{ path: ['barberoId'], message: 'Selecciona un barbero' }]);
+      setIssues([{ path: ['barberoId'], message: 'Seleccioná un barbero' }]);
       return;
     }
     if (values.horaInicio >= values.horaFin) {
@@ -93,7 +93,7 @@ export function HorarioForm({ initialValues, onSubmit, onCancel }: HorarioFormPr
         <p className="form-error">{getFieldError(issues, 'barberoId')}</p>
       )}
 
-      <label htmlFor="dia">Dia</label>
+      <label htmlFor="dia">Día</label>
       <select
         id="dia"
         value={values.dia}
