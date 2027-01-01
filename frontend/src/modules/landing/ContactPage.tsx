@@ -48,7 +48,7 @@ export function ContactPage() {
     return (
       <div className="contact-page">
         <div className="page-header">
-          <h1>Contacto y ubicacion</h1>
+          <h1>Contacto y ubicación</h1>
         </div>
         <PageSkeleton />
       </div>
@@ -58,7 +58,7 @@ export function ContactPage() {
   return (
     <div className="contact-page">
       <div className="page-header">
-        <h1>Contacto y ubicacion</h1>
+        <h1>Contacto y ubicación</h1>
       </div>
 
       <div className="contact-layout">
@@ -69,7 +69,7 @@ export function ContactPage() {
           {mapsHref && (
             <p className="contact-row">
               <a href={mapsHref} target="_blank" rel="noreferrer">
-                Como llegar
+                Cómo llegar
               </a>
             </p>
           )}
@@ -115,7 +115,7 @@ export function ContactPage() {
         {embedSrc && (
           <div className="contact-map">
             <iframe
-              title="Ubicacion en el mapa"
+              title="Ubicación en el mapa"
               src={embedSrc}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
