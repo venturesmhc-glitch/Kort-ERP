@@ -97,15 +97,22 @@ export interface ValidateDiscountResult {
   corte?: DiscountPortion;
 }
 
-// Endpoint publico (sin auth) reutilizado tanto por el wizard de turnos como
-// por el formulario de Ventas del panel (no hace falta auth para solo
-// consultar si un codigo es valido).
-export function validateDiscountRequest(input: {
+interface ValidateDiscountInput {
   code: string;
   items?: { articleId: string; quantity: number }[];
   merchSaleId?: string;
   corte?: { tipoCorteId: string };
-}): Promise<ValidateDiscountResult> {
+  /** Para los cupones con limite de usos por cliente. */
+  clientPhone?: string;
+}
+
+/** Vista previa del cupon en el panel (Ventas): usa la sesion del equipo. */
+export function validateDiscountRequest(input: ValidateDiscountInput): Promise<ValidateDiscountResult> {
+  return apiRequest<ValidateDiscountResult>('/discounts/validate', { method: 'POST', body: input });
+}
+
+/** Lo mismo para la reserva web: sin sesion, la barberia sale de la URL. */
+export function validatePublicDiscountRequest(input: ValidateDiscountInput): Promise<ValidateDiscountResult> {
   return apiRequest<ValidateDiscountResult>('/public/discounts/validate', {
     method: 'POST',
     auth: false,

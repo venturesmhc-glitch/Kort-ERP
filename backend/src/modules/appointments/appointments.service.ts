@@ -5,6 +5,7 @@ import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { findOrCreateClientByPhone } from '../clients/clients.service.js';
 import { createCutFromAppointment } from '../cuts/cuts.service.js';
+import { lockClientLimit } from '../discounts/discounts.clientLimit.js';
 import { calculateDiscountAmount, resolveEligibleDiscount } from '../discounts/discounts.service.js';
 import { getBusinessSettings } from '../business-settings/business-settings.service.js';
 import { sendEmail } from '../../lib/notifications/emailProvider.js';
@@ -305,8 +306,8 @@ async function attachMerchSaleIfValid(merchSaleId: string, appointmentId: string
 // incrementa aca: se difiere a merch.service.ts updateMerchOrderStatus en la
 // transicion a DELIVERED, para no contabilizar pedidos que terminan
 // CANCELLED (mismo criterio que TreasuryService.recordIncomeFromSale).
-async function applyDiscountToMerchSale(discount: Discount, saleId: string): Promise<boolean> {
-  const sale = await prisma.sale.findFirst({
+async function applyDiscountToMerchSale(tx: Db, discount: Discount, saleId: string): Promise<boolean> {
+  const sale = await tx.sale.findFirst({
     where: { id: saleId, channel: 'MERCH', status: 'PENDING_PICKUP', discountId: null },
     include: { items: { include: { article: { select: { tipoProductoId: true } } } } },
   });
@@ -329,7 +330,7 @@ async function applyDiscountToMerchSale(discount: Discount, saleId: string): Pro
     return false;
   }
 
-  await prisma.sale.update({
+  await tx.sale.update({
     where: { id: sale.id },
     data: { discountId: discount.id, discountAmount, totalAmount: sale.totalAmount - discountAmount },
   });
@@ -341,7 +342,7 @@ async function applyDiscountToMerchSale(discount: Discount, saleId: string): Pro
 // a proposito: un problema con el cupon nunca debe tirar abajo la reserva del
 // turno (mismo espiritu que attachMerchSaleIfValid).
 async function applyDiscountCode(
-  appointmentId: string,
+  appointment: { id: string; clientId: string },
   discountCode: string,
   merchSaleId: string | undefined
 ): Promise<{ corte: boolean; merch: boolean }> {
@@ -352,27 +353,33 @@ async function applyDiscountCode(
     }
     const { discount } = eligible;
 
-    let corte = false;
-    let merch = false;
+    return await prisma.$transaction(async (tx) => {
+      let corte = false;
+      let merch = false;
 
-    if (discount.scope === 'CORTES' || discount.scope === 'BOTH') {
-      await prisma.appointment.update({ where: { id: appointmentId }, data: { discountId: discount.id } });
-      corte = true;
-    }
+      if (await lockClientLimit(tx, discount, appointment.clientId)) {
+        return { corte, merch };
+      }
 
-    // Un cupon de MONTO FIJO con scope BOTH es un unico descuento, no uno por
-    // categoria (ver discounts.service.ts validateDiscount, mismo criterio en
-    // el preview): si ya quedo reservado para el corte, no se resta tambien
-    // del pedido de merch - antes esto descontaba el monto completo dos
-    // veces (ej. -$3500 en el corte y otra vez -$3500 en merch).
-    const isFixedType = discount.type === 'FIXED_AMOUNT' || discount.type === 'ITEM_FIXED_AMOUNT';
-    const fixedAmountConsumedByCorte = isFixedType && discount.scope === 'BOTH' && corte;
+      if (discount.scope === 'CORTES' || discount.scope === 'BOTH') {
+        await tx.appointment.update({ where: { id: appointment.id }, data: { discountId: discount.id } });
+        corte = true;
+      }
 
-    if ((discount.scope === 'MERCH' || discount.scope === 'BOTH') && merchSaleId && !fixedAmountConsumedByCorte) {
-      merch = await applyDiscountToMerchSale(discount, merchSaleId);
-    }
+      // Un cupon de MONTO FIJO con scope BOTH es un unico descuento, no uno por
+      // categoria (ver discounts.service.ts validateDiscount, mismo criterio en
+      // el preview): si ya quedo reservado para el corte, no se resta tambien
+      // del pedido de merch - antes esto descontaba el monto completo dos
+      // veces (ej. -$3500 en el corte y otra vez -$3500 en merch).
+      const isFixedType = discount.type === 'FIXED_AMOUNT' || discount.type === 'ITEM_FIXED_AMOUNT';
+      const fixedAmountConsumedByCorte = isFixedType && discount.scope === 'BOTH' && corte;
 
-    return { corte, merch };
+      if ((discount.scope === 'MERCH' || discount.scope === 'BOTH') && merchSaleId && !fixedAmountConsumedByCorte) {
+        merch = await applyDiscountToMerchSale(tx, discount, merchSaleId);
+      }
+
+      return { corte, merch };
+    });
   } catch (error) {
     console.error('[DiscountService] No se pudo aplicar el cupon al turno', error);
     return { corte: false, merch: false };
@@ -517,7 +524,7 @@ export async function createAppointment(input: CreateAppointmentInput, opts: { i
 
   let discountApplied = { corte: false, merch: false };
   if (input.discountCode) {
-    discountApplied = await applyDiscountCode(appointment.id, input.discountCode, input.merchSaleId);
+    discountApplied = await applyDiscountCode(appointment, input.discountCode, input.merchSaleId);
   }
 
   await NotificationService.sendAppointmentConfirmation(appointment);

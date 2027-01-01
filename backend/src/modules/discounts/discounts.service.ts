@@ -3,6 +3,7 @@ import type { Discount, DiscountScope, DiscountType } from '@prisma/client';
 import { prisma, type Db } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { AppError, ConflictError, NotFoundError } from '../../utils/errors.js';
+import { clientLimitReason } from './discounts.clientLimit.js';
 import type { CreateDiscountInput, UpdateDiscountInput, ValidateDiscountInput } from './discounts.schema.js';
 
 const CODE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -342,6 +343,18 @@ export async function validateDiscount(input: ValidateDiscountInput): Promise<Va
     return { valid: false, reason: eligible.reason };
   }
   const { discount } = eligible;
+
+  if (discount.maxUsesPerUser !== null) {
+    const client = input.clientPhone
+      ? await prisma.client.findFirst({ where: { phone: input.clientPhone }, select: { id: true } })
+      : null;
+    // Un telefono sin registrar es un cliente nuevo: todavia no uso nada.
+    const isNewClient = input.clientPhone && !client;
+    const limitReason = isNewClient ? null : await clientLimitReason(prisma, discount, client?.id);
+    if (limitReason) {
+      return { valid: false, reason: limitReason };
+    }
+  }
 
   let merch: PortionResult | undefined;
   let corte: PortionResult | undefined;

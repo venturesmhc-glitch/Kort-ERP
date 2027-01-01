@@ -15,7 +15,7 @@ import { ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncStat
 import { useToast } from '../../components/toast/ToastProvider';
 import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
 import { useBusinessTheme } from '../../config/useBusinessTheme';
-import { validateDiscountRequest, type ValidateDiscountResult } from '../discounts/discounts.api';
+import { validatePublicDiscountRequest, type ValidateDiscountResult } from '../discounts/discounts.api';
 import { WaitlistJoin } from '../waitlist/WaitlistJoin';
 
 const TODAY = todayIso();
@@ -202,10 +202,11 @@ export function TurnoWizardPage() {
     if (!discountCode.trim()) return;
     setCheckingDiscount(true);
     try {
-      const result = await validateDiscountRequest({
+      const result = await validatePublicDiscountRequest({
         code: discountCode.trim(),
         corte: { tipoCorteId },
         merchSaleId: pendingMerch?.saleId,
+        clientPhone: cliente.telefono,
       });
       setDiscountPreview(result);
       if (!result.valid && notifyIfInvalid) {
@@ -232,10 +233,10 @@ export function TurnoWizardPage() {
   // perdia al recargar la pagina, y aunque no se perdiera, el subtotal de
   // merch usado en el preview quedaba desactualizado.
   useEffect(() => {
-    if (!discountCode.trim() || !tipoCorteId) return;
+    if (step !== 5 || !discountCode.trim() || !tipoCorteId) return;
     void aplicarCupon(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingMerch?.saleId, pendingMerch?.total, tipoCorteId]);
+  }, [step, pendingMerch?.saleId, pendingMerch?.total, tipoCorteId]);
 
   async function handleConfirmar() {
     setError(null);

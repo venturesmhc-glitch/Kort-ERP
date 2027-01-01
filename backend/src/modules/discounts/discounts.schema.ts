@@ -66,6 +66,8 @@ export const validateDiscountSchema = z
     items: z.array(validateItemSchema).optional(),
     merchSaleId: z.string().uuid('Pedido invalido').optional(),
     corte: validateCorteSchema.optional(),
+    // Para avisar antes de confirmar si el cupon tiene limite por cliente.
+    clientPhone: z.string().trim().min(1).optional(),
   })
   .refine((data) => (data.items && data.items.length > 0) || data.merchSaleId || data.corte, {
     message: 'Agrega al menos un articulo o un tipo de corte',

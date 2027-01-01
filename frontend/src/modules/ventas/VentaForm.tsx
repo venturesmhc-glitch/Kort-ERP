@@ -94,11 +94,11 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
 
   const total = cart.reduce((sum, line) => sum + line.cantidad * line.precioUnitario, 0);
 
-  // El carrito cambio desde la ultima vez que se probo el cupon: el preview
-  // (calculado sobre el carrito de ese momento) ya no es confiable.
+  // El carrito o el cliente cambiaron desde la ultima vez que se probo el cupon:
+  // el preview (calculado con los datos de ese momento) ya no es confiable.
   useEffect(() => {
     setDiscountPreview(null);
-  }, [cart]);
+  }, [cart, cliente?.phone]);
 
   async function handleAplicarCupon() {
     if (!discountCode.trim() || cart.length === 0) return;
@@ -108,6 +108,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
       const result = await validateDiscountRequest({
         code: discountCode.trim(),
         items: cart.map((line) => ({ articleId: line.articuloId, quantity: line.cantidad })),
+        clientPhone: cliente?.phone.trim() || undefined,
       });
       setDiscountPreview(result);
       if (!result.valid) {
