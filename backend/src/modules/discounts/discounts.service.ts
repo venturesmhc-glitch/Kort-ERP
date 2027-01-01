@@ -46,7 +46,7 @@ function assertDiscountBusinessRules(data: {
     throw new AppError('El porcentaje no puede ser mayor a 100');
   }
   if (data.validFrom && data.validUntil && data.validFrom >= data.validUntil) {
-    throw new AppError('La fecha de fin debe ser posterior a la fecha de inicio');
+    throw new AppError('La fecha de fin no puede ser anterior a la de inicio');
   }
   // applicableItems/applicableCategories solo tienen sentido para carritos de
   // Merch (filtran Article) - un cupon de Cortes discrimina un solo servicio,

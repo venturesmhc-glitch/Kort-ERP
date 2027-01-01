@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { businessDayEnd, businessDayStart } from '../../utils/businessTime.js';
 
 const DISCOUNT_TYPES = ['PERCENTAGE', 'FIXED_AMOUNT', 'ITEM_PERCENTAGE', 'ITEM_FIXED_AMOUNT'] as const;
 const DISCOUNT_SCOPES = ['MERCH', 'CORTES', 'BOTH'] as const;
@@ -10,6 +11,13 @@ const codeSchema = z
   .max(20, 'El codigo no puede superar los 20 caracteres')
   .regex(/^[a-zA-Z0-9]+$/, 'El codigo solo puede contener letras y numeros')
   .transform((value) => value.toUpperCase());
+
+// La vigencia se elige por dia ("YYYY-MM-DD") y vale completa en hora del
+// negocio: desde las 00:00 del primer dia hasta el final del ultimo. null = sin
+// limite (al editar, borra la fecha que tenia).
+const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato YYYY-MM-DD');
+const validFromSchema = daySchema.transform(businessDayStart).nullable();
+const validUntilSchema = daySchema.transform(businessDayEnd).nullable();
 
 export const createDiscountSchema = z.object({
   code: codeSchema.optional(),
@@ -23,8 +31,8 @@ export const createDiscountSchema = z.object({
   maxUsesPerUser: z.number().int().positive('Los usos por cliente deben ser mayor a 0').optional(),
   applicableItems: z.array(z.string().uuid('Articulo invalido')).optional(),
   applicableCategories: z.array(z.string().uuid('Categoria invalida')).optional(),
-  validFrom: z.coerce.date().optional(),
-  validUntil: z.coerce.date().optional(),
+  validFrom: validFromSchema.optional(),
+  validUntil: validUntilSchema.optional(),
   isActive: z.boolean().optional(),
 });
 

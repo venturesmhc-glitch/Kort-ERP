@@ -57,8 +57,9 @@ function fromFormValues(input: DiscountFormValues) {
     maxUsesPerUser: input.maxUsesPerUser,
     applicableItems: input.applicableItems ?? [],
     applicableCategories: input.applicableCategories ?? [],
-    validFrom: input.validFrom || undefined,
-    validUntil: input.validUntil || undefined,
+    // null (y no undefined) para que vaciar la fecha al editar la quite.
+    validFrom: input.validFrom || null,
+    validUntil: input.validUntil || null,
     isActive: input.isActive,
   };
 }
