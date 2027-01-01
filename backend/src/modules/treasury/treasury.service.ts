@@ -3,10 +3,12 @@ import { prisma, type Db } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { businessDayFilter, businessDayKey, businessDayStart, reportRange } from '../../utils/businessTime.js';
+import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type {
   CreateTreasuryEntryInput,
   ListTreasuryEntriesQuery,
+  TreasuryHistoryQuery,
   TreasurySummaryQuery,
 } from './treasury.schema.js';
 
@@ -54,17 +56,39 @@ export async function createEntry(input: CreateTreasuryEntryInput, user: AuthUse
   });
 }
 
+function entriesWhere(filters: ListTreasuryEntriesQuery): Prisma.TreasuryEntryWhereInput {
+  return {
+    type: filters.type,
+    expenseKind: filters.expenseKind,
+    categoryId: filters.categoryId,
+    source: filters.source,
+    entryDate: businessDayFilter(filters.dateFrom, filters.dateTo),
+  };
+}
+
+// Todos los movimientos de un periodo corto (Inicio). Para recorrer el
+// historial esta listEntryHistory.
 export function listEntries(filters: ListTreasuryEntriesQuery) {
   return prisma.treasuryEntry.findMany({
-    where: {
-      type: filters.type,
-      categoryId: filters.categoryId,
-      source: filters.source,
-      entryDate: businessDayFilter(filters.dateFrom, filters.dateTo),
-    },
+    where: entriesWhere(filters),
     include: ENTRY_INCLUDE,
     orderBy: { entryDate: 'desc' },
   });
+}
+
+// Historial paginado, del mas nuevo al mas viejo.
+export async function listEntryHistory(query: TreasuryHistoryQuery) {
+  const where = entriesWhere(query);
+  const [items, total] = await Promise.all([
+    prisma.treasuryEntry.findMany({
+      where,
+      include: ENTRY_INCLUDE,
+      orderBy: [{ entryDate: 'desc' }, { id: 'asc' }],
+      ...paginationSkipTake(query),
+    }),
+    prisma.treasuryEntry.count({ where }),
+  ]);
+  return toPaginated(items, total, query);
 }
 
 export async function deleteEntry(id: string) {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationQuerySchema } from '../../utils/pagination.js';
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -24,9 +25,12 @@ export const listTreasuryEntriesQuerySchema = z.object({
   dateFrom: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
   dateTo: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
   type: z.enum(['INCOME', 'EXPENSE']).optional(),
+  expenseKind: z.enum(['FIXED', 'VARIABLE']).optional(),
   categoryId: z.string().uuid().optional(),
   source: z.enum(['MANUAL', 'CUT', 'SALE', 'COMMISSION']).optional(),
 });
+
+export const treasuryHistoryQuerySchema = listTreasuryEntriesQuerySchema.merge(paginationQuerySchema);
 
 export const treasurySummaryQuerySchema = z.object({
   dateFrom: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
@@ -35,4 +39,5 @@ export const treasurySummaryQuerySchema = z.object({
 
 export type CreateTreasuryEntryInput = z.infer<typeof createTreasuryEntrySchema>;
 export type ListTreasuryEntriesQuery = z.infer<typeof listTreasuryEntriesQuerySchema>;
+export type TreasuryHistoryQuery = z.infer<typeof treasuryHistoryQuerySchema>;
 export type TreasurySummaryQuery = z.infer<typeof treasurySummaryQuerySchema>;

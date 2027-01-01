@@ -3,7 +3,7 @@ import {
   createMovimientoRequest,
   deleteMovimientoRequest,
   getResumenRequest,
-  listMovimientosRequest,
+  listMovimientosHistorialRequest,
   type ListMovimientosFiltros,
   type TreasurySummary,
 } from './tesoreria.api';
@@ -14,6 +14,8 @@ import { BarChart } from '../../components/BarChart';
 import { HorizontalBars } from '../../components/HorizontalBars';
 import { formatCurrency, formatDate, todayIso, toLocalIso } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
+import { ListFooter } from '../../components/ListFooter';
+import { usePagedList } from '../../lib/usePagedList';
 import { useToast } from '../../components/toast/ToastProvider';
 import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
@@ -25,56 +27,56 @@ function inicioDeMes() {
 export function TesoreriaPage() {
   const toast = useToast();
   const confirmAction = useConfirm();
-  const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
-  const [resumen, setResumen] = useState<TreasurySummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [filtros, setFiltros] = useState<ListMovimientosFiltros>({
     fechaDesde: inicioDeMes(),
     fechaHasta: todayIso(),
   });
-
-  async function loadAll(activeFiltros: ListMovimientosFiltros) {
-    setLoading(true);
-    setError(null);
-    try {
-      const [movs, res] = await Promise.all([
-        listMovimientosRequest(activeFiltros),
-        getResumenRequest({ fechaDesde: activeFiltros.fechaDesde, fechaHasta: activeFiltros.fechaHasta }),
-      ]);
-      setMovimientos(movs);
-      setResumen(res);
-    } catch (err) {
-      setError(toErrorMessage(err, 'No se pudo cargar la información de tesoreria.'));
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [filtrosAplicados, setFiltrosAplicados] = useState(filtros);
+  const filterKey = JSON.stringify(filtrosAplicados);
+  const historial = usePagedList<Movimiento>({
+    fetchPage: (page, pageSize) => listMovimientosHistorialRequest(filtrosAplicados, page, pageSize),
+    filterKey,
+    errorMessage: 'No se pudieron cargar los movimientos.',
+  });
+  const movimientos = historial.items;
+  // Guarda de que filtro es el resumen: nunca se muestran numeros de otro periodo.
+  const [resumenCargado, setResumenCargado] = useState<{ key: string; data: TreasurySummary } | null>(null);
+  const [resumenVersion, setResumenVersion] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const resumen = resumenCargado?.key === filterKey ? resumenCargado.data : null;
 
   useEffect(() => {
-    loadAll(filtros);
+    let vigente = true;
+    setError(null);
+    getResumenRequest({ fechaDesde: filtrosAplicados.fechaDesde, fechaHasta: filtrosAplicados.fechaHasta })
+      .then((data) => vigente && setResumenCargado({ key: filterKey, data }))
+      .catch((err) => vigente && setError(toErrorMessage(err, 'No se pudo cargar el resumen de Caja.')));
+    return () => {
+      vigente = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [filterKey, resumenVersion]);
+
+  function refresh() {
+    setResumenVersion((v) => v + 1);
+    return historial.refresh();
+  }
 
   async function handleCreate(values: MovimientoFormValues) {
     await createMovimientoRequest(values);
     setShowForm(false);
-    await loadAll(filtros);
+    await refresh();
   }
 
   async function handleDelete(id: string) {
     if (!(await confirmAction({ title: 'Eliminar movimiento', message: 'Se borra de Caja y cambia el balance del período.', confirmLabel: 'Eliminar', danger: true }))) return;
     try {
       await deleteMovimientoRequest(id);
-      await loadAll(filtros);
+      await refresh();
     } catch (err) {
       toast.error(toErrorMessage(err, 'No se pudo eliminar el movimiento.'));
     }
-  }
-
-  function handleFiltrar() {
-    loadAll(filtros);
   }
 
   const totals = resumen?.totals;
@@ -126,16 +128,16 @@ export function TesoreriaPage() {
             </option>
           ))}
         </select>
-        <button type="button" onClick={handleFiltrar}>
+        <button type="button" onClick={() => setFiltrosAplicados(filtros)}>
           Filtrar
         </button>
       </div>
 
-      {loading ? (
-        <PageSkeleton />
-      ) : error ? (
+      {error ? (
         <ErrorState message={error} />
-      ) : !totals || !breakeven ? null : (
+      ) : !resumen || !totals || !breakeven ? (
+        <PageSkeleton />
+      ) : (
         <>
           <div className="stat-row">
             <div className="stat-tile">
@@ -197,9 +199,17 @@ export function TesoreriaPage() {
               />
             </div>
           )}
+        </>
+      )}
 
-          <h2>Historico de movimientos</h2>
-          <div className="table-wrap">
+      <h2>Histórico de movimientos</h2>
+      {historial.loading ? (
+        <PageSkeleton />
+      ) : historial.error ? (
+        <ErrorState message={historial.error} />
+      ) : (
+        <>
+          <div className="table-wrap table-wrap--cards table-wrap--compact">
             <table className="data-table">
               <thead>
                 <tr>
@@ -215,13 +225,13 @@ export function TesoreriaPage() {
               <tbody>
                 {movimientos.map((m) => (
                   <tr key={m.id}>
-                    <td>{formatDate(toLocalIso(new Date(m.fecha)))}</td>
-                    <td>{MOVIMIENTO_TIPO_LABELS[m.tipoUI]}</td>
-                    <td>{m.categoriaNombre}</td>
-                    <td>{m.descripcion ?? '-'}</td>
-                    <td>{MOVIMIENTO_SOURCE_LABELS[m.source]}</td>
-                    <td>{formatCurrency(m.monto)}</td>
-                    <td className="data-table-actions">
+                    <td className="cell-meta">{formatDate(toLocalIso(new Date(m.fecha)))}</td>
+                    <td className="cell-meta">{MOVIMIENTO_TIPO_LABELS[m.tipoUI]}</td>
+                    <td className="cell-title">{m.categoriaNombre}</td>
+                    <td className={m.descripcion ? 'cell-meta' : 'cell-meta cell-empty'}>{m.descripcion ?? '-'}</td>
+                    <td className="cell-meta">{MOVIMIENTO_SOURCE_LABELS[m.source]}</td>
+                    <td className="cell-value">{formatCurrency(m.monto)}</td>
+                    <td className={m.source === 'MANUAL' ? 'data-table-actions' : 'data-table-actions cell-empty'}>
                       {m.source === 'MANUAL' && (
                         <button type="button" onClick={() => handleDelete(m.id)}>
                           Eliminar
@@ -233,13 +243,19 @@ export function TesoreriaPage() {
                 {movimientos.length === 0 && (
                   <tr>
                     <td colSpan={7}>
-                      <EmptyState message="No hay movimientos cargados todavía." />
+                      <EmptyState message="No hay movimientos en este período." />
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
+          <ListFooter
+            shown={movimientos.length}
+            total={historial.total}
+            loading={historial.loadingMore}
+            onLoadMore={historial.loadMore}
+          />
         </>
       )}
     </div>

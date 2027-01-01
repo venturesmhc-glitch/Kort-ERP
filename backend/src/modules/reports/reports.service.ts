@@ -205,9 +205,17 @@ const VENTAS_CORTES_PDF_COLUMNS: PdfTableColumn[] = [
 export async function buildVentasCortesPdf(query: VentasCortesQuery) {
   const period = businessDayFilter(query.dateFrom, query.dateTo);
 
-  const [sales, cuts, branding] = await Promise.all([
-    prisma.sale.findMany({
-      where: { createdAt: period, sellerId: query.barberoId },
+  const [ventas, cuts, branding] = await Promise.all([
+    // Desde los cobros de Caja: un pedido cancelado o sin retirar no suma, y uno
+    // entregado cuenta el dia que se cobro.
+    prisma.treasuryEntry.aggregate({
+      where: {
+        source: 'SALE',
+        entryDate: period,
+        ...(query.barberoId ? { sale: { sellerId: query.barberoId } } : {}),
+      },
+      _sum: { amount: true },
+      _count: { _all: true },
     }),
     prisma.cut.findMany({
       where: { cutAt: period, barberoId: query.barberoId },
@@ -216,7 +224,7 @@ export async function buildVentasCortesPdf(query: VentasCortesQuery) {
     loadReportBranding(),
   ]);
 
-  const totalVentas = sales.reduce((sum, sale) => sum + sale.totalAmount, 0);
+  const totalVentas = ventas._sum.amount ?? 0;
   const totalCortes = cuts.reduce((sum, cut) => sum + cut.price, 0);
 
   const porBarbero = new Map<string, { cortes: number; montoCortes: number }>();
@@ -237,7 +245,7 @@ export async function buildVentasCortesPdf(query: VentasCortesQuery) {
       .fontSize(10)
       .fillColor('#111111')
       .text(
-        `Total ventas: ${currencyFormatter.format(totalVentas)} (${sales.length})   ·   ` +
+        `Total ventas: ${currencyFormatter.format(totalVentas)} (${ventas._count._all})   ·   ` +
           `Total cortes: ${currencyFormatter.format(totalCortes)} (${cuts.length})`,
         doc.page.margins.left,
         y
