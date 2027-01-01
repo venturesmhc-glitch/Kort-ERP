@@ -9,7 +9,7 @@ export const publicWriteLimiter = rateLimit({
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: 'Demasiadas solicitudes, intenta de nuevo mas tarde' },
+  message: { message: 'Demasiadas solicitudes, intentá de nuevo más tarde' },
 });
 
 // Limiter por IP especifico para POST /api/auth/login (auditoria de
@@ -24,5 +24,5 @@ export const loginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true,
-  message: { message: 'Demasiados intentos de inicio de sesion, intenta de nuevo mas tarde' },
+  message: { message: 'Demasiados intentos de inicio de sesión, intentá de nuevo más tarde' },
 });

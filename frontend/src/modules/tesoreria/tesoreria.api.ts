@@ -1,4 +1,5 @@
 import { apiRequest } from '../../lib/apiClient';
+import type { Page } from '../../lib/usePagedList';
 import type { Movimiento, MovimientoSource, MovimientoTipoUI } from './tesoreria.types';
 import type { MovimientoFormValues } from './tesoreria.schema';
 
@@ -30,6 +31,8 @@ function fromTipoUI(tipo: MovimientoTipoUI) {
 }
 
 function toMovimiento(dto: EntryDto): Movimiento {
+  // La descripcion automatica de cortes y ventas es un id interno: ya lo dice el origen.
+  const esCobro = dto.source === 'CUT' || dto.source === 'SALE';
   return {
     id: dto.id,
     tipoUI: toTipoUI(dto),
@@ -37,7 +40,7 @@ function toMovimiento(dto: EntryDto): Movimiento {
     categoriaNombre: dto.category.name,
     monto: dto.amount,
     fecha: dto.entryDate,
-    descripcion: dto.description ?? undefined,
+    descripcion: esCobro ? undefined : (dto.description ?? undefined),
     source: dto.source,
   };
 }
@@ -49,17 +52,36 @@ export interface ListMovimientosFiltros {
   categoriaId?: string;
 }
 
-export async function listMovimientosRequest(filtros: ListMovimientosFiltros = {}): Promise<Movimiento[]> {
+function filtrosParams(filtros: ListMovimientosFiltros): URLSearchParams {
   const params = new URLSearchParams();
   if (filtros.fechaDesde) params.set('dateFrom', filtros.fechaDesde);
   if (filtros.fechaHasta) params.set('dateTo', filtros.fechaHasta);
   if (filtros.categoriaId) params.set('categoryId', filtros.categoriaId);
   if (filtros.tipo) {
-    params.set('type', fromTipoUI(filtros.tipo).type);
+    const { type, expenseKind } = fromTipoUI(filtros.tipo);
+    params.set('type', type);
+    if (expenseKind) params.set('expenseKind', expenseKind);
   }
-  const query = params.toString();
-  const dtos = await apiRequest<EntryDto[]>(`/treasury/entries${query ? `?${query}` : ''}`);
+  return params;
+}
+
+/** Todos los movimientos de un periodo corto. Para el historial: listMovimientosHistorialRequest. */
+export async function listMovimientosRequest(filtros: ListMovimientosFiltros): Promise<Movimiento[]> {
+  const dtos = await apiRequest<EntryDto[]>(`/treasury/entries?${filtrosParams(filtros)}`);
   return dtos.map(toMovimiento);
+}
+
+/** Historial por tandas, del mas nuevo al mas viejo. */
+export async function listMovimientosHistorialRequest(
+  filtros: ListMovimientosFiltros,
+  page: number,
+  pageSize: number
+): Promise<Page<Movimiento>> {
+  const params = filtrosParams(filtros);
+  params.set('page', String(page));
+  params.set('pageSize', String(pageSize));
+  const data = await apiRequest<Page<EntryDto>>(`/treasury/entries/history?${params}`);
+  return { items: data.items.map(toMovimiento), total: data.total };
 }
 
 export async function createMovimientoRequest(input: MovimientoFormValues): Promise<Movimiento> {

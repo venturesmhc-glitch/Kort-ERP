@@ -24,7 +24,7 @@ function resolvePublicPath(path: string): string {
     return path;
   }
   if (!publicTenantSlug) {
-    throw new ApiError('No se pudo determinar la barberia (falta el slug en la URL)', 0);
+    throw new ApiError('No se pudo determinar la barbería (falta el slug en la URL)', 0);
   }
   return `/public/t/${publicTenantSlug}${path.slice('/public'.length)}`;
 }
@@ -50,11 +50,11 @@ async function fetchWithTimeout(input: string, init: RequestInit): Promise<Respo
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw new ApiError(
-        'El sistema esta iniciando y tardo demasiado en responder. Espera unos segundos y volve a intentar.',
+        'El sistema está iniciando y tardó demasiado en responder. Esperá unos segundos y volvé a intentar.',
         0
       );
     }
-    const networkError = new ApiError('No se pudo conectar con el servidor. Revisa tu conexion e intenta de nuevo.', 0);
+    const networkError = new ApiError('No se pudo conectar con el servidor. Revisá tu conexion e intentá de nuevo.', 0);
     networkError.transient = true;
     throw networkError;
   } finally {

@@ -24,7 +24,7 @@ export function FichaClienteSetting() {
     try {
       const saved = await updateRecordSettingsRequest(next);
       setEnabled(saved.aestheticEnabled);
-      toast.success(saved.aestheticEnabled ? 'Seccion Estetica activada.' : 'Seccion Estetica desactivada.');
+      toast.success(saved.aestheticEnabled ? 'Sección Estética activada.' : 'Sección Estética desactivada.');
     } catch (err) {
       toast.error(toErrorMessage(err, 'No se pudo guardar el cambio.'));
     } finally {
@@ -36,14 +36,14 @@ export function FichaClienteSetting() {
     <div className="client-form" style={{ marginBottom: '1rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
         <div>
-          <strong>Ficha de cliente: seccion Estetica</strong>
+          <strong>Ficha de cliente: sección Estética</strong>
           <p className="text-muted" style={{ margin: 0 }}>
             Agrega a la ficha antecedentes (alergias, tratamientos previos, contraindicaciones) y consentimientos
-            firmados. Son datos de salud: solo los ven el Encargado, el Dev y el profesional que atendio al cliente.
+            firmados. Son datos de salud: solo los ven el Encargado, el Dev y el profesional que atendió al cliente.
             Al desactivarla no se borra nada.
           </p>
         </div>
-        <Toggle checked={enabled} onChange={handleChange} disabled={saving} label="Activar seccion Estetica" />
+        <Toggle checked={enabled} onChange={handleChange} disabled={saving} label="Activar sección Estética" />
       </div>
     </div>
   );

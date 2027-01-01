@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { dateRangeQuerySchema } from '../../utils/dateRange.js';
-import { createCutSchema } from './cuts.schema.js';
+import { createCutSchema, cutHistoryQuerySchema } from './cuts.schema.js';
 import * as cutsService from './cuts.service.js';
 
 export async function createCutHandler(req: Request, res: Response) {
@@ -13,6 +13,11 @@ export async function listCutsHandler(req: Request, res: Response) {
   const range = dateRangeQuerySchema.parse(req.query);
   const cuts = await cutsService.listCuts(req.user!, range);
   res.json(cuts);
+}
+
+export async function listCutHistoryHandler(req: Request, res: Response) {
+  const query = cutHistoryQuerySchema.parse(req.query);
+  res.json(await cutsService.listCutHistory(req.user!, query));
 }
 
 export async function deleteCutHandler(req: Request, res: Response) {

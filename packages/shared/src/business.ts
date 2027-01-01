@@ -38,7 +38,7 @@ export const businessContactSchema = z.object({
     .refine((value) => !value || isGoogleMapsUrl(value), 'Pega un link de Google Maps (https://maps.app.goo.gl/... o google.com/maps/...)'),
   phone: z.string().optional(),
   whatsapp: z.string().optional(),
-  email: z.string().email('Ingresa un email valido').optional().or(z.literal('')),
+  email: z.string().email('Ingresá un email válido').optional().or(z.literal('')),
   hours: z.string().optional(),
   taxId: z.string().optional(),
   socials: businessSocialsSchema.optional(),

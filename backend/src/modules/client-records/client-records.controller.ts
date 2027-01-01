@@ -16,7 +16,7 @@ function currentUser(req: Request): AuthUser {
 }
 
 function requireFile(req: Request) {
-  if (!req.file) throw new AppError('No se envio ningun archivo');
+  if (!req.file) throw new AppError('No se envió ningún archivo');
   return { buffer: req.file.buffer, mimeType: req.file.mimetype };
 }
 

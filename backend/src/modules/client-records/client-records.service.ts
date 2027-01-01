@@ -38,7 +38,7 @@ export async function updateSettings(aestheticEnabled: boolean) {
 
 async function assertAestheticEnabled() {
   if (!(await getSettings()).aestheticEnabled) {
-    throw new NotFoundError('La seccion Estetica no esta activada en este negocio');
+    throw new NotFoundError('La sección Estética no está activada en este negocio');
   }
 }
 
@@ -162,7 +162,7 @@ export async function deletePhoto(user: AuthUser, photoId: string) {
   const photo = await prisma.clientPhoto.findUnique({ where: { id: photoId } });
   if (!photo) throw new NotFoundError('Foto no encontrada');
   if (!isManager(user) && photo.createdByUserId !== user.id) {
-    throw new ForbiddenError('Solo podes borrar las fotos que subiste vos');
+    throw new ForbiddenError('Solo podés borrar las fotos que subiste vos');
   }
   await prisma.clientPhoto.delete({ where: { id: photoId } });
   await privateStorage.remove(photo.fileKey).catch(() => undefined);
@@ -250,7 +250,7 @@ export async function readConsentFile(user: AuthUser, consentId: string) {
 export async function deleteConsent(user: AuthUser, consentId: string) {
   const consent = await loadConsentForUser(user, consentId);
   if (!isManager(user) && consent.createdByUserId !== user.id) {
-    throw new ForbiddenError('Solo podes borrar los consentimientos que cargaste vos');
+    throw new ForbiddenError('Solo podés borrar los consentimientos que cargaste vos');
   }
   await prisma.clientConsent.delete({ where: { id: consentId } });
   await privateStorage.remove(consent.fileKey).catch(() => undefined);

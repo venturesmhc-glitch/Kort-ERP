@@ -57,15 +57,15 @@ export async function buildLiquidationExcel(view: LiquidationView) {
   const branding = await loadReportBranding();
 
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet('Liquidacion');
+  const sheet = workbook.addWorksheet('Liquidación');
   const columns = [
     { header: 'Barbero', key: 'barbero', width: 26 },
     { header: 'Estado', key: 'estado', width: 18 },
     { header: 'Servicios', key: 'servicesCount', width: 11 },
     { header: 'Facturado servicios', key: 'servicesTotal', width: 19 },
-    { header: 'Comision servicios', key: 'servicesCommission', width: 19 },
+    { header: 'Comisión servicios', key: 'servicesCommission', width: 19 },
     { header: 'Venta productos', key: 'productsTotal', width: 16 },
-    { header: 'Comision productos', key: 'productsCommission', width: 19 },
+    { header: 'Comisión productos', key: 'productsCommission', width: 19 },
     { header: 'Propinas', key: 'tipsTotal', width: 13 },
     { header: 'Total a pagar', key: 'totalToPay', width: 15 },
   ];
@@ -79,7 +79,7 @@ export async function buildLiquidationExcel(view: LiquidationView) {
     workbook,
     sheet,
     branding,
-    `Liquidacion ${formatDay(view.desde)} a ${formatDay(view.hasta)}`,
+    `Liquidación ${formatDay(view.desde)} a ${formatDay(view.hasta)}`,
     columns.length
   );
   styleExcelTable(sheet, headerRowNumber, columns.length);
@@ -105,15 +105,15 @@ export async function buildLiquidationPdf(view: LiquidationView) {
     const y = drawPdfHeader(
       doc,
       branding,
-      'Liquidacion de comisiones',
-      `Periodo: ${formatDay(view.desde)} a ${formatDay(view.hasta)}`
+      'Liquidación de comisiones',
+      `Período: ${formatDay(view.desde)} a ${formatDay(view.hasta)}`
     );
     if (rows.length === 0) {
       doc
         .font('Helvetica')
         .fontSize(10)
         .fillColor('#111111')
-        .text('No hay cortes ni ventas en el periodo.', doc.page.margins.left, y);
+        .text('No hay cortes ni ventas en el período.', doc.page.margins.left, y);
       return;
     }
     drawPdfTable(

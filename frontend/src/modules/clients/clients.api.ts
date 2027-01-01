@@ -1,16 +1,18 @@
 import { apiRequest } from '../../lib/apiClient';
+import type { Page } from '../../lib/usePagedList';
 import type { Client, ClientInput } from './clients.types';
 
-// El backend pagina (ver backend/src/utils/pagination.ts), pero los 3
-// consumidores de esta funcion (ClientsPage, y los selectores de cliente de
-// CorteForm/VentaForm) todavia esperan "la lista completa" - se desenvuelve
-// items aca para no tener que tocarlos a todos.
-// inactiveDays: solo clientes que vinieron alguna vez pero no en los ultimos N
-// dias (recontacto), los que se fueron hace menos primero.
-export async function listClientsRequest(options?: { inactiveDays?: number }): Promise<Client[]> {
-  const query = options?.inactiveDays ? `?inactiveDays=${options.inactiveDays}` : '';
-  const { items } = await apiRequest<{ items: Client[] }>(`/clients${query}`);
-  return items;
+// q busca por nombre, apellido o telefono en TODOS los clientes, no solo en la
+// pagina cargada. inactiveDays: los que vinieron alguna vez pero no en los
+// ultimos N dias (recontacto).
+export function listClientsRequest(options: { page: number; pageSize: number; q?: string; inactiveDays?: number }) {
+  const params = new URLSearchParams({
+    page: String(options.page),
+    pageSize: String(options.pageSize),
+  });
+  if (options.q) params.set('q', options.q);
+  if (options.inactiveDays) params.set('inactiveDays', String(options.inactiveDays));
+  return apiRequest<Page<Client>>(`/clients?${params}`);
 }
 
 export function createClientRequest(input: ClientInput) {

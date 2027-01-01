@@ -1,4 +1,5 @@
 import { apiRequest } from '../../lib/apiClient';
+import type { Page } from '../../lib/usePagedList';
 import type { Venta } from './ventas.types';
 import type { ClienteVentaFormValues } from './ventas.schema';
 
@@ -61,17 +62,22 @@ export interface ListVentasFiltros {
   articuloId?: string;
 }
 
-export async function listVentasRequest(filtros: ListVentasFiltros = {}): Promise<Venta[]> {
-  const params = new URLSearchParams();
+export interface VentasPagina extends Page<Venta> {
+  /** Suma de todas las ventas filtradas, no solo de las que trae la tanda. */
+  totalVendido: number;
+}
+
+export async function listVentasRequest(
+  filtros: ListVentasFiltros,
+  page: number,
+  pageSize: number
+): Promise<VentasPagina> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (filtros.fechaDesde) params.set('dateFrom', filtros.fechaDesde);
   if (filtros.fechaHasta) params.set('dateTo', filtros.fechaHasta);
   if (filtros.articuloId) params.set('articleId', filtros.articuloId);
-  const query = params.toString();
-  // El backend pagina (ver backend/src/utils/pagination.ts), pero esta
-  // pantalla todavia consume "la lista completa" - se desenvuelve items
-  // aca para no tener que tocar cada consumidor (VentasPage, useTodaySummary).
-  const { items: dtos } = await apiRequest<{ items: SaleDto[] }>(`/sales${query ? `?${query}` : ''}`);
-  return dtos.map(toVenta);
+  const data = await apiRequest<Page<SaleDto> & { totalAmount: number }>(`/sales?${params}`);
+  return { items: data.items.map(toVenta), total: data.total, totalVendido: data.totalAmount };
 }
 
 export async function crearVentaRequest(input: CrearVentaInput): Promise<Venta> {

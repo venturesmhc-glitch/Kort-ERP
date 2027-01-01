@@ -30,6 +30,6 @@ export async function canAccessHealthData(user: AuthUser, clientId: string): Pro
 export async function assertHealthAccess(user: AuthUser, clientId: string) {
   await assertClientExists(clientId);
   if (!(await canAccessHealthData(user, clientId))) {
-    throw new ForbiddenError('No tenes acceso a los datos de salud de este cliente');
+    throw new ForbiddenError('No tenés acceso a los datos de salud de este cliente');
   }
 }

@@ -151,7 +151,7 @@ export function ArticuloForm({
         <p className="form-error">{getFieldError(issues, 'stockMinimo')}</p>
       )}
 
-      <label htmlFor="stockCritico">Stock critico (opcional)</label>
+      <label htmlFor="stockCritico">Stock crítico (opcional)</label>
       <input
         id="stockCritico"
         type="number"

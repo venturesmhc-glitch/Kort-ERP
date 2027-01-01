@@ -2,10 +2,13 @@ import { Prisma } from '@prisma/client';
 import { prisma, type Db } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
+import { businessDayFilter, businessDayKey, businessDayStart, reportRange } from '../../utils/businessTime.js';
+import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type {
   CreateTreasuryEntryInput,
   ListTreasuryEntriesQuery,
+  TreasuryHistoryQuery,
   TreasurySummaryQuery,
 } from './treasury.schema.js';
 
@@ -15,25 +18,21 @@ const ENTRY_INCLUDE = {
   sale: { select: { id: true } },
 } satisfies Prisma.TreasuryEntryInclude;
 
-function parseLocalDate(iso: string, endOfDay = false) {
-  return new Date(`${iso}T${endOfDay ? '23:59:59.999' : '00:00:00'}`);
-}
-
 async function assertCategoryMatchesType(categoryId: string, type: 'INCOME' | 'EXPENSE') {
   const category = await prisma.parameterItem.findUnique({
     where: { id: categoryId },
     include: { category: true },
   });
   if (!category || category.deletedAt || !category.active) {
-    throw new NotFoundError('Categoria no encontrada');
+    throw new NotFoundError('Categoría no encontrada');
   }
 
   const expectedKey = type === 'INCOME' ? 'categorias-ingresos' : 'categorias-costos';
   if (category.category.key !== expectedKey) {
     throw new ConflictError(
       type === 'INCOME'
-        ? 'La categoria debe pertenecer a Categorias de ingresos'
-        : 'La categoria debe pertenecer a Categorias de costos'
+        ? 'La categoría debe pertenecer a Categorías de ingresos'
+        : 'La categoría debe pertenecer a Categorías de costos'
     );
   }
 }
@@ -49,7 +48,7 @@ export async function createEntry(input: CreateTreasuryEntryInput, user: AuthUse
       categoryId: input.categoryId,
       amount: input.amount,
       description: input.description,
-      entryDate: parseLocalDate(input.entryDate),
+      entryDate: businessDayStart(input.entryDate),
       source: 'MANUAL',
       createdByUserId: user.id,
     },
@@ -57,20 +56,39 @@ export async function createEntry(input: CreateTreasuryEntryInput, user: AuthUse
   });
 }
 
+function entriesWhere(filters: ListTreasuryEntriesQuery): Prisma.TreasuryEntryWhereInput {
+  return {
+    type: filters.type,
+    expenseKind: filters.expenseKind,
+    categoryId: filters.categoryId,
+    source: filters.source,
+    entryDate: businessDayFilter(filters.dateFrom, filters.dateTo),
+  };
+}
+
+// Todos los movimientos de un periodo corto (Inicio). Para recorrer el
+// historial esta listEntryHistory.
 export function listEntries(filters: ListTreasuryEntriesQuery) {
   return prisma.treasuryEntry.findMany({
-    where: {
-      type: filters.type,
-      categoryId: filters.categoryId,
-      source: filters.source,
-      entryDate: {
-        gte: filters.dateFrom ? parseLocalDate(filters.dateFrom) : undefined,
-        lte: filters.dateTo ? parseLocalDate(filters.dateTo, true) : undefined,
-      },
-    },
+    where: entriesWhere(filters),
     include: ENTRY_INCLUDE,
     orderBy: { entryDate: 'desc' },
   });
+}
+
+// Historial paginado, del mas nuevo al mas viejo.
+export async function listEntryHistory(query: TreasuryHistoryQuery) {
+  const where = entriesWhere(query);
+  const [items, total] = await Promise.all([
+    prisma.treasuryEntry.findMany({
+      where,
+      include: ENTRY_INCLUDE,
+      orderBy: [{ entryDate: 'desc' }, { id: 'asc' }],
+      ...paginationSkipTake(query),
+    }),
+    prisma.treasuryEntry.count({ where }),
+  ]);
+  return toPaginated(items, total, query);
 }
 
 export async function deleteEntry(id: string) {
@@ -79,24 +97,9 @@ export async function deleteEntry(id: string) {
     throw new NotFoundError('Movimiento no encontrado');
   }
   if (entry.source !== 'MANUAL') {
-    throw new ConflictError('No se puede eliminar un movimiento generado automaticamente');
+    throw new ConflictError('No se puede eliminar un movimiento generado automáticamente');
   }
   await prisma.treasuryEntry.delete({ where: { id } });
-}
-
-function defaultRange(query: TreasurySummaryQuery) {
-  const now = new Date();
-  const from = query.dateFrom
-    ? parseLocalDate(query.dateFrom)
-    : new Date(now.getFullYear(), now.getMonth(), 1);
-  const to = query.dateTo ? parseLocalDate(query.dateTo, true) : now;
-  return { from, to };
-}
-
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate()
-  ).padStart(2, '0')}`;
 }
 
 /**
@@ -108,7 +111,7 @@ function dayKey(date: Date) {
  * apoya solo en la serie de cruce acumulado.
  */
 export async function getSummary(query: TreasurySummaryQuery) {
-  const { from, to } = defaultRange(query);
+  const { from, to } = reportRange(query);
 
   const entries = await prisma.treasuryEntry.findMany({
     where: { entryDate: { gte: from, lte: to } },
@@ -134,7 +137,7 @@ export async function getSummary(query: TreasurySummaryQuery) {
     bucket.total += entry.amount;
     byCategory.set(key, bucket);
 
-    const day = dayKey(entry.entryDate);
+    const day = businessDayKey(entry.entryDate);
     if (entry.type === 'INCOME') {
       income += entry.amount;
       dailyIncome.set(day, (dailyIncome.get(day) ?? 0) + entry.amount);
@@ -169,8 +172,8 @@ export async function getSummary(query: TreasurySummaryQuery) {
   });
 
   return {
-    from: dayKey(from),
-    to: dayKey(to),
+    from: businessDayKey(from),
+    to: businessDayKey(to),
     totals: {
       income,
       fixedCosts,
@@ -202,7 +205,7 @@ async function recordIncome(
   });
   if (!category) {
     throw new ConflictError(
-      `No se encontro la categoria de ingresos "${type.name}" en Parametrizados. Cargala en ` +
+      `No se encontró la categoría de ingresos "${type.name}" en Parametrizados. Cargala en ` +
         `Parametrizados antes de registrar este ${source === 'CUT' ? 'corte' : 'pedido/venta'}.`
     );
   }
@@ -241,7 +244,7 @@ async function recordExpenseFromLiquidation(
 
   const parent = await tx.parameterCategory.findFirst({ where: { key: 'categorias-costos', deletedAt: null } });
   if (!parent) {
-    throw new ConflictError('No se encontro el catalogo "Categorias de costos" en Parametrizados.');
+    throw new ConflictError('No se encontró el catálogo "Categorías de costos" en Parametrizados.');
   }
   let category = await tx.parameterItem.findFirst({
     where: { categoryId: parent.id, name: COMMISSION_CATEGORY_NAME },

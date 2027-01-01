@@ -3,9 +3,9 @@ import {
   entryMatchesSlot,
   pickCompatibleEntries,
   serviceDurationMinutes,
-  toBusinessDateTime,
   type WaitlistCandidate,
 } from './waitlist.matching.js';
+import { toBusinessDateTime } from '../../utils/businessTime.js';
 
 // 2026-12-21 15:00 en Argentina (UTC-3) = 18:00 UTC.
 const SLOT = { barberoId: 'b1', scheduledAt: new Date('2026-12-21T18:00:00Z'), durationMinutes: 30 };

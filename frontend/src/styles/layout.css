@@ -212,7 +212,7 @@
 }
 
 .admin-header-eyebrow {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -964,13 +964,11 @@ button:disabled {
   filter: none;
 }
 
-/* Reset generico para <button type="button"> sueltos (Cancelar, Editar...)
-   que no llevan una clase de componente propia. A proposito NO usa
-   :not(.theme-toggle): un selector con :not(.clase) suma la especificidad
-   de esa clase (0,2,1 en vez de 0,1,1), lo que le ganaba a cualquier
-   .algo.active de dos clases (0,2,0) e impedia que el estado
-   seleccionado de wizard-slot, mobile-tab, etc. se viera. */
-button[type='button'] {
+/* Reset generico para <button type="button"> sueltos (Cancelar, Editar...) que no
+   llevan una clase de componente propia. Va con :where() para que pese lo mismo que
+   "button" a secas: cualquier clase (.button-primary, .toggle-track, .wizard-slot)
+   le gana y conserva su propio fondo, borde y color. */
+button:where([type='button']) {
   background-color: transparent;
   color: var(--color-text);
   border: 1px solid var(--color-border-strong);
@@ -1084,6 +1082,25 @@ button[type='button'] {
   margin-bottom: 0;
 }
 
+.filters-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 600px) {
+  .filters-field {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+
+  .filters-field input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
 .page-header {
   display: flex;
   align-items: center;
@@ -1159,7 +1176,7 @@ button[type='button'] {
 }
 
 .data-table th {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1324,6 +1341,11 @@ button[type='button'] {
   margin-bottom: 1.5rem;
 }
 
+/* Los graficos necesitan mas ancho que una tarjeta comun para leerse. */
+.card-grid--charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+
 .card-grid .card {
   margin-bottom: 0;
 }
@@ -1351,7 +1373,7 @@ button[type='button'] {
 }
 
 .stat-value {
-  font-size: 1.6rem;
+  font-size: clamp(1.15rem, 5.4vw, 1.6rem);
   font-weight: 700;
   line-height: 1.1;
 }
@@ -1448,8 +1470,45 @@ button[type='button'] {
 }
 
 .chart-svg {
+  display: block;
   width: 100%;
-  height: 220px;
+  height: auto;
+  max-height: 220px;
+  overflow: visible;
+}
+
+/* Comparacion entre categorias con nombre (HorizontalBars). */
+.hbars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.hbars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 12px;
+  font-size: 13px;
+}
+
+.hbars-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hbars-track {
+  grid-column: 1 / -1;
+  height: 8px;
+}
+
+.hbars-track span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--color-accent);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1521,7 +1580,7 @@ button[type='button'] {
 }
 
 .dash-greeting-date {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--color-text-muted);
   letter-spacing: 0.04em;
@@ -1622,7 +1681,7 @@ button[type='button'] {
 }
 
 .dash-current-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -1701,7 +1760,7 @@ button[type='button'] {
 }
 
 .dash-row-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
   color: var(--color-text-muted);
   width: 42px;
@@ -1846,7 +1905,7 @@ button[type='button'] {
 .dash-team-bar-fill {
   height: 6px;
   border-radius: 99px;
-  background-color: var(--color-primary);
+  background-color: var(--color-primary-ink);
 }
 
 @media (max-width: 900px) {
@@ -1924,7 +1983,7 @@ button[type='button'] {
 .stats-hero-axis {
   display: flex;
   justify-content: space-between;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   opacity: 0.6;
   margin-top: 4px;
@@ -2045,7 +2104,7 @@ button[type='button'] {
 
   .table-wrap--cards td[data-label]::before {
     content: attr(data-label);
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -2057,9 +2116,95 @@ button[type='button'] {
   .table-wrap--cards td[data-label=''] {
     justify-content: flex-end;
   }
+
+  .table-wrap--cards td[data-label='']::before {
+    display: none;
+  }
+
+  /* La tarjeta ya tiene su margen: sin la sangria de los bordes de la tabla. */
+  .table-wrap--cards .data-table td:first-child,
+  .table-wrap--cards .data-table td:last-child {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .table-wrap--cards td.data-table-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .table-wrap--compact td.data-table-actions {
+    padding-top: 8px;
+  }
+
+  .table-wrap--compact .data-table-actions > * {
+    padding-left: 12px;
+    padding-right: 12px;
+    font-size: 13px;
+  }
+
+  /* Listas largas: titulo e importe arriba, los datos secundarios en una linea. */
+  .table-wrap--compact tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  .table-wrap--compact td {
+    flex: 1 1 100%;
+    order: 4;
+  }
+
+  .table-wrap--compact td.cell-title {
+    order: 1;
+    flex: 1 0 calc(100% - 9rem);
+    max-width: calc(100% - 9rem);
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .table-wrap--compact td.cell-value {
+    order: 2;
+    flex: 0 0 8rem;
+    justify-content: flex-end;
+    font-weight: 700;
+  }
+
+  .table-wrap--compact td.cell-meta {
+    order: 3;
+    flex: 0 1 auto;
+    gap: 5px;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+    text-align: left;
+  }
+
+  .table-wrap--compact td.cell-empty {
+    display: none;
+  }
 }
 
 /* Carga rapida de turnos / cortes (ClientPicker, QuickTurnoSheet) --------- */
+
+/* Buscador y pie "Mostrando X de Y" de la lista de clientes. */
+.clients-search {
+  width: 100%;
+  max-width: 420px;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+
+.list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+}
 
 .client-picker {
   position: relative;
@@ -2246,6 +2391,12 @@ button[type='button'] {
   flex: none;
 }
 
+.page-header .dash-quick-actions > * {
+  flex: none;
+  justify-content: center;
+  white-space: nowrap;
+}
+
 .dash-row-clickable {
   cursor: pointer;
 }
@@ -2379,7 +2530,7 @@ button[type='button'] {
 .more-group-title {
   margin: 0;
   padding: 2px 10px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -2501,7 +2652,7 @@ button[type='button'] {
 }
 
 .agd-eyebrow {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2515,14 +2666,14 @@ button[type='button'] {
 
 .agd-title {
   margin: 0;
-  font-size: 34px;
+  font-size: 28px;
   line-height: 1.1;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .agd-mono {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
 }
 
@@ -2869,7 +3020,7 @@ button[type='button'] {
   border-radius: 6px;
   background-color: var(--color-accent);
   color: var(--color-accent-contrast);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 600;
 }
@@ -2990,7 +3141,7 @@ button[type='button'] {
 }
 
 .agd-time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 15px;
   font-weight: 600;
 }
@@ -3261,7 +3412,7 @@ button[type='button'] {
   }
 
   .agd-dow {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 10px;
     font-weight: 500;
   }
@@ -3288,7 +3439,7 @@ button[type='button'] {
     font-size: 14px;
   }
 
-  .agd-banner-avisar {
+  .agd-banner .agd-btn.agd-banner-avisar {
     display: none;
   }
 
@@ -3497,7 +3648,7 @@ button[type='button'] {
 }
 
 .dr-summary-total {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 20px;
 }
 
@@ -3508,7 +3659,7 @@ button[type='button'] {
 }
 
 .dr-label {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -3638,7 +3789,7 @@ button[type='button'] {
 }
 
 .tp-chip--hora {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   min-width: 68px;
   justify-content: center;
   padding: 0 10px;
@@ -3653,7 +3804,7 @@ button[type='button'] {
 }
 
 .tp-chip-price {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 500;
   opacity: 0.8;
@@ -3683,7 +3834,7 @@ button[type='button'] {
 }
 
 .det-grid dt {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;

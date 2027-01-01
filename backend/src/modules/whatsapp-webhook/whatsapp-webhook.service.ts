@@ -77,7 +77,7 @@ export async function handleIncomingMessage(message: IncomingMessage, now = new 
     samePhone(r.appointment.client.phone, message.from, cc)
   );
   if (reminded.length === 0) {
-    console.log('[WhatsappWebhook] Mensaje de un numero sin recordatorios recientes - ignorado');
+    console.log('[WhatsappWebhook] Mensaje de un número sin recordatorios recientes - ignorado');
     return;
   }
 

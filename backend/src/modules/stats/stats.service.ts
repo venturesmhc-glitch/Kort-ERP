@@ -1,30 +1,14 @@
 import { prisma } from '../../lib/prisma.js';
 import { getWorkedHoursReport } from '../workshifts/workshifts.service.js';
+import { businessDayKey, reportRange } from '../../utils/businessTime.js';
+import { CHARGED_SALE_STATUSES } from '../sales/sales.status.js';
+import { summarizeRevenue } from './stats.revenue.js';
 import type { StatsQuery } from './stats.schema.js';
-
-function parseLocalDate(iso: string, endOfDay = false) {
-  return new Date(`${iso}T${endOfDay ? '23:59:59.999' : '00:00:00'}`);
-}
-
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate()
-  ).padStart(2, '0')}`;
-}
-
-function defaultRange(query: StatsQuery) {
-  const now = new Date();
-  const from = query.dateFrom
-    ? parseLocalDate(query.dateFrom)
-    : new Date(now.getFullYear(), now.getMonth(), 1);
-  const to = query.dateTo ? parseLocalDate(query.dateTo, true) : now;
-  return { from, to };
-}
 
 // Clientes: altas por dia en el periodo + nuevos vs. recurrentes entre los
 // clientes con actividad (Cortes) en el periodo, ver skills.md #5.10.
 export async function getClientStats(query: StatsQuery) {
-  const { from, to } = defaultRange(query);
+  const { from, to } = reportRange(query);
 
   const altas = await prisma.client.findMany({
     where: { createdAt: { gte: from, lte: to } },
@@ -32,7 +16,7 @@ export async function getClientStats(query: StatsQuery) {
   });
   const altasPorDia = new Map<string, number>();
   for (const client of altas) {
-    const day = dayKey(client.createdAt);
+    const day = businessDayKey(client.createdAt);
     altasPorDia.set(day, (altasPorDia.get(day) ?? 0) + 1);
   }
 
@@ -56,8 +40,8 @@ export async function getClientStats(query: StatsQuery) {
   }
 
   return {
-    from: dayKey(from),
-    to: dayKey(to),
+    from: businessDayKey(from),
+    to: businessDayKey(to),
     totalAltas: altas.length,
     altasPorDia: [...altasPorDia.entries()].map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date)),
     nuevosVsRecurrentes: { nuevos, recurrentes },
@@ -69,7 +53,7 @@ export async function getClientStats(query: StatsQuery) {
 // WorkShiftsService.getWorkedHoursReport (Jornadas laborales) en vez de
 // recalcularlas aca.
 export async function getBarberStats(query: StatsQuery) {
-  const { from, to } = defaultRange(query);
+  const { from, to } = reportRange(query);
 
   const [cortesGroup, ventasGroup, workedHours] = await Promise.all([
     prisma.cut.groupBy({
@@ -118,7 +102,7 @@ export async function getBarberStats(query: StatsQuery) {
 
 // Cortes: cantidad por tipo + evolucion diaria en el periodo.
 export async function getCutStats(query: StatsQuery) {
-  const { from, to } = defaultRange(query);
+  const { from, to } = reportRange(query);
 
   const [porTipoGroup, cuts] = await Promise.all([
     prisma.cut.groupBy({
@@ -139,13 +123,13 @@ export async function getCutStats(query: StatsQuery) {
 
   const evolucionPorDia = new Map<string, number>();
   for (const cut of cuts) {
-    const day = dayKey(cut.cutAt);
+    const day = businessDayKey(cut.cutAt);
     evolucionPorDia.set(day, (evolucionPorDia.get(day) ?? 0) + 1);
   }
 
   return {
-    from: dayKey(from),
-    to: dayKey(to),
+    from: businessDayKey(from),
+    to: businessDayKey(to),
     totalCortes: cuts.length,
     porTipo: porTipoGroup.map((t) => ({
       tipoCorteId: t.tipoCorteId,
@@ -158,35 +142,35 @@ export async function getCutStats(query: StatsQuery) {
   };
 }
 
-// Ventas: totales por dia, por articulo y por categoria de producto
+// Facturacion del periodo: lo cobrado por cortes y productos (ver stats.revenue.ts).
+export async function getRevenueStats(query: StatsQuery) {
+  const { from, to } = reportRange(query);
+  const entries = await prisma.treasuryEntry.findMany({
+    where: { type: 'INCOME', source: { in: ['CUT', 'SALE'] }, entryDate: { gte: from, lte: to } },
+    select: { amount: true, entryDate: true, source: true },
+  });
+  return { from: businessDayKey(from), to: businessDayKey(to), ...summarizeRevenue(entries) };
+}
+
+// Ventas de productos ya cobradas: por articulo y por categoria de producto
 // (Parametrizados). La agrupacion por categoria no la soporta groupBy de
 // Prisma (es un campo de una relacion de dos saltos: SaleItem -> Article ->
 // ParameterItem), asi que se resuelve en JS igual que en Tesoreria.
 export async function getSaleStats(query: StatsQuery) {
-  const { from, to } = defaultRange(query);
+  const { from, to } = reportRange(query);
+  const sale = { createdAt: { gte: from, lte: to }, status: { in: CHARGED_SALE_STATUSES } };
 
-  const [sales, porArticuloGroup, itemsConCategoria] = await Promise.all([
-    prisma.sale.findMany({
-      where: { createdAt: { gte: from, lte: to } },
-      select: { createdAt: true, totalAmount: true },
-    }),
+  const [porArticuloGroup, itemsConCategoria] = await Promise.all([
     prisma.saleItem.groupBy({
       by: ['articleId'],
-      where: { sale: { createdAt: { gte: from, lte: to } } },
+      where: { sale },
       _sum: { subtotal: true, quantity: true },
     }),
     prisma.saleItem.findMany({
-      where: { sale: { createdAt: { gte: from, lte: to } } },
+      where: { sale },
       select: { subtotal: true, article: { select: { tipoProducto: { select: { id: true, name: true } } } } },
     }),
   ]);
-
-  const totalPorDia = new Map<string, number>();
-  let totalVentas = 0;
-  for (const sale of sales) {
-    totalPorDia.set(dayKey(sale.createdAt), (totalPorDia.get(dayKey(sale.createdAt)) ?? 0) + sale.totalAmount);
-    totalVentas += sale.totalAmount;
-  }
 
   const articleIds = porArticuloGroup.map((a) => a.articleId);
   const articles = articleIds.length
@@ -207,12 +191,8 @@ export async function getSaleStats(query: StatsQuery) {
   }
 
   return {
-    from: dayKey(from),
-    to: dayKey(to),
-    totalVentas,
-    serieDiaria: [...totalPorDia.entries()]
-      .map(([date, total]) => ({ date, total }))
-      .sort((a, b) => a.date.localeCompare(b.date)),
+    from: businessDayKey(from),
+    to: businessDayKey(to),
     porArticulo: porArticuloGroup.map((a) => ({
       articleId: a.articleId,
       articleNombre: nombreByArticleId.get(a.articleId) ?? 'Desconocido',

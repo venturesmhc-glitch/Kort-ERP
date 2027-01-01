@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { verifyToken } from '../../middleware/auth.js';
+import { authorize } from '../../middleware/authorize.js';
 import { requirePlan } from '../../middleware/requirePlan.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import {
@@ -14,11 +15,10 @@ import {
   upsertSupplierProductHandler,
 } from './suppliers.controller.js';
 
-// Plan Integral: sin restriccion de rol adentro del gate, Barbero tiene el
-// mismo acceso que Dev/Encargado si el plan lo incluye (ver requirePlan.ts).
+// Plan Integral, y solo Dev/Encargado (igual que Articulos y Stock).
 export const suppliersRouter = Router();
 
-suppliersRouter.use(verifyToken, requirePlan('INTEGRAL'));
+suppliersRouter.use(verifyToken, requirePlan('INTEGRAL'), authorize('DEV', 'ENCARGADO'));
 
 suppliersRouter.get('/', asyncHandler(listSuppliersHandler));
 suppliersRouter.get('/articles-catalog', asyncHandler(listArticlesCatalogHandler));

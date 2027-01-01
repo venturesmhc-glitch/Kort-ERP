@@ -32,7 +32,7 @@ export function LoginPage() {
 
     const parsed = loginFormSchema.safeParse({ email, password });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Datos invalidos');
+      setError(parsed.error.issues[0]?.message ?? 'Datos inválidos');
       return;
     }
 
@@ -139,7 +139,7 @@ export function LoginPage() {
 
           {error && <p className="login-error">{error}</p>}
           {starting && !error && (
-            <p className="login-hint">El sistema esta iniciando, puede tardar unos segundos...</p>
+            <p className="login-hint">El sistema está iniciando, puede tardar unos segundos...</p>
           )}
 
           <button type="submit" className="button-primary button-block" disabled={loading}>

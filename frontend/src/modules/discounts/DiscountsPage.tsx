@@ -7,7 +7,7 @@ import type { DiscountFormValues } from './discounts.schema';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge, type StatusTone } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
-import { formatCurrency } from '../../lib/format';
+import { formatCurrency, toLocalIso } from '../../lib/format';
 import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 function typeLabel(type: Discount['type']) {
@@ -62,8 +62,8 @@ function toFormValues(discount: Discount): DiscountFormValues {
     maxUsesPerUser: discount.maxUsesPerUser,
     applicableItems: discount.applicableItems,
     applicableCategories: discount.applicableCategories,
-    validFrom: discount.validFrom?.slice(0, 10),
-    validUntil: discount.validUntil?.slice(0, 10),
+    validFrom: discount.validFrom && toLocalIso(new Date(discount.validFrom)),
+    validUntil: discount.validUntil && toLocalIso(new Date(discount.validUntil)),
     isActive: discount.isActive,
   };
 }
@@ -122,7 +122,7 @@ export function DiscountsPage() {
         <h1>Descuentos</h1>
         {!showForm && !editingDiscount && (
           <button type="button" onClick={() => setShowForm(true)}>
-            Nuevo cupon
+            Nuevo cupón
           </button>
         )}
       </div>

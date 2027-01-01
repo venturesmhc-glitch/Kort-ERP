@@ -6,6 +6,13 @@ import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
 import { privateStorage } from '../../lib/storage/privateStorage.js';
 import type { CreateClientInput, ListClientsQuery, UpdateClientInput } from './clients.schema.js';
 
+// id al final: desempata, asi ningun cliente se repite o se saltea entre paginas.
+function clientOrder(query: ListClientsQuery): Prisma.ClientOrderByWithRelationInput[] {
+  if (query.inactiveDays) return [{ lastVisitAt: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }];
+  if (query.q) return [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }];
+  return [{ createdAt: 'desc' }, { id: 'asc' }];
+}
+
 export async function listClients(query: ListClientsQuery) {
   const filters: Prisma.ClientWhereInput[] = [];
   if (query.q) {
@@ -29,7 +36,7 @@ export async function listClients(query: ListClientsQuery) {
   const [clients, total] = await Promise.all([
     prisma.client.findMany({
       where,
-      orderBy: query.q ? [{ firstName: 'asc' }, { lastName: 'asc' }] : { createdAt: 'desc' },
+      orderBy: clientOrder(query),
       ...paginationSkipTake(query),
     }),
     prisma.client.count({ where }),
@@ -70,7 +77,7 @@ export async function getClient(id: string) {
 export async function createClient(input: CreateClientInput) {
   const existing = await prisma.client.findFirst({ where: { phone: input.phone } });
   if (existing) {
-    throw new ConflictError('Ya existe un cliente con ese telefono');
+    throw new ConflictError('Ya existe un cliente con ese teléfono');
   }
 
   return prisma.client.create({ data: { ...input, tenantId: getTenantId() } });
@@ -82,7 +89,7 @@ export async function updateClient(id: string, input: UpdateClientInput) {
   if (input.phone) {
     const existing = await prisma.client.findFirst({ where: { phone: input.phone } });
     if (existing && existing.id !== id) {
-      throw new ConflictError('Ya existe un cliente con ese telefono');
+      throw new ConflictError('Ya existe un cliente con ese teléfono');
     }
   }
 
@@ -105,7 +112,7 @@ export async function deleteClient(id: string) {
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
       throw new ConflictError(
-        'No se puede eliminar: el cliente tiene turnos, cortes o ventas registradas. Podes dejarlo sin borrar o quitar/reasignar ese historial primero.'
+        'No se puede eliminar: el cliente tiene turnos, cortes o ventas registradas. Podés dejarlo sin borrar o quitar/reasignar ese historial primero.'
       );
     }
     throw error;

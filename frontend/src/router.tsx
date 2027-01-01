@@ -195,33 +195,7 @@ export const router = createBrowserRouter([
               </Lazy>
             ),
           },
-          // Plan Integral: rutas accesibles a cualquier rol logueado (incluido
-          // Barbero) - el gating real es por plan, no por rol (ver PlanGate
-          // dentro de cada pagina y requirePlan.ts en el backend).
-          {
-            path: 'proveedores',
-            element: (
-              <Lazy>
-                <SuppliersPage />
-              </Lazy>
-            ),
-          },
-          {
-            path: 'ordenes-compra',
-            element: (
-              <Lazy>
-                <PurchaseOrdersPage />
-              </Lazy>
-            ),
-          },
-          {
-            path: 'ordenes-compra/:id',
-            element: (
-              <Lazy>
-                <PurchaseOrderDetailPage />
-              </Lazy>
-            ),
-          },
+          // Reportes: el Barbero entra, pero solo ve el listado de stock.
           {
             path: 'reportes',
             element: (
@@ -238,6 +212,31 @@ export const router = createBrowserRouter([
                 element: (
                   <Lazy>
                     <ArticulosPage />
+                  </Lazy>
+                ),
+              },
+              // Plan Integral: ademas del rol, cada pagina valida el plan (ver PlanGate).
+              {
+                path: 'proveedores',
+                element: (
+                  <Lazy>
+                    <SuppliersPage />
+                  </Lazy>
+                ),
+              },
+              {
+                path: 'ordenes-compra',
+                element: (
+                  <Lazy>
+                    <PurchaseOrdersPage />
+                  </Lazy>
+                ),
+              },
+              {
+                path: 'ordenes-compra/:id',
+                element: (
+                  <Lazy>
+                    <PurchaseOrderDetailPage />
                   </Lazy>
                 ),
               },

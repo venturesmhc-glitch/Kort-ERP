@@ -1,14 +1,27 @@
 import { METODOS_PAGO, METODO_PAGO_LABELS, type MetodoPago } from '../../lib/metodoPago';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { crearCorteRequest, deleteCorteRequest, listCortesRequest } from './cortes.api';
+import {
+  crearCorteRequest,
+  deleteCorteRequest,
+  listCortesHistorialRequest,
+  listCortesRequest,
+} from './cortes.api';
 import { uploadPhotoRequest } from '../client-records/clientRecords.api';
 import { CorteForm } from './CorteForm';
 import { TiposCorteTab } from './TiposCorteTab';
 import type { Corte } from './cortes.types';
 import type { CorteFormValues } from './cortes.schema';
-import { formatCurrency, formatDate, todayIso } from '../../lib/format';
+import {
+  aroundTodayRange,
+  formatCurrency,
+  formatDate,
+  todayIso,
+  type DateRange,
+} from '../../lib/format';
 import { useAuth } from '../auth/AuthContext';
+import { usePagedList } from '../../lib/usePagedList';
+import { ListFooter } from '../../components/ListFooter';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { useToast } from '../../components/toast/ToastProvider';
 import { useConfirm } from '../../components/confirm/ConfirmProvider';
@@ -21,9 +34,14 @@ export function CortesPage() {
   const { user } = useAuth();
   const canDelete = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [tab, setTab] = useState<CortesTab>('registro');
-  const [cortes, setCortes] = useState<Corte[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [rango, setRango] = useState<DateRange>({});
+  const historial = usePagedList<Corte>({
+    fetchPage: (page, pageSize) => listCortesHistorialRequest(rango, page, pageSize),
+    filterKey: JSON.stringify(rango),
+    errorMessage: 'No se pudieron cargar los cortes.',
+  });
+  const cortes = historial.items;
+  const [cortesHoy, setCortesHoy] = useState<Corte[]>([]);
   // /admin/cortes?nuevo=1 (Inicio, boton +) abre directo el formulario de corte rapido.
   const [searchParams, setSearchParams] = useSearchParams();
   const [showForm, setShowForm] = useState(searchParams.get('nuevo') === '1');
@@ -33,61 +51,61 @@ export function CortesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function loadCortes() {
-    setLoading(true);
-    setError(null);
+  // Aparte del historial: el resumen de hoy no depende del filtro ni de la tanda.
+  async function loadCortesHoy() {
     try {
-      const data = await listCortesRequest();
-      setCortes([...data].reverse());
-    } catch (err) {
-      setError(toErrorMessage(err, 'No se pudieron cargar los cortes.'));
-    } finally {
-      setLoading(false);
+      const data = await listCortesRequest(aroundTodayRange());
+      setCortesHoy(data.filter((c) => c.fecha === todayIso()));
+    } catch {
+      setCortesHoy([]);
     }
   }
 
   useEffect(() => {
-    loadCortes();
+    loadCortesHoy();
   }, []);
 
-  // El POST devuelve el corte creado: se suma a la lista sin volver a pedir
-  // todo ni mostrar el skeleton.
+  function refresh() {
+    return Promise.all([historial.refresh(), loadCortesHoy()]);
+  }
+
   async function handleCreate(values: CorteFormValues, foto: File | null) {
     const creado = await crearCorteRequest(values);
-    setCortes((prev) => [...prev, creado]);
     setShowForm(false);
+    refresh();
     if (foto && creado.clienteId) {
       // El corte ya esta guardado: si la foto falla se avisa, no se pierde el corte.
       try {
         await uploadPhotoRequest(creado.clienteId, foto, { kind: 'AFTER', cutId: creado.id });
       } catch (err) {
-        toast.error(toErrorMessage(err, 'El corte se guardo, pero no se pudo subir la foto.'));
+        toast.error(toErrorMessage(err, 'El corte se guardó, pero no se pudo subir la foto.'));
       }
     }
   }
 
   async function handleDelete(id: string) {
-    if (!(await confirmAction({ title: 'Eliminar corte', message: 'Se borra el registro del corte y su ingreso en Caja.', confirmLabel: 'Eliminar', danger: true }))) return;
-    const previo = cortes.find((c) => c.id === id);
-    setCortes((prev) => prev.filter((c) => c.id !== id));
+    if (
+      !(await confirmAction({
+        title: 'Eliminar corte',
+        message: 'Se borra el registro del corte y su ingreso en Caja.',
+        confirmLabel: 'Eliminar',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await deleteCorteRequest(id);
+      await refresh();
     } catch (err) {
-      if (previo) setCortes((prev) => [...prev, previo]);
       toast.error(toErrorMessage(err, 'No se pudo eliminar el corte.'));
     }
   }
 
   // Cobrado hoy por medio de pago (para cuadrar la caja al cerrar el dia).
-  const hoy = todayIso();
-  const cajaHoy = cortes.some((c) => c.fecha === hoy)
-    ? cortes
-        .filter((c) => c.fecha === hoy)
-        .reduce<Record<MetodoPago, number>>(
-          (acc, c) => ({ ...acc, [c.metodoPago]: acc[c.metodoPago] + c.precio }),
-          { CASH: 0, TRANSFER: 0, CARD: 0 }
-        )
-    : null;
+  const cajaHoy = cortesHoy.reduce<Record<MetodoPago, number>>(
+    (acc, c) => ({ ...acc, [c.metodoPago]: acc[c.metodoPago] + c.precio }),
+    { CASH: 0, TRANSFER: 0, CARD: 0 }
+  );
 
   return (
     <div>
@@ -108,7 +126,11 @@ export function CortesPage() {
         >
           Registro de cortes
         </button>
-        <button type="button" className={tab === 'tipos' ? 'tab active' : 'tab'} onClick={() => setTab('tipos')}>
+        <button
+          type="button"
+          className={tab === 'tipos' ? 'tab active' : 'tab'}
+          onClick={() => setTab('tipos')}
+        >
           Tipos de corte
         </button>
       </div>
@@ -119,7 +141,7 @@ export function CortesPage() {
         <>
           {showForm && <CorteForm onSubmit={handleCreate} onCancel={() => setShowForm(false)} />}
 
-          {cajaHoy && (
+          {cortesHoy.length > 0 && (
             <div className="caja-hoy">
               <strong>Hoy</strong>
               {METODOS_PAGO.filter((m) => cajaHoy[m] > 0).map((m) => (
@@ -130,56 +152,98 @@ export function CortesPage() {
             </div>
           )}
 
-          {loading ? (
+          <div className="filters-row">
+            <label className="filters-field">
+              Desde
+              <input
+                type="date"
+                value={rango.desde ?? ''}
+                onChange={(e) =>
+                  setRango((prev) => ({ ...prev, desde: e.target.value || undefined }))
+                }
+              />
+            </label>
+            <label className="filters-field">
+              Hasta
+              <input
+                type="date"
+                value={rango.hasta ?? ''}
+                onChange={(e) =>
+                  setRango((prev) => ({ ...prev, hasta: e.target.value || undefined }))
+                }
+              />
+            </label>
+          </div>
+
+          {historial.loading ? (
             <PageSkeleton />
-          ) : error ? (
-            <ErrorState message={error} />
+          ) : historial.error ? (
+            <ErrorState message={historial.error} />
           ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Cliente</th>
-                    <th>Barbero</th>
-                    <th>Tipo de corte</th>
-                    <th>Precio</th>
-                    <th>Pago</th>
-                    <th>Propina</th>
-                    {canDelete && <th></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {cortes.map((corte) => (
-                    <tr key={corte.id}>
-                      <td>{formatDate(corte.fecha)}</td>
-                      <td>
-                        {corte.clienteNombre} {corte.clienteApellido}
-                      </td>
-                      <td>{corte.barberoNombre}</td>
-                      <td>{corte.tipoCorteNombre}</td>
-                      <td>{formatCurrency(corte.precio)}</td>
-                      <td>{METODO_PAGO_LABELS[corte.metodoPago]}</td>
-                      <td>{corte.propina > 0 ? formatCurrency(corte.propina) : '-'}</td>
-                      {canDelete && (
-                        <td className="data-table-actions">
-                          <button type="button" onClick={() => handleDelete(corte.id)}>
-                            Eliminar
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                  {cortes.length === 0 && (
+            <>
+              <div className="table-wrap table-wrap--cards table-wrap--compact">
+                <table className="data-table">
+                  <thead>
                     <tr>
-                      <td colSpan={canDelete ? 8 : 7}>
-                        <EmptyState message="No hay cortes registrados todavía." />
-                      </td>
+                      <th>Fecha</th>
+                      <th>Cliente</th>
+                      <th>Barbero</th>
+                      <th>Tipo de corte</th>
+                      <th>Precio</th>
+                      <th>Pago</th>
+                      <th>Propina</th>
+                      {canDelete && <th></th>}
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {cortes.map((corte) => (
+                      <tr key={corte.id}>
+                        <td className="cell-meta">{formatDate(corte.fecha)}</td>
+                        <td className="cell-title">
+                          {corte.clienteNombre} {corte.clienteApellido}
+                        </td>
+                        <td className="cell-meta">{corte.barberoNombre}</td>
+                        <td className="cell-meta">{corte.tipoCorteNombre}</td>
+                        <td className="cell-value">{formatCurrency(corte.precio)}</td>
+                        <td className="cell-meta">{METODO_PAGO_LABELS[corte.metodoPago]}</td>
+                        <td
+                          className={corte.propina > 0 ? 'cell-meta' : 'cell-meta cell-empty'}
+                          data-label="Propina"
+                        >
+                          {corte.propina > 0 ? formatCurrency(corte.propina) : '-'}
+                        </td>
+                        {canDelete && (
+                          <td className="data-table-actions">
+                            <button type="button" onClick={() => handleDelete(corte.id)}>
+                              Eliminar
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                    {cortes.length === 0 && (
+                      <tr>
+                        <td colSpan={canDelete ? 8 : 7}>
+                          <EmptyState
+                            message={
+                              rango.desde || rango.hasta
+                                ? 'No hay cortes en esas fechas.'
+                                : 'No hay cortes registrados todavía.'
+                            }
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <ListFooter
+                shown={cortes.length}
+                total={historial.total}
+                loading={historial.loadingMore}
+                onLoadMore={historial.loadMore}
+              />
+            </>
           )}
         </>
       )}

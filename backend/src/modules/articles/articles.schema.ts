@@ -3,11 +3,11 @@ import { z } from 'zod';
 const articleBaseSchema = z.object({
   name: z.string().min(1, 'El nombre es requerido'),
   description: z.string().optional(),
-  tipoProductoId: z.string().uuid('Tipo de producto invalido'),
+  tipoProductoId: z.string().uuid('Tipo de producto inválido'),
   price: z.number().nonnegative('El precio no puede ser negativo'),
   stock: z.number().int().nonnegative('El stock inicial no puede ser negativo').optional(),
-  stockMinimo: z.number().int().nonnegative('El stock minimo no puede ser negativo').optional(),
-  stockCritico: z.number().int().nonnegative('El stock critico no puede ser negativo').optional(),
+  stockMinimo: z.number().int().nonnegative('El stock mínimo no puede ser negativo').optional(),
+  stockCritico: z.number().int().nonnegative('El stock crítico no puede ser negativo').optional(),
   active: z.boolean().optional(),
 });
 
@@ -20,7 +20,7 @@ function assertStockCriticoBelowMinimo(data: { stockMinimo?: number; stockCritic
 }
 
 const stockCriticoRefinement = {
-  message: 'El stock critico debe ser menor al stock minimo',
+  message: 'El stock crítico debe ser menor al stock mínimo',
   path: ['stockCritico'],
 };
 

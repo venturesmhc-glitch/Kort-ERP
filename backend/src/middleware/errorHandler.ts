@@ -6,7 +6,7 @@ import { AppError } from '../utils/errors.js';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof ZodError) {
-    res.status(400).json({ message: 'Datos invalidos', issues: err.issues });
+    res.status(400).json({ message: 'Datos inválidos', issues: err.issues });
     return;
   }
 
@@ -22,7 +22,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     if (err.code === 'P2003' || err.code === 'P2014') {
       res.status(409).json({
         message:
-          'No se puede completar la operacion: el registro tiene datos relacionados (turnos, cortes, ventas u otros) que lo referencian.',
+          'No se puede completar la operación: el registro tiene datos relacionados (turnos, cortes, ventas u otros) que lo referencian.',
       });
       return;
     }

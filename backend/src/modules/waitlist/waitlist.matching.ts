@@ -1,7 +1,7 @@
 // Logica pura (sin base de datos) de la lista de espera: a quien le toca un
 // hueco liberado. Separada del service para poder testearla sin Prisma.
 
-export const BUSINESS_UTC_OFFSET_HOURS = -3;
+import { toBusinessDateTime } from '../../utils/businessTime.js';
 
 export interface FreedSlot {
   barberoId: string;
@@ -22,15 +22,6 @@ export interface WaitlistCandidate {
   createdAt: Date;
   /** Duracion que necesita el servicio elegido (minutos). */
   serviceMinutes: number;
-}
-
-// La barberia opera en horario de Argentina (UTC-3, sin horario de verano, ver
-// appointments.service.ts). Convierte un instante a la fecha/hora local del
-// negocio sin depender de la zona horaria del proceso.
-export function toBusinessDateTime(instant: Date): { date: string; time: string } {
-  const shifted = new Date(instant.getTime() + BUSINESS_UTC_OFFSET_HOURS * 60 * 60 * 1000);
-  const iso = shifted.toISOString();
-  return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 }
 
 // Duracion que necesita un servicio. Hoy los turnos duran lo mismo para todos

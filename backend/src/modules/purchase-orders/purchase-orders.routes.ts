@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { verifyToken } from '../../middleware/auth.js';
+import { authorize } from '../../middleware/authorize.js';
 import { requirePlan } from '../../middleware/requirePlan.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import {
@@ -12,11 +13,10 @@ import {
   updateOrderHandler,
 } from './purchase-orders.controller.js';
 
-// Plan Integral: mismo criterio que Proveedores, sin restriccion de rol
-// adentro del gate de plan.
+// Plan Integral, y solo Dev/Encargado: mismo criterio que Proveedores.
 export const purchaseOrdersRouter = Router();
 
-purchaseOrdersRouter.use(verifyToken, requirePlan('INTEGRAL'));
+purchaseOrdersRouter.use(verifyToken, requirePlan('INTEGRAL'), authorize('DEV', 'ENCARGADO'));
 
 purchaseOrdersRouter.get('/', asyncHandler(listOrdersHandler));
 purchaseOrdersRouter.get('/:id', asyncHandler(getOrderHandler));

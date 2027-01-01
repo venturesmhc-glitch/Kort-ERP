@@ -16,7 +16,7 @@ export function HistorialTab({ clientId }: { clientId: string }) {
 
   if (error) return <ErrorState message={error} />;
   if (!visits) return <PageSkeleton />;
-  if (visits.length === 0) return <EmptyState message="Este cliente todavia no tiene visitas." />;
+  if (visits.length === 0) return <EmptyState message="Este cliente todavía no tiene visitas." />;
 
   return (
     <div className="table-wrap table-wrap--cards">

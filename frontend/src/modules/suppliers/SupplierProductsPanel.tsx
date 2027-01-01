@@ -94,7 +94,7 @@ export function SupplierProductsPanel({ supplier, onChanged }: SupplierProductsP
                 <td>{producto.articleNombre}</td>
                 <td>{formatCurrency(producto.precioCosto)}</td>
                 <td>{producto.tiempoEntregaDias ?? '-'}</td>
-                <td>{producto.esPreferido ? 'Si' : 'No'}</td>
+                <td>{producto.esPreferido ? 'Sí' : 'No'}</td>
                 <td className="data-table-actions">
                   <button type="button" onClick={() => handleRemove(producto.articleId)}>
                     Quitar

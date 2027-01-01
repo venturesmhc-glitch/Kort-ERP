@@ -5,17 +5,16 @@ import { env } from '../../config/env.js';
 import { normalizePhone, samePhone } from '../../lib/notifications/phone.js';
 import { sendWhatsappTemplate } from '../../lib/notifications/whatsappProvider.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
+import { formatBusinessDateLong, toBusinessDateTime } from '../../utils/businessTime.js';
 import {
   WAITLIST_RANGES,
   pickCompatibleEntries,
   serviceDurationMinutes,
-  toBusinessDateTime,
   type FreedSlot,
 } from './waitlist.matching.js';
 import type { CreateWaitlistEntryInput } from './waitlist.schema.js';
 
 const MAX_ACTIVE_ENTRIES_PER_PHONE = 5;
-const BUSINESS_TIMEZONE = 'America/Argentina/Buenos_Aires';
 
 // --- Configuracion (vive en AppointmentSettings, ver schema) ---
 
@@ -48,12 +47,12 @@ export async function updateWaitlistConfig(input: { enabled?: boolean; offerMinu
 export async function createWaitlistEntry(input: CreateWaitlistEntryInput) {
   const settings = await getSettings();
   if (!settings.waitlistEnabled) {
-    throw new ConflictError('La lista de espera no esta disponible en este momento');
+    throw new ConflictError('La lista de espera no está disponible en este momento');
   }
 
   const today = toBusinessDateTime(new Date()).date;
   if (input.date < today) {
-    throw new ConflictError('Elegi un dia de hoy en adelante');
+    throw new ConflictError('Elegí un día de hoy en adelante');
   }
 
   const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: input.tipoCorteId } });
@@ -87,7 +86,7 @@ export async function createWaitlistEntry(input: CreateWaitlistEntryInput) {
     return duplicate;
   }
   if (active.length >= MAX_ACTIVE_ENTRIES_PER_PHONE) {
-    throw new ConflictError('Ya tenes varias anotaciones en lista de espera');
+    throw new ConflictError('Ya tenés varias anotaciones en lista de espera');
   }
 
   return prisma.waitlistEntry.create({
@@ -121,7 +120,7 @@ export function listWaitlistEntries() {
 export async function deleteWaitlistEntry(id: string) {
   const entry = await prisma.waitlistEntry.findUnique({ where: { id } });
   if (!entry) {
-    throw new NotFoundError('Anotacion no encontrada');
+    throw new NotFoundError('Anotación no encontrada');
   }
   await prisma.waitlistEntry.delete({ where: { id } });
 }
@@ -159,17 +158,6 @@ export async function listHeldSlotTimes(barberoId: string, from: Date, to: Date)
 }
 
 // --- Oferta de un hueco liberado ---
-
-function formatSlot(scheduledAt: Date): string {
-  return scheduledAt.toLocaleString('es-AR', {
-    timeZone: BUSINESS_TIMEZONE,
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 export function buildOfferLink(tenantSlug: string, token: string): string {
   return `${env.frontendUrl}/t/${tenantSlug}/espera/${token}`;
@@ -239,7 +227,7 @@ export async function offerFreedSlot(slot: FreedSlot): Promise<void> {
           templateName: env.whatsappWaitlistTemplate,
           bodyParams: [
             entry.firstName,
-            formatSlot(slot.scheduledAt),
+            formatBusinessDateLong(slot.scheduledAt),
             barbero?.firstName ?? '',
             buildOfferLink(tenant.slug, token),
           ],

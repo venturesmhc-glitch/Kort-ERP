@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { prismaUnscoped } from '../../lib/prisma.js';
 import { env } from '../../config/env.js';
-import { UnauthorizedError } from '../../utils/errors.js';
+import { ForbiddenError, UnauthorizedError } from '../../utils/errors.js';
+import { isBlockedBySuspension, TENANT_SUSPENDED_MESSAGE } from '../../middleware/auth.js';
 import { runWithTenant } from '../../lib/tenantContext.js';
 import { WorkSessionService } from '../workshifts/workshifts.service.js';
 import type { LoginInput } from './auth.schema.js';
@@ -11,7 +12,7 @@ import { clearFailedAttempts, isLockedOut, registerFailedAttempt } from './login
 export async function login({ email, password }: LoginInput) {
   if (isLockedOut(email)) {
     throw new UnauthorizedError(
-      'Cuenta bloqueada temporalmente por demasiados intentos fallidos. Intenta de nuevo en unos minutos.'
+      'Cuenta bloqueada temporalmente por demasiados intentos fallidos. Intentá de nuevo en unos minutos.'
     );
   }
 
@@ -22,23 +23,29 @@ export async function login({ email, password }: LoginInput) {
   // elija su barberia, el backend ya sabe a cual pertenece.
   const user = await prismaUnscoped.user.findUnique({
     where: { email },
-    include: { tenant: { select: { slug: true } } },
+    include: { tenant: { select: { slug: true, active: true } } },
   });
 
   if (!user || !user.active) {
     registerFailedAttempt(email);
     console.warn(`[auth] login fallido (usuario inexistente o inactivo): email=${email}`);
-    throw new UnauthorizedError('Credenciales invalidas');
+    throw new UnauthorizedError('Credenciales inválidas');
   }
 
   const passwordMatches = await bcrypt.compare(password, user.password);
   if (!passwordMatches) {
     registerFailedAttempt(email);
-    console.warn(`[auth] login fallido (contrasena incorrecta): userId=${user.id}`);
-    throw new UnauthorizedError('Credenciales invalidas');
+    console.warn(`[auth] login fallido (contraseña incorrecta): userId=${user.id}`);
+    throw new UnauthorizedError('Credenciales inválidas');
   }
 
   clearFailedAttempts(email);
+
+  // Recien despues de validar la clave: no se le cuenta a cualquiera que el
+  // negocio esta suspendido.
+  if (isBlockedBySuspension(user)) {
+    throw new ForbiddenError(TENANT_SUSPENDED_MESSAGE);
+  }
 
   const token = jwt.sign({ sub: user.id, role: user.role, tenantId: user.tenantId }, env.jwtSecret, {
     expiresIn: env.jwtExpiresIn,

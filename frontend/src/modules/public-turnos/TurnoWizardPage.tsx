@@ -15,7 +15,7 @@ import { ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncStat
 import { useToast } from '../../components/toast/ToastProvider';
 import { useBusinessSettings } from '../business-settings/BusinessSettingsContext';
 import { useBusinessTheme } from '../../config/useBusinessTheme';
-import { validateDiscountRequest, type ValidateDiscountResult } from '../discounts/discounts.api';
+import { validatePublicDiscountRequest, type ValidateDiscountResult } from '../discounts/discounts.api';
 import { WaitlistJoin } from '../waitlist/WaitlistJoin';
 
 const TODAY = todayIso();
@@ -93,7 +93,7 @@ export function TurnoWizardPage() {
       listPublicBarberosRequest().then(setBarberos),
       listPublicCatalogItemsRequest('tipos-corte').then(setTiposCorte),
     ])
-      .catch((err) => setInitialError(toErrorMessage(err, 'No se pudo cargar la informacion del turno.')))
+      .catch((err) => setInitialError(toErrorMessage(err, 'No se pudo cargar la información del turno.')))
       .finally(() => setInitialLoading(false));
   }, []);
 
@@ -171,7 +171,7 @@ export function TurnoWizardPage() {
   function handleClienteSubmit() {
     const parsed = clienteStepSchema.safeParse(cliente);
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Revisa los datos ingresados');
+      setError(parsed.error.issues[0]?.message ?? 'Revisá los datos ingresados');
       return;
     }
     goToStep(2);
@@ -202,18 +202,19 @@ export function TurnoWizardPage() {
     if (!discountCode.trim()) return;
     setCheckingDiscount(true);
     try {
-      const result = await validateDiscountRequest({
+      const result = await validatePublicDiscountRequest({
         code: discountCode.trim(),
         corte: { tipoCorteId },
         merchSaleId: pendingMerch?.saleId,
+        clientPhone: cliente.telefono,
       });
       setDiscountPreview(result);
       if (!result.valid && notifyIfInvalid) {
-        toast.error(result.reason ?? 'Cupon invalido');
+        toast.error(result.reason ?? 'Cupón inválido');
       }
     } catch (err) {
       if (notifyIfInvalid) {
-        toast.error(toErrorMessage(err, 'No se pudo validar el cupon'));
+        toast.error(toErrorMessage(err, 'No se pudo validar el cupón'));
       }
     } finally {
       setCheckingDiscount(false);
@@ -232,10 +233,10 @@ export function TurnoWizardPage() {
   // perdia al recargar la pagina, y aunque no se perdiera, el subtotal de
   // merch usado en el preview quedaba desactualizado.
   useEffect(() => {
-    if (!discountCode.trim() || !tipoCorteId) return;
+    if (step !== 5 || !discountCode.trim() || !tipoCorteId) return;
     void aplicarCupon(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingMerch?.saleId, pendingMerch?.total, tipoCorteId]);
+  }, [step, pendingMerch?.saleId, pendingMerch?.total, tipoCorteId]);
 
   async function handleConfirmar() {
     setError(null);
@@ -264,7 +265,7 @@ export function TurnoWizardPage() {
       // discountApplied: un cupon puede haber quedado sin usos entre que se
       // valido y se confirmo el turno.
       if (codigoIngresado && !turno.discountApplied?.corte && !turno.discountApplied?.merch) {
-        toast.error('El cupon no se pudo aplicar');
+        toast.error('El cupón no se pudo aplicar');
       }
       setTurnoConfirmado(turno);
       setStep(6);
@@ -292,7 +293,7 @@ export function TurnoWizardPage() {
         <div className="wizard-done-block">
           <div className="wizard-done-code">{turnoConfirmado.codigo}</div>
           <div className="wizard-done-row">
-            <span>Cuando</span>
+            <span>Cuándo</span>
             <span>
               {formatDate(turnoConfirmado.fecha)} · {turnoConfirmado.hora}
             </span>
@@ -307,7 +308,7 @@ export function TurnoWizardPage() {
           </div>
         </div>
         <p className="wizard-done-text">
-          Te mandamos la confirmacion por mail y un recordatorio por WhatsApp 6 horas antes del turno.
+          Te mandamos la confirmación por mail y un recordatorio por WhatsApp 6 horas antes del turno.
         </p>
         <div className="wizard-done-actions">
           <a
@@ -319,7 +320,7 @@ export function TurnoWizardPage() {
           </a>
           {mapsHref && (
             <a href={mapsHref} target="_blank" rel="noreferrer" className="wizard-done-outline">
-              Como llegar
+              Cómo llegar
             </a>
           )}
           {whatsappHref && (
@@ -336,7 +337,7 @@ export function TurnoWizardPage() {
     return (
       <div className="wizard-shell">
         <div className="wizard-body">
-          <p className="text-muted">Cargando informacion del negocio...</p>
+          <p className="text-muted">Cargando información del negocio...</p>
           <Skeleton style={{ height: 40, marginTop: 20, marginBottom: 16 }} />
           <Skeleton style={{ height: 60, marginBottom: 9 }} />
           <Skeleton style={{ height: 60, marginBottom: 9 }} />
@@ -390,7 +391,7 @@ export function TurnoWizardPage() {
             <span className="wizard-header-back-arrow" aria-hidden="true">
               ←
             </span>
-            Reserva tu turno
+            Reservá tu turno
           </button>
         </div>
       )}
@@ -418,7 +419,7 @@ export function TurnoWizardPage() {
               />
             </label>
             <label className="wizard-field" htmlFor="telefono">
-              <span>Telefono</span>
+              <span>Teléfono</span>
               <input
                 id="telefono"
                 value={cliente.telefono}
@@ -430,7 +431,7 @@ export function TurnoWizardPage() {
               <input
                 id="email"
                 type="email"
-                placeholder="Para recibir la confirmacion"
+                placeholder="Para recibir la confirmación"
                 value={cliente.email}
                 onChange={(e) => setCliente((prev) => ({ ...prev, email: e.target.value }))}
               />
@@ -441,7 +442,7 @@ export function TurnoWizardPage() {
 
         {step === 2 && (
           <>
-            <h1>Elegi tu profesional</h1>
+            <h1>Elegí tu profesional</h1>
             <div className="wizard-list">
               {barberos.map((barbero) => {
                 const active = !anyBarbero && barbero.id === barberoId;
@@ -515,7 +516,7 @@ export function TurnoWizardPage() {
               <>
                 {manana.length > 0 && (
                   <>
-                    <div className="wizard-slot-group-label">Manana</div>
+                    <div className="wizard-slot-group-label">Mañana</div>
                     <div className="wizard-slot-grid">
                       {manana.map((slot) => (
                         <button
@@ -579,10 +580,10 @@ export function TurnoWizardPage() {
 
         {step === 5 && (
           <>
-            <h1>Confirma tu turno</h1>
+            <h1>Confirmá tu turno</h1>
             <div className="wizard-summary-card">
               <div className="wizard-summary-row">
-                <span className="wizard-summary-label">Cuando</span>
+                <span className="wizard-summary-label">Cuándo</span>
                 <span>
                   {formatDate(fecha)} · {hora}
                 </span>
@@ -631,7 +632,7 @@ export function TurnoWizardPage() {
             </p>
 
             <label className="wizard-field" htmlFor="discountCode">
-              <span>Cupon de descuento (opcional)</span>
+              <span>Cupón de descuento (opcional)</span>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <input
                   id="discountCode"
@@ -640,7 +641,7 @@ export function TurnoWizardPage() {
                     setDiscountCode(e.target.value);
                     setDiscountPreview(null);
                   }}
-                  placeholder="CODIGO"
+                  placeholder="CÓDIGO"
                   disabled={confirming}
                 />
                 <button
@@ -656,20 +657,20 @@ export function TurnoWizardPage() {
             {discountPreview && (
               <p className={discountPreview.valid ? 'text-muted' : 'form-error'}>
                 {discountPreview.valid
-                  ? 'Cupon aplicado, mira el detalle en el resumen de arriba.'
-                  : (discountPreview.reason ?? 'Este cupon no aplica a tu turno')}
+                  ? 'Cupón aplicado, mirá el detalle en el resumen de arriba.'
+                  : (discountPreview.reason ?? 'Este cupón no aplica a tu turno')}
               </p>
             )}
 
             <div className="wizard-upsell">
-              <span>¿Queres ver la tienda de merchandising antes de confirmar?</span>
+              <span>¿Querés ver la tienda de merchandising antes de confirmar?</span>
               <button type="button" className="button-secondary" onClick={handleVerMercancia} disabled={confirming}>
                 Ver
               </button>
             </div>
 
             <p className="wizard-policy">
-              Podes cancelar o reprogramar tu turno hasta 2 horas antes sin costo, escribiendonos por WhatsApp.
+              Podés cancelar o reprogramar tu turno hasta 2 horas antes sin costo, escribiéndonos por WhatsApp.
             </p>
           </>
         )}

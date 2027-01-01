@@ -53,21 +53,21 @@ export function LandingHomePage() {
             <IconCalendar />
           </span>
           <h2>Turnos online</h2>
-          <p>Reserva en minutos, eligiendo barbero, horario disponible y tipo de corte.</p>
+          <p>Reservá en minutos, eligiendo barbero, horario disponible y tipo de corte.</p>
         </div>
         <div className="landing-feature-card">
           <span className="landing-feature-icon">
             <IconStock />
           </span>
           <h2>Tienda de merchandising</h2>
-          <p>Cosmetica, indumentaria y accesorios, listos para retirar el dia de tu turno.</p>
+          <p>Cosmética, indumentaria y accesorios, listos para retirar el día de tu turno.</p>
         </div>
         <div className="landing-feature-card">
           <span className="landing-feature-icon">
             <IconBell />
           </span>
-          <h2>Confirmacion y recordatorios</h2>
-          <p>Recibis la confirmacion por mail al reservar y un recordatorio por WhatsApp 6 horas antes.</p>
+          <h2>Confirmación y recordatorios</h2>
+          <p>Recibís la confirmación por mail al reservar y un recordatorio por WhatsApp 6 horas antes.</p>
         </div>
       </section>
 
@@ -78,7 +78,7 @@ export function LandingHomePage() {
             {hours && <div className="landing-info-row text-muted">{hours}</div>}
           </div>
           <Link to={`${base}/contacto`} className="button-secondary">
-            Como llegar
+            Cómo llegar
           </Link>
         </section>
       )}

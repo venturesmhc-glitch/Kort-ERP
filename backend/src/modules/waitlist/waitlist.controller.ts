@@ -52,7 +52,7 @@ export async function getConfigHandler(_req: Request, res: Response) {
 
 const updateConfigSchema = z.object({
   enabled: z.boolean().optional(),
-  offerMinutes: z.number().int().min(5, 'Minimo 5 minutos').max(1440, 'Maximo 24 horas').optional(),
+  offerMinutes: z.number().int().min(5, 'Mínimo 5 minutos').max(1440, 'Máximo 24 horas').optional(),
 });
 
 export async function updateConfigHandler(req: Request, res: Response) {

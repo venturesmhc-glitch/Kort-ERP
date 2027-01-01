@@ -44,6 +44,6 @@ export async function updateUserHandler(req: Request, res: Response) {
 }
 
 export async function deleteUserHandler(req: Request, res: Response) {
-  await usersService.deactivateUser(req.params.id);
+  await usersService.deactivateUser(req.params.id, req.user!);
   res.status(204).send();
 }

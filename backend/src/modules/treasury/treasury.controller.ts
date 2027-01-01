@@ -1,5 +1,10 @@
 import type { Request, Response } from 'express';
-import { createTreasuryEntrySchema, listTreasuryEntriesQuerySchema, treasurySummaryQuerySchema } from './treasury.schema.js';
+import {
+  createTreasuryEntrySchema,
+  listTreasuryEntriesQuerySchema,
+  treasuryHistoryQuerySchema,
+  treasurySummaryQuerySchema,
+} from './treasury.schema.js';
 import * as treasuryService from './treasury.service.js';
 
 export async function createEntryHandler(req: Request, res: Response) {
@@ -12,6 +17,11 @@ export async function listEntriesHandler(req: Request, res: Response) {
   const query = listTreasuryEntriesQuerySchema.parse(req.query);
   const entries = await treasuryService.listEntries(query);
   res.json(entries);
+}
+
+export async function listEntryHistoryHandler(req: Request, res: Response) {
+  const query = treasuryHistoryQuerySchema.parse(req.query);
+  res.json(await treasuryService.listEntryHistory(query));
 }
 
 export async function deleteEntryHandler(req: Request, res: Response) {

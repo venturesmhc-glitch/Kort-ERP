@@ -14,9 +14,9 @@ export type ListClientsQuery = z.infer<typeof listClientsQuerySchema>;
 export const createClientSchema = z.object({
   firstName: z.string().min(1, 'El nombre es requerido'),
   lastName: z.string().min(1, 'El apellido es requerido'),
-  phone: z.string().min(6, 'Telefono invalido'),
+  phone: z.string().min(6, 'Teléfono inválido'),
   email: z
-    .union([z.string().email('Email invalido'), z.literal('')])
+    .union([z.string().email('Email inválido'), z.literal('')])
     .optional()
     .transform((value) => (value ? value : undefined)),
 });

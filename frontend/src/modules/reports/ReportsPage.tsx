@@ -9,21 +9,25 @@ import type { StockReportRow } from './reports.types';
 import type { NivelStock } from '../articulos/articulos.types';
 import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
 import type { CatalogItem } from '../catalogs/catalogs.types';
-import { listPublicBarberosRequest } from '../users/users.api';
-import type { PublicBarbero } from '../users/users.types';
+import { listBarberosRequest } from '../users/users.api';
+import type { AppUser } from '../users/users.types';
 import { formatCurrency, todayIso } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useAuth } from '../auth/AuthContext';
 import { PlanGate } from '../../components/PlanGate';
 
-const NIVEL_LABEL: Record<NivelStock, string> = { ok: 'OK', bajo: 'Bajo', critico: 'Critico' };
+const NIVEL_LABEL: Record<NivelStock, string> = { ok: 'OK', bajo: 'Bajo', critico: 'Crítico' };
 
 function ReportsPageContent() {
   const toast = useToast();
+  const { user } = useAuth();
+  // Los reportes con la facturacion del negocio no son para el Barbero.
+  const canSeeFacturacion = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [stock, setStock] = useState<StockReportRow[]>([]);
   const [tipos, setTipos] = useState<CatalogItem[]>([]);
-  const [barberos, setBarberos] = useState<PublicBarbero[]>([]);
+  const [barberos, setBarberos] = useState<AppUser[]>([]);
   const [tipoFiltro, setTipoFiltro] = useState('');
   const [estadoFiltro, setEstadoFiltro] = useState<NivelStock | ''>('');
   const [ordenarPor, setOrdenarPor] = useState<'nombre' | 'stock'>('nombre');
@@ -53,8 +57,11 @@ function ReportsPageContent() {
 
   useEffect(() => {
     listActiveCatalogItemsRequest('tipos-producto').then(setTipos);
-    listPublicBarberosRequest().then(setBarberos);
   }, []);
+
+  useEffect(() => {
+    if (canSeeFacturacion) listBarberosRequest().then(setBarberos);
+  }, [canSeeFacturacion]);
 
   useEffect(() => {
     loadStock();
@@ -101,6 +108,22 @@ function ReportsPageContent() {
     }
   }
 
+  function renderDateRange(idPrefix: string) {
+    return (
+      <>
+        <label htmlFor={`${idPrefix}Desde`}>Desde</label>
+        <input
+          id={`${idPrefix}Desde`}
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+        />
+        <label htmlFor={`${idPrefix}Hasta`}>Hasta</label>
+        <input id={`${idPrefix}Hasta`} type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+      </>
+    );
+  }
+
   return (
     <div>
       <div className="page-header">
@@ -111,7 +134,7 @@ function ReportsPageContent() {
         <h2>Listado de stock</h2>
         <div className="filters-row">
           <select value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)}>
-            <option value="">Todas las categorias</option>
+            <option value="">Todas las categorías</option>
             {tipos.map((tipo) => (
               <option key={tipo.id} value={tipo.id}>
                 {tipo.nombre}
@@ -122,7 +145,7 @@ function ReportsPageContent() {
             <option value="">Todos los estados</option>
             <option value="ok">OK</option>
             <option value="bajo">Bajo</option>
-            <option value="critico">Critico</option>
+            <option value="critico">Crítico</option>
           </select>
           <select value={ordenarPor} onChange={(e) => setOrdenarPor(e.target.value as 'nombre' | 'stock')}>
             <option value="nombre">Ordenar por nombre</option>
@@ -146,10 +169,10 @@ function ReportsPageContent() {
               <thead>
                 <tr>
                   <th>Artículo</th>
-                  <th>Categoria</th>
+                  <th>Categoría</th>
                   <th>Stock</th>
                   <th>Mínimo</th>
-                  <th>Critico</th>
+                  <th>Crítico</th>
                   <th>Estado</th>
                   <th>Precio</th>
                 </tr>
@@ -185,51 +208,48 @@ function ReportsPageContent() {
         )}
       </div>
 
-      <div className="card">
-        <h2>Reporte contable</h2>
-        <p className="text-muted">
-          Movimientos de Tesoreria (ingresos y egresos) con saldo acumulado, para uso contable.
-        </p>
-        <div className="filters-row">
-          <label htmlFor="contableDesde">Desde</label>
-          <input
-            id="contableDesde"
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-          />
-          <label htmlFor="contableHasta">Hasta</label>
-          <input id="contableHasta" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-          <button type="button" onClick={handleExportContable} disabled={exporting}>
-            Exportar Excel
-          </button>
+      {canSeeFacturacion && (
+        <div className="card">
+          <h2>Reporte contable</h2>
+          <p className="text-muted">
+            Movimientos de Tesoreria (ingresos y egresos) con saldo acumulado, para uso contable.
+          </p>
+          <div className="filters-row">
+            {renderDateRange('contable')}
+            <button type="button" onClick={handleExportContable} disabled={exporting}>
+              Exportar Excel
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="card">
-        <h2>Ventas y cortes</h2>
-        <p className="text-muted">Total de ventas y cortes por rango de fechas, filtrable por barbero.</p>
-        <div className="filters-row">
-          <select value={barberoId} onChange={(e) => setBarberoId(e.target.value)}>
-            <option value="">Todos los barberos</option>
-            {barberos.map((barbero) => (
-              <option key={barbero.id} value={barbero.id}>
-                {barbero.firstName} {barbero.lastName}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={handleExportVentasCortes} disabled={exporting}>
-            Exportar PDF
-          </button>
+      {canSeeFacturacion && (
+        <div className="card">
+          <h2>Ventas y cortes</h2>
+          <p className="text-muted">Total de ventas y cortes por rango de fechas, filtrable por barbero.</p>
+          <div className="filters-row">
+            {renderDateRange('ventas')}
+            <select value={barberoId} onChange={(e) => setBarberoId(e.target.value)}>
+              <option value="">Todos los barberos</option>
+              {barberos.map((barbero) => (
+                <option key={barbero.id} value={barbero.id}>
+                  {barbero.firstName} {barbero.lastName}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={handleExportVentasCortes} disabled={exporting}>
+              Exportar PDF
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
 export function ReportsPage() {
   return (
-    <PlanGate feature="Los reportes y exportacion">
+    <PlanGate feature="Los reportes y exportación">
       <ReportsPageContent />
     </PlanGate>
   );

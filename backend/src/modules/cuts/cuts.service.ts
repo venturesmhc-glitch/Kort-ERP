@@ -1,16 +1,19 @@
 import { Prisma } from '@prisma/client';
-import type { PaymentMethod } from '@prisma/client';
-import { prisma } from '../../lib/prisma.js';
+import type { Discount, PaymentMethod } from '@prisma/client';
+import { prisma, type Db } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { findOrCreateClientByPhone } from '../clients/clients.service.js';
 import { TreasuryService } from '../treasury/treasury.service.js';
+import { lockClientLimit } from '../discounts/discounts.clientLimit.js';
 import { calculateCorteDiscountAmount, incrementUsesCount } from '../discounts/discounts.service.js';
 import { recordClientActivity } from '../loyalty/loyalty.service.js';
 import { scheduleReviewRequest } from '../notifications/clientMessages.service.js';
 import type { AuthUser } from '../../middleware/auth.js';
+import { businessDateTime } from '../../utils/businessTime.js';
 import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
-import type { CreateCutInput } from './cuts.schema.js';
+import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
+import type { CreateCutInput, CutHistoryQuery } from './cuts.schema.js';
 import { normalizeTip, type TipInput } from './cuts.tip.js';
 
 const CUT_INCLUDE = {
@@ -18,6 +21,39 @@ const CUT_INCLUDE = {
   barbero: { select: { id: true, firstName: true, lastName: true } },
   tipoCorte: { select: { id: true, name: true } },
 } satisfies Prisma.CutInclude;
+
+interface CutPricing {
+  price: number;
+  discountId?: string;
+  discountAmount?: number;
+}
+
+// El cupon se reservo al confirmar el turno (ver appointments.service.ts
+// applyDiscountCode); aca se redime de verdad, sea el mismo dia o mucho despues.
+// No se re-chequea vigencia por fecha a proposito: el cupon ya se comprometio a
+// este turno y un corte tiene que poder completarse igual si vencio en el medio -
+// solo se valida que siga activo, no borrado y con usos disponibles (en total y
+// para este cliente). Si no, se cobra el precio completo.
+async function redeemAppointmentDiscount(
+  tx: Db,
+  appointment: { id: string; clientId: string; discount: Discount | null },
+  price: number
+): Promise<CutPricing> {
+  const { discount } = appointment;
+  const usable =
+    discount &&
+    discount.isActive &&
+    !discount.deletedAt &&
+    (discount.maxUses === null || discount.usesCount < discount.maxUses) &&
+    !(await lockClientLimit(tx, discount, appointment.clientId, appointment.id));
+  if (!usable) {
+    return { price };
+  }
+
+  await incrementUsesCount(tx, discount.id, discount.maxUses);
+  const discountAmount = calculateCorteDiscountAmount(discount, price);
+  return { price: price - discountAmount, discountId: discount.id, discountAmount };
+}
 
 export async function createCut(input: CreateCutInput, user: AuthUser) {
   const barbero = await prisma.user.findUnique({ where: { id: input.barberoId } });
@@ -36,7 +72,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
   const price = input.price ?? tipoCorte.price ?? undefined;
   if (!price || price <= 0) {
     throw new ConflictError(
-      'Este tipo de corte no tiene precio configurado en Parametrizados, ingresa uno manualmente'
+      'Este tipo de corte no tiene precio configurado en Parametrizados, ingresá uno manualmente'
     );
   }
 
@@ -51,13 +87,11 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
         })
       : null;
 
-  const cutAt = input.cutAt ? new Date(`${input.cutAt}T12:00:00`) : new Date();
+  const cutAt = input.cutAt ? businessDateTime(input.cutAt, '12:00') : new Date();
 
   try {
     const cut = await prisma.$transaction(async (tx) => {
-      let finalPrice = price;
-      let discountId: string | undefined;
-      let discountAmount: number | undefined;
+      let pricing: CutPricing = { price };
       let appointmentClientId: string | null = null;
 
       if (input.appointmentId) {
@@ -73,24 +107,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
           throw new ConflictError('El turno no pertenece a ese barbero y cliente');
         }
 
-        // El cupon se reservo al confirmar el turno (ver
-        // appointments.service.ts applyDiscountCode); aca se redime de
-        // verdad, sea el mismo dia o mucho despues. No se re-chequea vigencia
-        // por fecha a proposito: el cupon ya se comprometio a este turno y un
-        // corte tiene que poder completarse igual si vencio en el medio -
-        // solo se valida que siga activo, no borrado y con usos disponibles.
-        const discount = appointment.discount;
-        if (
-          discount &&
-          discount.isActive &&
-          !discount.deletedAt &&
-          (discount.maxUses === null || discount.usesCount < discount.maxUses)
-        ) {
-          discountAmount = calculateCorteDiscountAmount(discount, price);
-          finalPrice = price - discountAmount;
-          discountId = discount.id;
-          await incrementUsesCount(tx, discount.id, discount.maxUses);
-        }
+        pricing = await redeemAppointmentDiscount(tx, appointment, price);
       }
 
       const created = await tx.cut.create({
@@ -100,9 +117,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
           clientId: client?.id ?? appointmentClientId,
           barberoId: input.barberoId,
           tipoCorteId: input.tipoCorteId,
-          price: finalPrice,
-          discountId,
-          discountAmount,
+          ...pricing,
           photoUrl: input.photoUrl,
           note: input.note || undefined,
           appointmentId: input.appointmentId,
@@ -123,7 +138,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
       await TreasuryService.recordIncomeFromCut(tx, created);
       // Un corte sin cliente (cliente opcional) no suma puntos ni visita.
       if (created.clientId) {
-        await recordClientActivity(tx, created.clientId, finalPrice, { cutId: created.id }, `Corte ${created.id}`);
+        await recordClientActivity(tx, created.clientId, created.price, { cutId: created.id }, `Corte ${created.id}`);
       }
 
       return created;
@@ -174,22 +189,7 @@ export async function createCutFromAppointment(
 
   try {
     const cut = await prisma.$transaction(async (tx) => {
-      let finalPrice = price;
-      let discountId: string | undefined;
-      let discountAmount: number | undefined;
-
-      const discount = appointment.discount;
-      if (
-        discount &&
-        discount.isActive &&
-        !discount.deletedAt &&
-        (discount.maxUses === null || discount.usesCount < discount.maxUses)
-      ) {
-        discountAmount = calculateCorteDiscountAmount(discount, price);
-        finalPrice = price - discountAmount;
-        discountId = discount.id;
-        await incrementUsesCount(tx, discount.id, discount.maxUses);
-      }
+      const pricing = await redeemAppointmentDiscount(tx, appointment, price);
 
       const created = await tx.cut.create({
         data: {
@@ -197,9 +197,7 @@ export async function createCutFromAppointment(
           clientId: appointment.clientId,
           barberoId: appointment.barberoId,
           tipoCorteId: appointment.tipoCorteId,
-          price: finalPrice,
-          discountId,
-          discountAmount,
+          ...pricing,
           appointmentId: appointment.id,
           paymentMethod,
           ...normalizeTip(tip),
@@ -209,7 +207,7 @@ export async function createCutFromAppointment(
       });
 
       await TreasuryService.recordIncomeFromCut(tx, created);
-      await recordClientActivity(tx, appointment.clientId, finalPrice, { cutId: created.id }, `Corte ${created.id}`);
+      await recordClientActivity(tx, appointment.clientId, created.price, { cutId: created.id }, `Corte ${created.id}`);
 
       return created;
     });
@@ -227,16 +225,34 @@ export async function createCutFromAppointment(
   }
 }
 
+// Un barbero solo ve sus propios cortes.
+function visibleCuts(user: AuthUser, range: DateRangeQuery): Prisma.CutWhereInput {
+  return { barberoId: user.role === 'BARBERO' ? user.id : undefined, cutAt: toDateFilter(range) };
+}
+
+// Todos los cortes de un rango corto (Inicio, Agenda). Para recorrer el
+// historial completo esta listCutHistory.
 export function listCuts(user: AuthUser, range: DateRangeQuery = {}) {
-  const cutAt = toDateFilter(range);
   return prisma.cut.findMany({
-    where: {
-      ...(user.role === 'BARBERO' ? { barberoId: user.id } : {}),
-      ...(cutAt ? { cutAt } : {}),
-    },
+    where: visibleCuts(user, range),
     include: CUT_INCLUDE,
     orderBy: { cutAt: 'desc' },
   });
+}
+
+// Historial paginado, del mas nuevo al mas viejo.
+export async function listCutHistory(user: AuthUser, query: CutHistoryQuery) {
+  const where = visibleCuts(user, query);
+  const [items, total] = await Promise.all([
+    prisma.cut.findMany({
+      where,
+      include: CUT_INCLUDE,
+      orderBy: [{ cutAt: 'desc' }, { id: 'asc' }],
+      ...paginationSkipTake(query),
+    }),
+    prisma.cut.count({ where }),
+  ]);
+  return toPaginated(items, total, query);
 }
 
 export async function deleteCut(id: string) {
@@ -247,7 +263,7 @@ export async function deleteCut(id: string) {
   // Ya liquidado (pagado al barbero): borrarlo dejaria la liquidacion cerrada
   // con importes que no coinciden con los cortes que la componen.
   if (cut.liquidationId) {
-    throw new ConflictError('Este corte ya fue incluido en una liquidacion pagada, no se puede eliminar');
+    throw new ConflictError('Este corte ya fue incluido en una liquidación pagada, no se puede eliminar');
   }
   // La FK de treasury_entries.cutId es ON DELETE SET NULL: sin este paso el
   // ingreso automatico del corte queda huerfano (desvinculado pero sumando

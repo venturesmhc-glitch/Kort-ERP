@@ -52,7 +52,7 @@ export async function createMovementHandler(req: Request, res: Response) {
 
 export async function uploadArticleImageHandler(req: Request, res: Response) {
   if (!req.file) {
-    throw new AppError('No se envio ninguna imagen');
+    throw new AppError('No se envió ninguna imagen');
   }
   const article = await articlesService.uploadArticleImage(req.params.id, {
     buffer: req.file.buffer,

@@ -156,7 +156,7 @@ describe('closeLiquidation', () => {
     // Otro cierre se llevo uno de los dos cortes entre la lectura y el reclamo.
     mocks.db.cut.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(closeLiquidation({ barberoId: 'b1', ...PERIOD }, ENCARGADO)).rejects.toThrow(/otra liquidacion/i);
+    await expect(closeLiquidation({ barberoId: 'b1', ...PERIOD }, ENCARGADO)).rejects.toThrow(/otra liquidación/i);
     expect(mocks.recordExpense).not.toHaveBeenCalled();
   });
 

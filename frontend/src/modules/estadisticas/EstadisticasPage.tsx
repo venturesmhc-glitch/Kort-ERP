@@ -3,12 +3,13 @@ import {
   getBarberStatsRequest,
   getClientStatsRequest,
   getCutStatsRequest,
+  getRevenueStatsRequest,
   getSaleStatsRequest,
   type StatsFiltros,
 } from './estadisticas.api';
-import { listVentasRequest } from '../ventas/ventas.api';
-import type { BarberStat, ClientStats, CutStats, SaleStats } from './estadisticas.types';
+import type { BarberStat, ClientStats, CutStats, RevenueStats, SaleStats } from './estadisticas.types';
 import { BarChart } from '../../components/BarChart';
+import { HorizontalBars } from '../../components/HorizontalBars';
 import { LineChart } from '../../components/LineChart';
 import { formatCurrency, diffDaysIso, shiftIso, todayIso } from '../../lib/format';
 import { EmptyState, ErrorState, Skeleton, toErrorMessage } from '../../components/AsyncState';
@@ -46,8 +47,8 @@ export function EstadisticasPage() {
   const [barberStats, setBarberStats] = useState<BarberStat[]>([]);
   const [cutStats, setCutStats] = useState<CutStats | null>(null);
   const [saleStats, setSaleStats] = useState<SaleStats | null>(null);
-  const [prevTotalVentas, setPrevTotalVentas] = useState(0);
-  const [ventasCount, setVentasCount] = useState(0);
+  const [revenue, setRevenue] = useState<RevenueStats | null>(null);
+  const [prevTotal, setPrevTotal] = useState(0);
   const [filtros, setFiltros] = useState<StatsFiltros>({
     fechaDesde: inicioDeMes(),
     fechaHasta: todayIso(),
@@ -63,20 +64,20 @@ export function EstadisticasPage() {
       const prevHasta = shiftIso(desde, -1);
       const prevDesde = shiftIso(prevHasta, -(rangeDays - 1));
 
-      const [clients, barbers, cuts, sales, ventas, prevSales] = await Promise.all([
+      const [clients, barbers, cuts, sales, currentRevenue, prevRevenue] = await Promise.all([
         getClientStatsRequest(activeFiltros),
         getBarberStatsRequest(activeFiltros),
         getCutStatsRequest(activeFiltros),
         getSaleStatsRequest(activeFiltros),
-        listVentasRequest({ fechaDesde: desde, fechaHasta: hasta }),
-        getSaleStatsRequest({ fechaDesde: prevDesde, fechaHasta: prevHasta }),
+        getRevenueStatsRequest({ fechaDesde: desde, fechaHasta: hasta }),
+        getRevenueStatsRequest({ fechaDesde: prevDesde, fechaHasta: prevHasta }),
       ]);
       setClientStats(clients);
       setBarberStats(barbers);
       setCutStats(cuts);
       setSaleStats(sales);
-      setVentasCount(ventas.length);
-      setPrevTotalVentas(prevSales.totalVentas);
+      setRevenue(currentRevenue);
+      setPrevTotal(prevRevenue.total);
     } catch (err) {
       setError(toErrorMessage(err, 'No se pudieron cargar las estadísticas.'));
     } finally {
@@ -113,19 +114,14 @@ export function EstadisticasPage() {
     );
   }
 
-  if (!clientStats || !cutStats || !saleStats) {
+  if (!clientStats || !cutStats || !saleStats || !revenue) {
     return null;
   }
 
-  const ticketPromedio = ventasCount > 0 ? saleStats.totalVentas / ventasCount : 0;
-  const pctChange =
-    prevTotalVentas > 0
-      ? ((saleStats.totalVentas - prevTotalVentas) / prevTotalVentas) * 100
-      : saleStats.totalVentas > 0
-        ? 100
-        : 0;
+  // Sin cobros en el periodo anterior no hay contra que comparar.
+  const pctChange = prevTotal > 0 ? ((revenue.total - prevTotal) / prevTotal) * 100 : null;
   const mix = buildMix(cutStats.porTipo, cutStats.totalCortes);
-  const serie = saleStats.serieDiaria;
+  const serie = revenue.serieDiaria;
 
   return (
     <div>
@@ -154,18 +150,23 @@ export function EstadisticasPage() {
 
       <div className="stats-hero">
         <div className="stats-hero-label">Facturación del período</div>
-        <div className="stats-hero-value">{formatCurrency(saleStats.totalVentas)}</div>
-        <div className="stats-hero-change">
-          <span className={`stats-change-pill ${pctChange >= 0 ? 'up' : 'down'}`}>
-            {pctChange >= 0 ? '+' : ''}
-            {pctChange.toFixed(1)}%
-          </span>
-          <span className="stats-hero-legend">vs período anterior</span>
+        <div className="stats-hero-value">{formatCurrency(revenue.total)}</div>
+        <div className="stats-hero-legend">
+          Cortes {formatCurrency(revenue.totalCortes)} · Productos {formatCurrency(revenue.totalProductos)}
         </div>
+        {pctChange !== null && (
+          <div className="stats-hero-change">
+            <span className={`stats-change-pill ${pctChange >= 0 ? 'up' : 'down'}`}>
+              {pctChange >= 0 ? '+' : ''}
+              {pctChange.toFixed(1)}%
+            </span>
+            <span className="stats-hero-legend">vs período anterior</span>
+          </div>
+        )}
         {serie.length > 1 && (
           <>
             <div className="stats-hero-chart">
-              <LineChart series={serie.map((d) => d.total)} />
+              <LineChart series={serie.map((d) => d.total)} color="currentColor" />
             </div>
             <div className="stats-hero-axis">
               <span>{formatDiaCorto(serie[0].date)}</span>
@@ -178,7 +179,7 @@ export function EstadisticasPage() {
       <div className="stats-tiles">
         <div className="stats-tile">
           <div className="stats-tile-label">Ticket promedio</div>
-          <div className="stats-tile-value">{formatCurrency(ticketPromedio)}</div>
+          <div className="stats-tile-value">{formatCurrency(revenue.ticketPromedio)}</div>
         </div>
         <div className="stats-tile">
           <div className="stats-tile-label">Cortes registrados</div>
@@ -206,7 +207,7 @@ export function EstadisticasPage() {
         </div>
       )}
 
-      <div className="card-grid">
+      <div className="card-grid card-grid--charts">
         <div className="card">
           <h2>Altas de clientes por día</h2>
           {clientStats.altasPorDia.length > 0 ? (
@@ -245,9 +246,8 @@ export function EstadisticasPage() {
         <div className="card">
           <h2>Ventas por artículo</h2>
           {saleStats.porArticulo.length > 0 ? (
-            <BarChart
+            <HorizontalBars
               data={saleStats.porArticulo.map((a) => ({ label: a.articleNombre, value: a.total }))}
-              color="var(--color-accent)"
               formatValue={formatCurrency}
             />
           ) : (
@@ -256,9 +256,9 @@ export function EstadisticasPage() {
         </div>
 
         <div className="card">
-          <h2>Ventas por categoria de producto</h2>
+          <h2>Ventas por categoría de producto</h2>
           {saleStats.porCategoria.length > 0 ? (
-            <BarChart
+            <HorizontalBars
               data={saleStats.porCategoria.map((c) => ({ label: c.categoriaNombre, value: c.total }))}
               formatValue={formatCurrency}
             />

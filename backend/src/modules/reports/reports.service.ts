@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import { prisma } from '../../lib/prisma.js';
+import { businessDayFilter, businessDayKey } from '../../utils/businessTime.js';
 import type { DateRangeQuery, StockReportQuery, VentasCortesQuery } from './reports.schema.js';
 import {
   applyExcelBranding,
@@ -19,10 +20,6 @@ export const currencyFormatter = new Intl.NumberFormat('es-AR', {
   currency: 'ARS',
   maximumFractionDigits: 0,
 });
-
-function parseLocalDate(iso: string, endOfDay = false) {
-  return new Date(`${iso}T${endOfDay ? '23:59:59.999' : '00:00:00'}`);
-}
 
 export function renderPdf(draw: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -71,11 +68,11 @@ export async function buildStockExcel(query: StockReportQuery) {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Stock');
   const columns: { header: string; key: string; width: number }[] = [
-    { header: 'Articulo', key: 'name', width: 30 },
-    { header: 'Categoria', key: 'categoria', width: 20 },
+    { header: 'Artículo', key: 'name', width: 30 },
+    { header: 'Categoría', key: 'categoria', width: 20 },
     { header: 'Stock actual', key: 'stock', width: 14 },
-    { header: 'Stock minimo', key: 'stockMinimo', width: 14 },
-    { header: 'Stock critico', key: 'stockCritico', width: 14 },
+    { header: 'Stock mínimo', key: 'stockMinimo', width: 14 },
+    { header: 'Stock crítico', key: 'stockCritico', width: 14 },
     { header: 'Estado', key: 'nivelStock', width: 12 },
     { header: 'Precio', key: 'price', width: 14 },
   ];
@@ -110,11 +107,11 @@ export async function buildStockExcel(query: StockReportQuery) {
 }
 
 const STOCK_PDF_COLUMNS: PdfTableColumn[] = [
-  { header: 'Articulo', width: 140 },
-  { header: 'Categoria', width: 90 },
+  { header: 'Artículo', width: 140 },
+  { header: 'Categoría', width: 90 },
   { header: 'Stock', width: 50, align: 'right' },
-  { header: 'Minimo', width: 50, align: 'right' },
-  { header: 'Critico', width: 50, align: 'right' },
+  { header: 'Mínimo', width: 50, align: 'right' },
+  { header: 'Crítico', width: 50, align: 'right' },
   { header: 'Estado', width: 60 },
   { header: 'Precio', width: 75, align: 'right' },
 ];
@@ -129,7 +126,7 @@ export async function buildStockPdf(query: StockReportQuery) {
       doc
         .fontSize(10)
         .fillColor('#111111')
-        .text('No hay articulos que coincidan con el filtro.', doc.page.margins.left, startY);
+        .text('No hay artículos que coincidan con el filtro.', doc.page.margins.left, startY);
       return;
     }
 
@@ -157,10 +154,7 @@ export async function buildContableExcel(query: DateRangeQuery) {
   const [entries, branding] = await Promise.all([
     prisma.treasuryEntry.findMany({
       where: {
-        entryDate: {
-          gte: query.dateFrom ? parseLocalDate(query.dateFrom) : undefined,
-          lte: query.dateTo ? parseLocalDate(query.dateTo, true) : undefined,
-        },
+        entryDate: businessDayFilter(query.dateFrom, query.dateTo),
       },
       include: { category: { select: { name: true } } },
       orderBy: { entryDate: 'asc' },
@@ -173,7 +167,7 @@ export async function buildContableExcel(query: DateRangeQuery) {
   const columns: { header: string; key: string; width: number }[] = [
     { header: 'Fecha', key: 'fecha', width: 14 },
     { header: 'Tipo', key: 'tipo', width: 12 },
-    { header: 'Categoria', key: 'categoria', width: 22 },
+    { header: 'Categoría', key: 'categoria', width: 22 },
     { header: 'Concepto', key: 'concepto', width: 32 },
     { header: 'Monto', key: 'monto', width: 14 },
     { header: 'Saldo acumulado', key: 'saldo', width: 16 },
@@ -184,7 +178,7 @@ export async function buildContableExcel(query: DateRangeQuery) {
   for (const entry of entries) {
     saldo += entry.type === 'INCOME' ? entry.amount : -entry.amount;
     sheet.addRow({
-      fecha: entry.entryDate.toISOString().slice(0, 10),
+      fecha: businessDayKey(entry.entryDate),
       tipo: entry.type === 'INCOME' ? 'Ingreso' : 'Egreso',
       categoria: entry.category.name,
       concepto: entry.description ?? '-',
@@ -209,21 +203,28 @@ const VENTAS_CORTES_PDF_COLUMNS: PdfTableColumn[] = [
 ];
 
 export async function buildVentasCortesPdf(query: VentasCortesQuery) {
-  const from = query.dateFrom ? parseLocalDate(query.dateFrom) : undefined;
-  const to = query.dateTo ? parseLocalDate(query.dateTo, true) : undefined;
+  const period = businessDayFilter(query.dateFrom, query.dateTo);
 
-  const [sales, cuts, branding] = await Promise.all([
-    prisma.sale.findMany({
-      where: { createdAt: { gte: from, lte: to }, sellerId: query.barberoId },
+  const [ventas, cuts, branding] = await Promise.all([
+    // Desde los cobros de Caja: un pedido cancelado o sin retirar no suma, y uno
+    // entregado cuenta el dia que se cobro.
+    prisma.treasuryEntry.aggregate({
+      where: {
+        source: 'SALE',
+        entryDate: period,
+        ...(query.barberoId ? { sale: { sellerId: query.barberoId } } : {}),
+      },
+      _sum: { amount: true },
+      _count: { _all: true },
     }),
     prisma.cut.findMany({
-      where: { cutAt: { gte: from, lte: to }, barberoId: query.barberoId },
+      where: { cutAt: period, barberoId: query.barberoId },
       include: { barbero: { select: { firstName: true, lastName: true } } },
     }),
     loadReportBranding(),
   ]);
 
-  const totalVentas = sales.reduce((sum, sale) => sum + sale.totalAmount, 0);
+  const totalVentas = ventas._sum.amount ?? 0;
   const totalCortes = cuts.reduce((sum, cut) => sum + cut.price, 0);
 
   const porBarbero = new Map<string, { cortes: number; montoCortes: number }>();
@@ -236,7 +237,7 @@ export async function buildVentasCortesPdf(query: VentasCortesQuery) {
   }
 
   return renderPdf((doc) => {
-    const periodo = `Periodo: ${query.dateFrom ?? 'inicio'} a ${query.dateTo ?? 'hoy'}`;
+    const periodo = `Período: ${query.dateFrom ?? 'inicio'} a ${query.dateTo ?? 'hoy'}`;
     let y = drawPdfHeader(doc, branding, 'Ventas y cortes', periodo);
 
     doc
@@ -244,7 +245,7 @@ export async function buildVentasCortesPdf(query: VentasCortesQuery) {
       .fontSize(10)
       .fillColor('#111111')
       .text(
-        `Total ventas: ${currencyFormatter.format(totalVentas)} (${sales.length})   ·   ` +
+        `Total ventas: ${currencyFormatter.format(totalVentas)} (${ventas._count._all})   ·   ` +
           `Total cortes: ${currencyFormatter.format(totalCortes)} (${cuts.length})`,
         doc.page.margins.left,
         y
@@ -259,7 +260,7 @@ export async function buildVentasCortesPdf(query: VentasCortesQuery) {
         .font('Helvetica')
         .fontSize(10)
         .fillColor('#111111')
-        .text('No hay cortes registrados en el periodo.', doc.page.margins.left, y);
+        .text('No hay cortes registrados en el período.', doc.page.margins.left, y);
       return;
     }
 

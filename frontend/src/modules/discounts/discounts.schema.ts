@@ -3,8 +3,8 @@ import { z } from 'zod';
 export const DISCOUNT_TYPE_OPTIONS = [
   { value: 'PERCENTAGE', label: 'Porcentaje sobre el total' },
   { value: 'FIXED_AMOUNT', label: 'Monto fijo sobre el total' },
-  { value: 'ITEM_PERCENTAGE', label: 'Porcentaje por articulo/categoria' },
-  { value: 'ITEM_FIXED_AMOUNT', label: 'Monto fijo por articulo/categoria' },
+  { value: 'ITEM_PERCENTAGE', label: 'Porcentaje por artículo/categoría' },
+  { value: 'ITEM_FIXED_AMOUNT', label: 'Monto fijo por artículo/categoría' },
 ] as const;
 
 export const DISCOUNT_SCOPE_OPTIONS = [

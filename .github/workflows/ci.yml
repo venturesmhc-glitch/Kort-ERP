@@ -1,6 +1,6 @@
 name: CI
 
-# Gate de calidad sobre PRs y pushes a main: lint + typecheck + build de los
+# Gate de calidad sobre PRs y pushes a main: lint + tests + typecheck + build de los
 # 3 workspaces (packages/shared, backend, frontend). Antes de esto el unico
 # control automatico era el keep-alive del cold-start (ver keep-alive.yml) -
 # no habia ningun chequeo de codigo antes de mergear.
@@ -32,5 +32,13 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Tests (backend)
+        run: npm test -w backend
+
       - name: Typecheck + build (shared, backend, frontend)
         run: npm run build
+
+      # El build del backend solo cubre src/: sin esto, un error en el seed o en
+      # los scripts recien aparece al correrlos.
+      - name: Typecheck (seed y scripts del backend)
+        run: npm run typecheck -w backend

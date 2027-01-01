@@ -15,10 +15,8 @@ const PRODUCT_INCLUDE = {
 };
 
 // Catalogo minimo de articulos para los selectores de Proveedores/Ordenes de
-// compra: estos modulos son accesibles a los 3 roles bajo Plan Integral
-// (ver requirePlan.ts), pero GET /api/articles esta restringido a
-// Dev/Encargado (ver articles.routes.ts) - de ahi este endpoint propio en
-// vez de reutilizar el de Articulos y Stock.
+// compra: solo lo que necesita el selector, sin precios ni el resto de la
+// ficha que devuelve GET /api/articles.
 export function listArticlesCatalog() {
   return prisma.article.findMany({
     where: { active: true },

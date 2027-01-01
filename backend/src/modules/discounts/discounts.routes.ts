@@ -17,6 +17,8 @@ export const discountsRouter = Router();
 discountsRouter.use(verifyToken, authorize('DEV', 'ENCARGADO'));
 discountsRouter.get('/', asyncHandler(listDiscountsHandler));
 discountsRouter.post('/', asyncHandler(createDiscountHandler));
+// Vista previa del cupon al cargar una venta en el panel.
+discountsRouter.post('/validate', asyncHandler(validateDiscountHandler));
 discountsRouter.patch('/:id', asyncHandler(updateDiscountHandler));
 discountsRouter.delete('/:id', asyncHandler(deleteDiscountHandler));
 

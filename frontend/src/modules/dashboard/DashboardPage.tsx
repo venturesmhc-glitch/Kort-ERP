@@ -15,7 +15,7 @@ import { TurnoDetalle } from '../turnos/TurnoDetalle';
 import { listBarberosRequest } from '../users/users.api';
 import type { AppUser } from '../users/users.types';
 import { listStockBajoRequest } from '../articulos/articulos.api';
-import { listVentasRequest } from '../ventas/ventas.api';
+import { listMovimientosRequest } from '../tesoreria/tesoreria.api';
 import { listCortesRequest } from '../cortes/cortes.api';
 import type { Horario, Turno } from '../turnos/turnos.types';
 import type { Articulo } from '../articulos/articulos.types';
@@ -39,13 +39,13 @@ export function DashboardPage() {
   const { user } = useAuth();
   const toast = useToast();
   const canSeeStock = user?.role === 'DEV' || user?.role === 'ENCARGADO';
-  const canSeeVentas = user?.role === 'DEV' || user?.role === 'ENCARGADO';
+  const canSeeCaja = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [turnosHoy, setTurnosHoy] = useState<Turno[]>([]);
   const [stockBajo, setStockBajo] = useState<Articulo[]>([]);
-  const [totalVentas, setTotalVentas] = useState(0);
-  const [ventasCount, setVentasCount] = useState(0);
+  const [totalCobrado, setTotalCobrado] = useState(0);
+  const [cobrosCount, setCobrosCount] = useState(0);
   const [cortesHoyCount, setCortesHoyCount] = useState(0);
   const [cortesEquipo, setCortesEquipo] = useState<{ nombre: string; cantidad: number }[]>([]);
   const [slotMinutos, setSlotMinutos] = useState(30);
@@ -63,10 +63,10 @@ export function DashboardPage() {
       if (!silent) setLoading(true);
       setError(null);
       try {
-        const [turnos, articulosStockBajo, ventas, cortes, settings, tipos, horariosData, barberosData] = await Promise.all([
+        const [turnos, articulosStockBajo, ingresos, cortes, settings, tipos, horariosData, barberosData] = await Promise.all([
           listTurnosRequest({ desde: shiftIso(TODAY, -1), hasta: shiftIso(TODAY, 14) }),
           canSeeStock ? listStockBajoRequest() : Promise.resolve([]),
-          canSeeVentas ? listVentasRequest({ fechaDesde: TODAY, fechaHasta: TODAY }) : Promise.resolve([]),
+          canSeeCaja ? listMovimientosRequest({ fechaDesde: TODAY, fechaHasta: TODAY, tipo: 'ingreso' }) : Promise.resolve([]),
           listCortesRequest(aroundTodayRange()),
           getAppointmentSettingsRequest(),
           listActiveCatalogItemsRequest('tipos-corte').catch(() => [] as CatalogItem[]),
@@ -82,8 +82,11 @@ export function DashboardPage() {
           turnos.filter((t) => t.fecha === TODAY).sort((a, b) => a.hora.localeCompare(b.hora))
         );
         setStockBajo(articulosStockBajo);
-        setTotalVentas(ventas.reduce((sum, v) => sum + v.total, 0));
-        setVentasCount(ventas.length);
+        // Lo cobrado sale de Caja: servicios, productos y pedidos entregados. Los
+        // ingresos cargados a mano no son cobros.
+        const cobros = ingresos.filter((m) => m.source === 'CUT' || m.source === 'SALE');
+        setTotalCobrado(cobros.reduce((sum, m) => sum + m.monto, 0));
+        setCobrosCount(cobros.length);
         setSlotMinutos(settings.slotMinutos);
 
         const cortesHoy = cortes.filter((c) => c.fecha === TODAY);
@@ -101,7 +104,7 @@ export function DashboardPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canSeeStock, canSeeVentas]);
+  }, [canSeeStock, canSeeCaja]);
 
   // Cambios optimistas: la pantalla responde al instante y el pedido sigue en
   // segundo plano; despues se refrescan los KPIs. Si falla, se recarga lo real
@@ -218,8 +221,8 @@ export function DashboardPage() {
       sub: `${completados} atendidos`,
       primary: true,
     },
-    canSeeVentas
-      ? { key: 'ventas', label: 'Cobrado hoy', value: formatCurrency(totalVentas), sub: `${ventasCount} operaciones` }
+    canSeeCaja
+      ? { key: 'ventas', label: 'Cobrado hoy', value: formatCurrency(totalCobrado), sub: `${cobrosCount} ${cobrosCount === 1 ? 'cobro' : 'cobros'}` }
       : null,
     { key: 'cortes', label: 'Servicios hoy', value: String(cortesHoyCount), sub: 'registrados' },
     canSeeStock
@@ -239,7 +242,7 @@ export function DashboardPage() {
     return (
       <div className="dash-current">
         <div className="dash-current-head">
-          <span className="dash-current-label">{heroEsProximo ? 'Proximo' : 'En curso'}</span>
+          <span className="dash-current-label">{heroEsProximo ? 'Próximo' : 'En curso'}</span>
           <span className="dash-current-time font-mono">
             {heroTurno.hora} - {addMinutes(heroTurno.hora, slotMinutos)}
           </span>
@@ -271,7 +274,7 @@ export function DashboardPage() {
           + Turno
         </Link>
         <Link to="/admin/cortes?nuevo=1" className="button-secondary" title="Corte rápido (C)">
-          + Corte rapido
+          + Corte rápido
         </Link>
       </div>
     );
@@ -354,10 +357,10 @@ export function DashboardPage() {
             <div className="dash-kpi-sub">{completados} atendidos</div>
           </div>
           <div className="dash-kpi">
-            <div className="dash-kpi-label">{canSeeVentas ? 'Cobrado' : 'Servicios hoy'}</div>
-            <div className="dash-kpi-value">{canSeeVentas ? formatCurrency(totalVentas) : cortesHoyCount}</div>
+            <div className="dash-kpi-label">{canSeeCaja ? 'Cobrado' : 'Servicios hoy'}</div>
+            <div className="dash-kpi-value">{canSeeCaja ? formatCurrency(totalCobrado) : cortesHoyCount}</div>
             <div className="dash-kpi-sub">
-              {canSeeVentas ? `${ventasCount} operaciones` : 'registrados hoy'}
+              {canSeeCaja ? `${cobrosCount} ${cobrosCount === 1 ? 'cobro' : 'cobros'}` : 'registrados hoy'}
             </div>
           </div>
         </div>
@@ -374,7 +377,7 @@ export function DashboardPage() {
         </div>
         {restoSiguientes.length === 0 ? (
           <p className="text-muted" style={{ marginBottom: 20 }}>
-            No hay mas turnos agendados para hoy.
+            No hay más turnos agendados para hoy.
           </p>
         ) : (
           <div className="dash-rows">
@@ -398,7 +401,7 @@ export function DashboardPage() {
           <div className="dash-alert">
             <span className="dash-alert-dot" aria-hidden="true" />
             <span className="dash-alert-text">
-              {stockBajo.length} articulo{stockBajo.length === 1 ? '' : 's'} bajo stock minimo
+              {stockBajo.length} artículo{stockBajo.length === 1 ? '' : 's'} bajo stock mínimo
             </span>
             <Link to="/admin/articulos" className="dash-alert-link">
               Ver
@@ -472,7 +475,7 @@ export function DashboardPage() {
               <h2>Equipo hoy</h2>
               {cortesEquipo.length === 0 ? (
                 <p className="text-muted" style={{ marginTop: 12 }}>
-                  Todavia no hay cortes registrados hoy.
+                  Todavía no hay cortes registrados hoy.
                 </p>
               ) : (
                 <div className="dash-team-rows">

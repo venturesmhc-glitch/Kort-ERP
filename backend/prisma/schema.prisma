@@ -1069,11 +1069,11 @@ model BusinessSettings {
   socialInstagram  String?
   socialFacebook   String?
   socialTiktok     String?
-  themePrimary     String   @default("#1d4ed8")
-  themeSecondary   String   @default("#0f172a")
+  themePrimary     String   @default("#1f2a5a")
+  themeSecondary   String   @default("#2a3770")
   themeBackground  String   @default("#ffffff")
   themeText        String   @default("#1a1d21")
-  themeAccent      String   @default("#dc2626")
+  themeAccent      String   @default("#f26b4f")
   themeMode        String   @default("light")
   updatedAt        DateTime @updatedAt
 

@@ -46,6 +46,14 @@ function assertCanAssignRole(actingUser: AuthUser, role: Role) {
   }
 }
 
+// Una cuenta Dev solo la toca otro Dev: si no, un Encargado podria cambiarle la
+// clave, bajarla de rol o desactivarla.
+function assertCanManageUser(actingUser: AuthUser, target: { role: Role }) {
+  if (target.role === 'DEV' && actingUser.role !== 'DEV') {
+    throw new ForbiddenError('Solo un usuario Dev puede modificar a otro Dev');
+  }
+}
+
 export async function createUser(input: CreateUserInput, actingUser: AuthUser) {
   assertCanAssignRole(actingUser, input.role);
 
@@ -85,6 +93,7 @@ export async function updateUser(id: string, input: UpdateUserInput, actingUser:
   if (!user) {
     throw new NotFoundError('Usuario no encontrado');
   }
+  assertCanManageUser(actingUser, user);
   assertCanAssignRole(actingUser, input.role);
 
   if (input.email !== user.email) {
@@ -122,11 +131,12 @@ export async function updateUser(id: string, input: UpdateUserInput, actingUser:
 // Tesoreria y Jornadas, asi que borrarlo de verdad rompe por FK o se lleva
 // historial de negocio. "Eliminar" en la UI desactiva la cuenta (no puede
 // loguearse mas, deja de listarse como barbero activo).
-export async function deactivateUser(id: string) {
+export async function deactivateUser(id: string, actingUser: AuthUser) {
   const user = await prisma.user.findUnique({ where: { id } });
   if (!user) {
     throw new NotFoundError('Usuario no encontrado');
   }
+  assertCanManageUser(actingUser, user);
   await prisma.user.update({ where: { id }, data: { active: false } });
 }
 

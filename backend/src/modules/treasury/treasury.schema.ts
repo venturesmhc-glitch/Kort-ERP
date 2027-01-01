@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginationQuerySchema } from '../../utils/pagination.js';
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -6,10 +7,10 @@ export const createTreasuryEntrySchema = z
   .object({
     type: z.enum(['INCOME', 'EXPENSE']),
     expenseKind: z.enum(['FIXED', 'VARIABLE']).optional(),
-    categoryId: z.string().uuid('Categoria invalida'),
+    categoryId: z.string().uuid('Categoría inválida'),
     amount: z.number().int().positive('El monto debe ser mayor a 0'),
     description: z.string().optional(),
-    entryDate: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)'),
+    entryDate: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)'),
   })
   .refine((data) => data.type !== 'EXPENSE' || !!data.expenseKind, {
     message: 'Los egresos requieren indicar si son costo fijo o variable',
@@ -21,18 +22,22 @@ export const createTreasuryEntrySchema = z
   });
 
 export const listTreasuryEntriesQuerySchema = z.object({
-  dateFrom: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
-  dateTo: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
+  dateFrom: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)').optional(),
+  dateTo: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)').optional(),
   type: z.enum(['INCOME', 'EXPENSE']).optional(),
+  expenseKind: z.enum(['FIXED', 'VARIABLE']).optional(),
   categoryId: z.string().uuid().optional(),
   source: z.enum(['MANUAL', 'CUT', 'SALE', 'COMMISSION']).optional(),
 });
 
+export const treasuryHistoryQuerySchema = listTreasuryEntriesQuerySchema.merge(paginationQuerySchema);
+
 export const treasurySummaryQuerySchema = z.object({
-  dateFrom: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
-  dateTo: z.string().regex(dateRegex, 'Fecha invalida (YYYY-MM-DD)').optional(),
+  dateFrom: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)').optional(),
+  dateTo: z.string().regex(dateRegex, 'Fecha inválida (YYYY-MM-DD)').optional(),
 });
 
 export type CreateTreasuryEntryInput = z.infer<typeof createTreasuryEntrySchema>;
 export type ListTreasuryEntriesQuery = z.infer<typeof listTreasuryEntriesQuerySchema>;
+export type TreasuryHistoryQuery = z.infer<typeof treasuryHistoryQuerySchema>;
 export type TreasurySummaryQuery = z.infer<typeof treasurySummaryQuerySchema>;

@@ -7,8 +7,11 @@ import { findOrCreateClientByPhone } from '../clients/clients.service.js';
 import { StockService } from '../articles/stock.service.js';
 import { TreasuryService } from '../treasury/treasury.service.js';
 import { calculateDiscountAmount, incrementUsesCount, resolveEligibleDiscount } from '../discounts/discounts.service.js';
+import { lockClientLimit } from '../discounts/discounts.clientLimit.js';
 import { recordClientActivity } from '../loyalty/loyalty.service.js';
 import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
+import { businessDayFilter } from '../../utils/businessTime.js';
+import { CHARGED_SALE_STATUSES } from './sales.status.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type { CreateSaleInput, ListSalesQuery } from './sales.schema.js';
 
@@ -35,7 +38,7 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
   for (const item of input.items) {
     const article = articleMap.get(item.articleId);
     if (!article || !article.active) {
-      throw new NotFoundError(`Articulo no encontrado o inactivo: ${item.articleId}`);
+      throw new NotFoundError(`Artículo no encontrado o inactivo: ${item.articleId}`);
     }
   }
 
@@ -58,10 +61,10 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
       throw new AppError(eligible.reason);
     }
     if (eligible.discount.scope !== 'MERCH' && eligible.discount.scope !== 'BOTH') {
-      throw new AppError('Este cupon no aplica a productos');
+      throw new AppError('Este cupón no aplica a productos');
     }
     if (eligible.discount.minOrderAmount !== null && cartTotal < eligible.discount.minOrderAmount) {
-      throw new AppError('No se alcanzo el monto minimo de compra para este cupon');
+      throw new AppError('No se alcanzó el monto mínimo de compra para este cupón');
     }
     discount = eligible.discount;
     const pricedItems = itemsWithPrice.map((item) => ({
@@ -81,6 +84,11 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
   // cupon se redime (incrementUsesCount) ya mismo, en la misma transaccion.
   const tenantId = getTenantId();
   const sale = await prisma.$transaction(async (tx) => {
+    const limitReason = discount && (await lockClientLimit(tx, discount, clientId));
+    if (limitReason) {
+      throw new AppError(limitReason);
+    }
+
     const created = await tx.sale.create({
       data: {
         tenantId,
@@ -103,9 +111,7 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
       include: SALE_INCLUDE,
     });
 
-    for (const item of itemsWithPrice) {
-      await StockService.decreaseStock(item.articleId, item.quantity, `Venta ${created.id}`, tx);
-    }
+    await StockService.decreaseStockForItems(itemsWithPrice, `Venta ${created.id}`, tx);
 
     if (discount) {
       await incrementUsesCount(tx, discount.id, discount.maxUses);
@@ -123,25 +129,25 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
   return sale;
 }
 
+// Ventas cobradas. totalAmount es la suma de TODO lo filtrado, no solo de la
+// pagina devuelta.
 export async function listSales(filters: ListSalesQuery) {
   const where: Prisma.SaleWhereInput = {
+    status: { in: CHARGED_SALE_STATUSES },
     sellerId: filters.sellerId,
     items: filters.articleId ? { some: { articleId: filters.articleId } } : undefined,
-    createdAt: {
-      gte: filters.dateFrom ? new Date(`${filters.dateFrom}T00:00:00`) : undefined,
-      lte: filters.dateTo ? new Date(`${filters.dateTo}T23:59:59.999`) : undefined,
-    },
+    createdAt: businessDayFilter(filters.dateFrom, filters.dateTo),
   };
 
-  const [items, total] = await Promise.all([
+  const [items, totals] = await Promise.all([
     prisma.sale.findMany({
       where,
       include: SALE_INCLUDE,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       ...paginationSkipTake(filters),
     }),
-    prisma.sale.count({ where }),
+    prisma.sale.aggregate({ where, _count: { _all: true }, _sum: { totalAmount: true } }),
   ]);
 
-  return toPaginated(items, total, filters);
+  return { ...toPaginated(items, totals._count._all, filters), totalAmount: totals._sum.totalAmount ?? 0 };
 }

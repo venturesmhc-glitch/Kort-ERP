@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { businessDayEnd, businessDayStart } from '../../utils/businessTime.js';
 
 const DISCOUNT_TYPES = ['PERCENTAGE', 'FIXED_AMOUNT', 'ITEM_PERCENTAGE', 'ITEM_FIXED_AMOUNT'] as const;
 const DISCOUNT_SCOPES = ['MERCH', 'CORTES', 'BOTH'] as const;
@@ -6,25 +7,34 @@ const DISCOUNT_SCOPES = ['MERCH', 'CORTES', 'BOTH'] as const;
 const codeSchema = z
   .string()
   .trim()
-  .min(3, 'El codigo debe tener al menos 3 caracteres')
-  .max(20, 'El codigo no puede superar los 20 caracteres')
-  .regex(/^[a-zA-Z0-9]+$/, 'El codigo solo puede contener letras y numeros')
+  .min(3, 'El código debe tener al menos 3 caracteres')
+  .max(20, 'El código no puede superar los 20 caracteres')
+  .regex(/^[a-zA-Z0-9]+$/, 'El código solo puede contener letras y números')
   .transform((value) => value.toUpperCase());
 
+// La vigencia se elige por dia ("YYYY-MM-DD") y vale completa en hora del
+// negocio: desde las 00:00 del primer dia hasta el final del ultimo. null = sin
+// limite (al editar, borra la fecha que tenia).
+const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato YYYY-MM-DD');
+const validFromSchema = daySchema.transform(businessDayStart).nullable();
+const validUntilSchema = daySchema.transform(businessDayEnd).nullable();
+
+// Los limites opcionales aceptan null = sin limite; al editar, omitirlos los
+// deja como estaban.
 export const createDiscountSchema = z.object({
   code: codeSchema.optional(),
   name: z.string().min(1, 'El nombre es requerido'),
   type: z.enum(DISCOUNT_TYPES),
   scope: z.enum(DISCOUNT_SCOPES).optional(),
   value: z.number().int().positive('El valor debe ser mayor a 0'),
-  maxDiscountAmount: z.number().int().positive('El tope debe ser mayor a 0').optional(),
-  minOrderAmount: z.number().int().positive('El monto minimo debe ser mayor a 0').optional(),
-  maxUses: z.number().int().positive('Los usos maximos deben ser mayor a 0').optional(),
-  maxUsesPerUser: z.number().int().positive('Los usos por cliente deben ser mayor a 0').optional(),
-  applicableItems: z.array(z.string().uuid('Articulo invalido')).optional(),
-  applicableCategories: z.array(z.string().uuid('Categoria invalida')).optional(),
-  validFrom: z.coerce.date().optional(),
-  validUntil: z.coerce.date().optional(),
+  maxDiscountAmount: z.number().int().positive('El tope debe ser mayor a 0').nullable().optional(),
+  minOrderAmount: z.number().int().positive('El monto mínimo debe ser mayor a 0').nullable().optional(),
+  maxUses: z.number().int().positive('Los usos máximos deben ser mayor a 0').nullable().optional(),
+  maxUsesPerUser: z.number().int().positive('Los usos por cliente deben ser mayor a 0').nullable().optional(),
+  applicableItems: z.array(z.string().uuid('Artículo inválido')).optional(),
+  applicableCategories: z.array(z.string().uuid('Categoría inválida')).optional(),
+  validFrom: validFromSchema.optional(),
+  validUntil: validUntilSchema.optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -33,12 +43,12 @@ export const createDiscountSchema = z.object({
 export const updateDiscountSchema = createDiscountSchema.partial();
 
 const validateItemSchema = z.object({
-  articleId: z.string().uuid('Articulo invalido'),
+  articleId: z.string().uuid('Artículo inválido'),
   quantity: z.number().int().positive('La cantidad debe ser mayor a 0'),
 });
 
 const validateCorteSchema = z.object({
-  tipoCorteId: z.string().uuid('Tipo de corte invalido'),
+  tipoCorteId: z.string().uuid('Tipo de corte inválido'),
 });
 
 // items (carrito de Merch), merchSaleId (pedido de merch ya confirmado, ver
@@ -52,13 +62,15 @@ const validateCorteSchema = z.object({
 // recalcula siempre desde los datos guardados).
 export const validateDiscountSchema = z
   .object({
-    code: z.string().trim().min(1, 'El codigo es requerido'),
+    code: z.string().trim().min(1, 'El código es requerido'),
     items: z.array(validateItemSchema).optional(),
-    merchSaleId: z.string().uuid('Pedido invalido').optional(),
+    merchSaleId: z.string().uuid('Pedido inválido').optional(),
     corte: validateCorteSchema.optional(),
+    // Para avisar antes de confirmar si el cupon tiene limite por cliente.
+    clientPhone: z.string().trim().min(1).optional(),
   })
   .refine((data) => (data.items && data.items.length > 0) || data.merchSaleId || data.corte, {
-    message: 'Agrega al menos un articulo o un tipo de corte',
+    message: 'Agregá al menos un artículo o un tipo de corte',
     path: ['items'],
   });
 

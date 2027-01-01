@@ -51,14 +51,15 @@ function fromFormValues(input: DiscountFormValues) {
     type: input.type,
     scope: input.scope,
     value: input.value,
-    maxDiscountAmount: input.maxDiscountAmount,
-    minOrderAmount: input.minOrderAmount,
-    maxUses: input.maxUses,
-    maxUsesPerUser: input.maxUsesPerUser,
+    // null (y no undefined) para que vaciar un limite o una fecha al editar lo quite.
+    maxDiscountAmount: input.maxDiscountAmount ?? null,
+    minOrderAmount: input.minOrderAmount ?? null,
+    maxUses: input.maxUses ?? null,
+    maxUsesPerUser: input.maxUsesPerUser ?? null,
     applicableItems: input.applicableItems ?? [],
     applicableCategories: input.applicableCategories ?? [],
-    validFrom: input.validFrom || undefined,
-    validUntil: input.validUntil || undefined,
+    validFrom: input.validFrom || null,
+    validUntil: input.validUntil || null,
     isActive: input.isActive,
   };
 }
@@ -96,15 +97,22 @@ export interface ValidateDiscountResult {
   corte?: DiscountPortion;
 }
 
-// Endpoint publico (sin auth) reutilizado tanto por el wizard de turnos como
-// por el formulario de Ventas del panel (no hace falta auth para solo
-// consultar si un codigo es valido).
-export function validateDiscountRequest(input: {
+interface ValidateDiscountInput {
   code: string;
   items?: { articleId: string; quantity: number }[];
   merchSaleId?: string;
   corte?: { tipoCorteId: string };
-}): Promise<ValidateDiscountResult> {
+  /** Para los cupones con limite de usos por cliente. */
+  clientPhone?: string;
+}
+
+/** Vista previa del cupon en el panel (Ventas): usa la sesion del equipo. */
+export function validateDiscountRequest(input: ValidateDiscountInput): Promise<ValidateDiscountResult> {
+  return apiRequest<ValidateDiscountResult>('/discounts/validate', { method: 'POST', body: input });
+}
+
+/** Lo mismo para la reserva web: sin sesion, la barberia sale de la URL. */
+export function validatePublicDiscountRequest(input: ValidateDiscountInput): Promise<ValidateDiscountResult> {
   return apiRequest<ValidateDiscountResult>('/public/discounts/validate', {
     method: 'POST',
     auth: false,

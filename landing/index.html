@@ -4,15 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kort — El sistema de gestión para barberías y centros de estética</title>
-  <meta name="description" content="Kort reúne turnos online, clientes, caja, stock, ventas y reportes en un solo sistema pensado para el celular. Hecho en Mendoza por Kort Studios." />
+  <meta name="description" content="Kort reúne turnos online, clientes, caja, comisiones, stock y ventas en un solo sistema pensado para el celular. Hecho en Mendoza por Kort Studios." />
   <meta name="theme-color" content="#1f2a5a" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Kort — Gestión integral para barberías" />
-  <meta property="og:description" content="Turnos online, clientes, caja, stock, ventas y reportes en un solo lugar. Pedí una demo para tu barbería." />
+  <meta property="og:description" content="Turnos online, clientes, caja, comisiones, stock y ventas en un solo lugar. Pedí una demo para tu barbería." />
   <meta property="og:locale" content="es_AR" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f2a5a'/%3E%3Cg fill='none' stroke='%23f26b4f' stroke-width='4' stroke-linecap='round'%3E%3Ccircle cx='19' cy='20' r='6'/%3E%3Ccircle cx='19' cy='44' r='6'/%3E%3Cpath d='M24 24 50 50M24 40 50 14'/%3E%3C/g%3E%3C/svg%3E" />
 
   <style>
@@ -32,7 +32,7 @@
       --accent-bg: #fdece7;
       --success: #1f6b52;
       --success-bg: #e6f4ee;
-      --wa: #1faa59;
+      --wa: #14803f;
       --radius: 18px;
       --shadow: 0 1px 2px rgba(23, 23, 43, .06), 0 12px 32px -12px rgba(31, 42, 90, .22);
       --max: 1120px;
@@ -42,7 +42,7 @@
     html { scroll-behavior: smooth; scroll-padding-top: 76px; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       font-size: 17px;
       line-height: 1.6;
       color: var(--text);
@@ -79,8 +79,8 @@
     }
     .btn:hover { transform: translateY(-2px); }
     .btn:focus-visible, a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-    .btn-wa { background: var(--wa); color: #fff; box-shadow: 0 10px 24px -10px rgba(31, 170, 89, .7); }
-    .btn-wa:hover { background: #189a4e; }
+    .btn-wa { background: var(--wa); color: #fff; box-shadow: 0 10px 24px -10px rgba(20, 128, 63, .7); }
+    .btn-wa:hover { background: #106933; }
     .btn-ghost { border-color: rgba(244, 243, 249, .35); color: var(--on-primary); }
     .btn-ghost:hover { background: rgba(255, 255, 255, .08); }
     .btn-outline { border-color: var(--primary); color: var(--primary); }
@@ -149,7 +149,7 @@
     .turno.now { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(242, 107, 79, .15); }
     .caja { margin-top: 12px; background: var(--primary); color: var(--on-primary); border-radius: 16px; padding: 14px; display: flex; justify-content: space-between; align-items: end; }
     .caja small { color: var(--primary-soft); font-size: 11px; display: block; }
-    .caja strong { font-size: 22px; letter-spacing: -.02em; }
+    .caja strong { font-size: 20px; letter-spacing: -.02em; white-space: nowrap; } .caja > small { text-align: right; }
     .float-card {
       position: absolute; background: var(--surface); color: var(--text);
       border-radius: 16px; padding: 12px 16px; box-shadow: var(--shadow);
@@ -158,7 +158,7 @@
     .float-card small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
     .float-card .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
     .float-card .ic svg { width: 20px; height: 20px; }
-    .fc-1 { left: -14px; top: 70px; } .fc-1 .ic { background: var(--success-bg); color: var(--success); }
+    .fc-1 { left: -64px; top: 78px; } .fc-1 .ic { background: var(--success-bg); color: var(--success); }
     .fc-2 { right: -10px; bottom: 80px; } .fc-2 .ic { background: var(--accent-bg); color: var(--accent-ink); }
 
     /* ---------- Franja ---------- */
@@ -219,7 +219,7 @@
     #equipo { background: var(--primary); color: var(--on-primary); }
     #equipo .section-head p { color: var(--primary-soft); }
     #equipo .eyebrow { background: rgba(242, 107, 79, .18); color: #ffc2b5; }
-    .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .roles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
     .role { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); border-radius: var(--radius); padding: 28px; }
     .role h3 { font-size: 22px; margin-bottom: 6px; }
     .role > p { color: var(--primary-soft); font-size: 15px; margin-bottom: 18px; }
@@ -296,8 +296,7 @@
       .phone-stage { min-height: 0; padding: 20px 0; }
       .fc-1 { left: 0; } .fc-2 { right: 0; }
     }
-    @media (max-width: 720px) {
-      body { font-size: 16px; }
+    @media (max-width: 860px) {
       .menu-toggle { display: grid; }
       nav.main {
         position: absolute; top: 68px; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0;
@@ -307,6 +306,9 @@
       nav.main.open { display: flex; }
       nav.main a:not(.btn) { padding: 14px 0; font-size: 17px; border-bottom: 1px solid var(--border); }
       nav.main .btn { margin-top: 14px; }
+    }
+    @media (max-width: 720px) {
+      body { font-size: 16px; }
       .hero { padding: 48px 0 64px; }
       .hero-actions .btn { width: 100%; }
       .strip ul { grid-template-columns: 1fr 1fr; }
@@ -346,7 +348,7 @@
     .dwin { background: #0b0e22; border-radius: 20px; box-shadow: 0 40px 90px -30px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08); overflow: hidden; margin-inline: auto; transition: width .3s ease, border-radius .3s ease, padding .3s ease; width: 100%; }
     .dchrome { display: flex; align-items: center; gap: 14px; padding: 11px 16px; background: #171b36; }
     .dchrome .dots { display: flex; gap: 6px; } .dchrome .dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.18); }
-    .dchrome .url { flex: 1; text-align: center; font-size: 12px; color: var(--primary-soft); background: rgba(255,255,255,.07); border-radius: 8px; padding: 5px 10px; max-width: 360px; margin-inline: auto; font-family: ui-monospace, Menlo, monospace; }
+    .dchrome .url { flex: 1; text-align: center; font-size: 12px; color: var(--primary-soft); background: rgba(255,255,255,.07); border-radius: 8px; padding: 5px 10px; max-width: 360px; margin-inline: auto; }
     .dwin.is-phone { width: 392px; max-width: 100%; border-radius: 46px; padding: 11px; background: #0e1020; }
     .dwin.is-phone .dchrome { display: none; }
     .dwin.is-phone .kd-app { border-radius: 36px; }
@@ -356,13 +358,13 @@
     .kd { --c-bg:#f4f3f9; --c-surface:#ffffff; --c-alt:#e9e8f3; --c-border:#e0dfec; --c-border2:#cfcde3; --c-text:#17172b; --c-muted:#5d5c78; --c-faint:#8584a3;
       --c-primary:#1f2a5a; --c-onp:#f4f3f9; --c-soft:#b8bde0; --c-accent:#f26b4f; --c-accent-ink:#9a3a22; --c-accent-bg:#fdece7; --c-accent-border:#f7cfc5;
       --c-danger:#b3261e; --c-danger-bg:#fdeaea; --c-danger-border:#f3c6c3; --c-success:#1f6b52;
-      font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--c-text); font-size: 14px; line-height: 1.4; letter-spacing: 0; }
+      color: var(--c-text); font-size: 14px; line-height: 1.4; letter-spacing: 0; }
     .kd *, .kd *::before, .kd *::after { box-sizing: border-box; }
     .kd :where(button) { font: inherit; color: inherit; cursor: pointer; }
     .kd h2, .kd h3, .kd h4 { margin: 0; letter-spacing: -.01em; }
-    .kd .mono { font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+    .kd .mono { font-variant-numeric: tabular-nums; }
     .kd svg { display: inline-block; }
-    .kd { --c-border2: #d6d5e6; --c-faint: #66658c; --c-accent-border: #f6c9bd; --c-danger-ink: #8c1d18; --c-danger-bg: #fbe9ec; --c-danger-border: #efc3ca; --c-success-bg: #e6f4ee; --c-success-border: #c4e3d4; --c-accentc: #2a0f08; --b1: #1f2a5a; --b2: #0f766e; --b3: #7a3f8f; --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+    .kd { --c-border2: #d6d5e6; --c-faint: #66658c; --c-accent-border: #f6c9bd; --c-danger-ink: #8c1d18; --c-danger-bg: #fbe9ec; --c-danger-border: #efc3ca; --c-success-bg: #e6f4ee; --c-success-border: #c4e3d4; --c-accentc: #2a0f08; --b1: #1f2a5a; --b2: #0f766e; --b3: #7a3f8f; }
     .kd h1 { margin: 0; }
     .kd-app { position: relative; display: flex; height: 720px; background: var(--c-bg); overflow: hidden; }
     .kd-rail { width: 68px; flex: none; background: var(--c-primary); color: var(--c-soft); padding: 18px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 20; }
@@ -377,8 +379,8 @@
     .kd-rav { margin-top: auto; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--c-accent); color: var(--c-accentc); font-size: 13px; font-weight: 700; }
     .kd-content { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
     .kd-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; height: 84px; flex: none; padding: 0 28px 4px; }
-    .kd-eyebrow { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted); }
-    .kd-head h1 { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; margin-top: 3px; }
+    .kd-eyebrow { font-variant-numeric: tabular-nums; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted); }
+    .kd-head h1 { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin-top: 3px; }
     .kd-head .acts { display: flex; gap: 9px; align-items: center; }
     .kd-body { flex: 1; overflow: auto; padding: 16px 28px 24px; }
     .kd-body::-webkit-scrollbar { width: 8px; } .kd-body::-webkit-scrollbar-thumb { background: #cfcde3; border-radius: 9px; }
@@ -405,7 +407,7 @@
     .kd-fab { width: 60px; height: 60px; flex: none; border: 0; border-radius: 99px; background: var(--c-accent); color: var(--c-accentc); font-size: 30px; line-height: 1; box-shadow: 0 10px 34px rgba(31,42,90,.16); }
     /* piezas */
     .kd-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 18px; padding: 16px; }
-    .kd-lab { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--c-faint); }
+    .kd-lab { font-variant-numeric: tabular-nums; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--c-faint); }
     .kd-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; margin-bottom: 16px; }
     .dwin.narrow .kd-kpis { grid-template-columns: 1fr 1fr; }
     .kd-kpi { border-radius: 18px; padding: 15px 16px; background: var(--c-surface); border: 1px solid var(--c-border); }
@@ -440,7 +442,7 @@
     .kd-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; } .kd-h h3 { font-size: 14.5px; }
     .kd-bar { height: 6px; background: #e4e3f0; border-radius: 9px; overflow: hidden; margin-top: 6px; } .kd-bar i { display: block; height: 100%; background: var(--c-primary); border-radius: 9px; transition: width .5s ease; }
     .kd-pend { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 13px; border-bottom: 1px solid var(--c-border); } .kd-pend:last-child { border: 0; }
-    .kd-pend b { font-family: 'IBM Plex Mono', monospace; }
+    .kd-pend b { font-variant-numeric: tabular-nums; }
 
     /* agenda: lista viva (copia de .agd-* del sistema) */
     .kd-pulse { position: relative; } .kd-pulse::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid var(--c-accent); animation: kd-ring 1.6s ease-out infinite; pointer-events: none; }
@@ -449,10 +451,10 @@
     .agd-page { display: flex; flex-direction: column; gap: 16px; margin: -16px -28px -24px; padding: 0 28px 24px; }
     .agd-header { height: 84px; flex: none; display: flex; align-items: flex-end; gap: 12px; padding-bottom: 4px; }
     .agd-header-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-    .agd-eyebrow { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+    .agd-eyebrow { font-variant-numeric: tabular-nums; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
     .agd-eyebrow--lg { font-size: 11.5px; letter-spacing: .1em; white-space: nowrap; }
-    .agd-title { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
-    .agd-mono { font-family: var(--mono); font-size: 12.5px; }
+    .agd-title { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+    .agd-mono { font-variant-numeric: tabular-nums; font-size: 12.5px; }
     .agd-switch { display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--c-alt); }
     .agd-switch-btn { height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--c-muted); font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
     .agd-switch-btn.active { background: var(--c-primary); color: var(--c-onp); }
@@ -497,9 +499,9 @@
     .agd-section-title { margin-top: 6px; display: flex; align-items: center; gap: 10px; flex: none; }
     .agd-rule { flex: 1; height: 1px; background: var(--c-border2); }
     .agd-rule--now { height: 2px; background: var(--c-accent); }
-    .agd-now-pill { padding: 2px 7px; border-radius: 6px; background: var(--c-accent); color: var(--c-accentc); font-family: var(--mono); font-size: 11px; font-weight: 600; }
-    .agd-row { height: 50px; flex: none; padding: 0 14px; border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-surface); color: var(--c-text); display: grid; grid-template-columns: minmax(0,1fr) 140px; align-items: center; gap: 14px; text-align: left; width: 100%; }
-    .agd-row-main { height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; display: grid; grid-template-columns: 72px 36px minmax(0,1fr) 150px; align-items: center; gap: 14px; cursor: pointer; }
+    .agd-now-pill { padding: 2px 7px; border-radius: 6px; background: var(--c-accent); color: var(--c-accentc); font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 600; }
+    .agd-row { height: 50px; flex: none; padding: 0 14px; border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-surface); color: var(--c-text); display: grid; grid-template-columns: minmax(0,1fr) 116px; align-items: center; gap: 10px; text-align: left; width: 100%; }
+    .agd-row-main { height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; display: grid; grid-template-columns: 48px 34px minmax(0,1fr) auto; align-items: center; gap: 10px; cursor: pointer; }
     .agd-row-main--static { cursor: inherit; }
     .agd-row--pendiente { border: 1.5px dashed var(--c-accent); background: var(--c-accent-bg); }
     .agd-row--atrasado { border: 1.5px solid var(--c-accent); grid-template-columns: minmax(0,1fr) auto; }
@@ -508,11 +510,11 @@
     .agd-price { font-weight: 600; }
     .agd-row--hueco { padding: 0 14px; border: 1px dashed var(--c-border2); background: color-mix(in srgb, var(--c-primary) 5%, transparent); cursor: pointer; }
     .agd-row--hueco:hover { background: color-mix(in srgb, var(--c-primary) 9%, transparent); }
-    .agd-row--silla { height: 72px; border: 0; border-radius: 16px; background: var(--c-primary); color: var(--c-onp); grid-template-columns: minmax(0,1fr) 160px; }
-    .agd-row--silla .agd-row-main { grid-template-columns: 72px 36px minmax(0,1fr) minmax(120px,190px); }
+    .agd-row--silla { height: 72px; border: 0; border-radius: 16px; background: var(--c-primary); color: var(--c-onp); grid-template-columns: minmax(0,1fr) auto; }
+    .agd-row--silla .agd-row-main { grid-template-columns: 48px 34px minmax(0,1fr) 96px; }
     .agd-row--silla .agd-sub { color: var(--c-soft); }
     .agd-row--silla .agd-btn { height: 44px; border-radius: 12px; font-size: 14.5px; font-weight: 700; }
-    .agd-time { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+    .agd-time { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; }
     .agd-time--lg { font-size: 16px; }
     .agd-who { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
     .agd-name { font-size: 15.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -545,7 +547,7 @@
     .dwin.narrow .agd-week-day.today:not(.active) { border-color: var(--c-accent); }
     .dwin.narrow .agd-week-label { align-items: center; line-height: 1.1; }
     .dwin.narrow .agd-week-label strong { display: flex; flex-direction: column; align-items: center; }
-    .dwin.narrow .agd-dow { font-family: var(--mono); font-size: 10px; font-weight: 500; }
+    .dwin.narrow .agd-dow { font-variant-numeric: tabular-nums; font-size: 10px; font-weight: 500; }
     .dwin.narrow .agd-num { font-size: 16px; }
     .dwin.narrow .agd-hoy, .dwin.narrow .agd-week-label > span { display: none; }
     .dwin.narrow .agd-week-track { width: 22px; height: 4px; }
@@ -590,9 +592,9 @@
     .dr-footer { flex: none; padding: 14px 24px 20px; border-top: 1px solid var(--c-border); background: var(--c-surface); display: flex; flex-direction: column; gap: 10px; }
     .dr-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
     .dr-summary-text { font-size: 13.5px; color: var(--c-muted); }
-    .dr-summary-total { font-family: var(--mono); font-size: 20px; }
+    .dr-summary-total { font-variant-numeric: tabular-nums; font-size: 20px; }
     .dr-field { display: flex; flex-direction: column; gap: 8px; }
-    .dr-label { font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+    .dr-label { font-variant-numeric: tabular-nums; font-size: 10.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
     .dr-input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--c-border2); border-radius: 12px; background: var(--c-surface); color: var(--c-text); font: inherit; font-size: 16px; }
     .dr-input:focus { outline: none; border: 1.5px solid var(--c-primary); padding: 9.5px 11.5px; }
     .dr-link { align-self: flex-start; padding: 6px 0; border: 0; background: transparent; color: var(--c-primary); font-size: 13.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
@@ -606,19 +608,19 @@
     .tp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .tp-chip { min-height: 40px; padding: 0 16px; border: 1px solid var(--c-border2); border-radius: 12px; background: var(--c-surface); color: var(--c-text); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
     .tp-chip.active { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-onp); }
-    .tp-chip--hora { font-family: var(--mono); min-width: 68px; justify-content: center; padding: 0 10px; }
+    .tp-chip--hora { font-variant-numeric: tabular-nums; min-width: 68px; justify-content: center; padding: 0 10px; }
     .tp-chip.taken { background: transparent; border-style: dashed; color: var(--c-faint); text-decoration: line-through; cursor: not-allowed; }
-    .tp-chip-price { font-family: var(--mono); font-size: 12px; font-weight: 500; opacity: .8; }
+    .tp-chip-price { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 500; opacity: .8; }
     .det-grid { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
     .det-grid > div:first-child { grid-column: 1 / -1; }
-    .det-grid dt { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+    .det-grid dt { font-variant-numeric: tabular-nums; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
     .det-grid dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
     .det-actions { display: flex; flex-direction: column; gap: 10px; }
     .cobro-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-bg); }
     .cobro-line strong { display: block; font-size: 16px; } .cobro-line span.m { font-size: 12.5px; color: var(--c-muted); }
     .cobro-cash { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .cobro-vuelto { min-height: 44px; display: flex; align-items: center; font-size: 18px; font-weight: 600; font-family: var(--mono); }
-    .cobro-total { font-size: 22px; font-family: var(--mono); }
+    .cobro-vuelto { min-height: 44px; display: flex; align-items: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cobro-total { font-size: 22px; font-variant-numeric: tabular-nums; }
     .kd-in { width: 100%; padding: 12px 14px; border: 1px solid var(--c-border2); border-radius: 12px; background: var(--c-surface); font: inherit; font-size: 16px; color: var(--c-text); }
     .kd-in:focus { outline: none; border: 1.5px solid var(--c-primary); padding: 11.5px 13.5px; }
     .kd-fld { display: grid; gap: 6px; margin-bottom: 12px; }
@@ -626,7 +628,7 @@
     .kd-toast.show { opacity: 1; transform: translate(-50%, 0); }
     .dwin.narrow .kd-toast { bottom: 96px; }
     @keyframes kd-fade { from { opacity: 0; } } @keyframes kd-up { from { transform: translateY(24px); opacity: 0; } }
-    .kd-mg { margin-bottom: 14px; } .kd-mg h4 { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); margin: 0 0 6px 4px; font-weight: 500; }
+    .kd-mg { margin-bottom: 14px; } .kd-mg h4 { font-variant-numeric: tabular-nums; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); margin: 0 0 6px 4px; font-weight: 500; }
     .kd-mi { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 10px; border: 0; border-radius: 12px; background: transparent; font-size: 14px; text-align: left; color: var(--c-text); }
     .kd-mi svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     .kd-mi:hover { background: var(--c-alt); } .kd-mi .kd-bd { margin-left: auto; background: var(--c-danger); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 99px; }
@@ -640,6 +642,7 @@
     .kd-mv time { font-size: 11.5px; color: var(--c-faint); width: 38px; flex: none; } .kd-mv .tx { flex: 1; min-width: 0; } .kd-mv b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .kd-mv small { color: var(--c-muted); font-size: 11.5px; }
     .kd-mv .amt { font-weight: 600; } .kd-mv .amt.neg { color: var(--c-danger); }
     .kd-mv.fresh { animation: kd-flash 1.6s ease; } @keyframes kd-flash { 0% { background: var(--c-accent-bg); } 100% { background: transparent; } }
+    .kd-liq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; } .dwin.narrow .kd-liq { grid-template-columns: 1fr 1fr; } .kd-liq small { display: block; font-size: 11.5px; color: var(--c-muted); } .kd-liq b { font-size: 15px; }
     .kd-met { margin-bottom: 12px; } .kd-met .r { display: flex; justify-content: space-between; font-size: 13px; }
 
     /* stock */
@@ -657,7 +660,7 @@
     .kd-search { position: relative; margin-bottom: 12px; } .kd-search .kd-in { padding-left: 38px; font-size: 14px; } .kd-search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: none; stroke: var(--c-faint); stroke-width: 1.6; stroke-linecap: round; }
     .kd-cli { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 16px; }
     .kd-cli .kd-av { width: 38px; height: 38px; border-radius: 12px; font-size: 12.5px; } .kd-cli .tx { flex: 1; min-width: 0; } .kd-cli b { display: block; font-size: 14px; } .kd-cli small { color: var(--c-muted); font-size: 12px; }
-    .kd-wa { border: 0; background: #1faa59; color: #fff; border-radius: 12px; width: 40px; height: 40px; display: grid; place-items: center; flex: none; } .kd-wa svg { width: 20px; height: 20px; } .kd-wa:hover { background: #189a4e; }
+    .kd-wa { border: 0; background: var(--wa); color: #fff; border-radius: 12px; width: 40px; height: 40px; display: grid; place-items: center; flex: none; } .kd-wa svg { width: 20px; height: 20px; } .kd-wa:hover { background: #106933; }
 
     /* estadisticas */
     .kd-fact { background: var(--c-primary); color: var(--c-onp); border-radius: 22px; padding: 20px; margin-bottom: 14px; }
@@ -665,12 +668,12 @@
     .kd-fact strong { display: block; font-size: 33px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin: 3px 0 8px; }
     .kd-var { background: var(--c-accent); color: #2a0f08; font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 99px; } .kd-fact .vs { font-size: 12px; color: var(--c-soft); }
     .kd-fact svg.ch { width: 100%; height: 100px; margin-top: 8px; overflow: visible; }
-    .kd-fact .ax { display: flex; justify-content: space-between; font-size: 10px; color: var(--c-soft); margin-top: 6px; font-family: 'IBM Plex Mono', monospace; }
+    .kd-fact .ax { display: flex; justify-content: space-between; font-size: 10px; color: var(--c-soft); margin-top: 6px; font-variant-numeric: tabular-nums; }
     .kd-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kd-dr 1s ease forwards; } @keyframes kd-dr { to { stroke-dashoffset: 0; } }
     .kd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px; } .kd-two .kd-kpi strong { font-size: 22px; }
     .kd-mix { display: flex; height: 11px; border-radius: 99px; overflow: hidden; gap: 2px; margin: 10px 0 14px; } .kd-mix i { display: block; height: 100%; transition: flex .5s ease; }
     .kd-leg { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 4px 0; } .kd-leg span { display: flex; align-items: center; gap: 8px; } .kd-leg s { width: 9px; height: 9px; border-radius: 3px; display: block; }
-    .kd-rank { width: 100%; border-collapse: collapse; font-size: 13px; } .kd-rank th { text-align: left; font: 500 10px 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--c-faint); padding: 0 0 8px; } .kd-rank td { padding: 10px 0; border-top: 1px solid var(--c-border); } .kd-rank .n { text-align: right; font-family: 'IBM Plex Mono', monospace; } .kd-rank th.n { text-align: right; }
+    .kd-rank { width: 100%; border-collapse: collapse; font-size: 13px; } .kd-rank th { text-align: left; font-size: 10px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--c-faint); padding: 0 0 8px; } .kd-rank td { padding: 10px 0; border-top: 1px solid var(--c-border); } .kd-rank .n { text-align: right; font-variant-numeric: tabular-nums; } .kd-rank th.n { text-align: right; }
 
     /* reserva del cliente (wizard publico) */
     .kd-pub { flex: 1; display: flex; flex-direction: column; background: var(--c-bg); min-width: 0; }
@@ -687,17 +690,16 @@
     .kd-day { border: 1px solid var(--c-border); background: var(--c-surface); border-radius: 14px; padding: 9px 0; text-align: center; } .kd-day small { display: block; font-size: 10.5px; color: var(--c-muted); text-transform: uppercase; } .kd-day b { font-size: 16px; }
     .kd-day.on { background: var(--c-primary); color: var(--c-onp); border-color: var(--c-primary); } .kd-day.on small { color: var(--c-soft); } .kd-day[disabled] { opacity: .5; cursor: not-allowed; }
     .kd-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 16px; }
-    .kd-slot { border: 1px solid var(--c-border2); background: var(--c-surface); border-radius: 12px; padding: 12px 0; font-size: 14px; font-family: 'IBM Plex Mono', monospace; }
+    .kd-slot { border: 1px solid var(--c-border2); background: var(--c-surface); border-radius: 12px; padding: 12px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
     .kd-slot.on { background: var(--c-primary); color: var(--c-onp); border-color: var(--c-primary); } .kd-slot[disabled] { background: var(--c-alt); color: #a9a8c4; text-decoration: line-through; cursor: not-allowed; border-color: transparent; }
-    .kd-sv { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--c-border); background: var(--c-surface); margin-bottom: 8px; } .kd-sv .tx { flex: 1; } .kd-sv b { display: block; font-size: 14.5px; } .kd-sv small { font-size: 11.5px; color: var(--c-muted); } .kd-sv .pr { font-family: 'IBM Plex Mono', monospace; font-size: 14px; }
+    .kd-sv { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--c-border); background: var(--c-surface); margin-bottom: 8px; } .kd-sv .tx { flex: 1; } .kd-sv b { display: block; font-size: 14.5px; } .kd-sv small { font-size: 11.5px; color: var(--c-muted); } .kd-sv .pr { font-variant-numeric: tabular-nums; font-size: 14px; }
     .kd-sv.on { background: var(--c-primary); color: var(--c-onp); border-color: var(--c-primary); } .kd-sv.on small { color: var(--c-soft); }
-    .kd-warn { background: var(--c-accent-bg); border: 1px solid var(--c-accent-border); color: var(--c-accent-ink); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; margin-top: 4px; }
     .kd-sum { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 20px; padding: 18px; } .kd-sum .when { font-size: 19px; font-weight: 700; margin: 4px 0 14px; } .kd-sum .g { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 0; border-block: 1px solid #ecebf5; } .kd-sum .g b { display: block; font-size: 14px; margin-top: 2px; }
-    .kd-sum .tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; } .kd-sum .tot b { font-family: 'IBM Plex Mono', monospace; font-size: 19px; } .kd-sum small { display: block; color: var(--c-muted); font-size: 12px; margin-top: 6px; }
+    .kd-sum .tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; } .kd-sum .tot b { font-variant-numeric: tabular-nums; font-size: 19px; } .kd-sum small { display: block; color: var(--c-muted); font-size: 12px; margin-top: 6px; }
     .kd-ok { flex: 1; background: var(--c-primary); color: var(--c-onp); display: flex; flex-direction: column; padding: 34px 24px 24px; overflow: auto; }
     .kd-ok .ck { width: 44px; height: 44px; border-radius: 50%; background: var(--c-accent); color: #2a0f08; display: grid; place-items: center; margin-bottom: 18px; } .kd-ok .ck svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .kd-ok h3 { font-size: 30px; line-height: 1.1; margin-bottom: 18px; }
-    .kd-code { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 18px; margin-bottom: 14px; } .kd-code .cd { font-family: 'IBM Plex Mono', monospace; font-size: 30px; letter-spacing: .06em; color: var(--c-accent); margin: 2px 0 12px; } .kd-code .r { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.1); font-size: 13.5px; } .kd-code .r span { color: var(--c-soft); }
+    .kd-code { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 18px; margin-bottom: 14px; } .kd-code .cd { font-variant-numeric: tabular-nums; font-size: 30px; letter-spacing: .06em; color: var(--c-accent); margin: 2px 0 12px; } .kd-code .r { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.1); font-size: 13.5px; } .kd-code .r span { color: var(--c-soft); }
     .kd-ok p { color: var(--c-soft); font-size: 13px; margin: 0 0 16px; } .kd-ok .kd-b3, .kd-ok .kd-ghost { width: 100%; padding: 14px; border-radius: 14px; font-size: 14.5px; margin-bottom: 8px; }
     .kd-ghost { background: transparent; border: 1px solid rgba(255,255,255,.3); color: var(--c-onp); font-weight: 600; }
 
@@ -738,6 +740,9 @@
       <symbol id="i-scissors" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="4.5" cy="5" r="1.8"/><circle cx="4.5" cy="13" r="1.8"/><path d="M6 6.2 15.5 15.5M6 11.8 15.5 2.5"/></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
       <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></symbol>
+      <symbol id="i-percent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.8"/><circle cx="16.5" cy="16.5" r="2.8"/></symbol>
+      <symbol id="i-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11V8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h5M8 3v4M15 3v4M3 10h17"/><circle cx="17.5" cy="17.5" r="4"/><path d="M17.5 15.8v1.9l1.2.8"/></symbol>
       <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></symbol>
@@ -778,7 +783,7 @@
         <div>
           <span class="eyebrow">Sistema para barberías y centros de estética</span>
           <h1>Tu barbería, <em>ordenada</em> y llena de turnos.</h1>
-          <p class="lead">Kort junta la agenda, los clientes, la caja, el stock y las ventas en un solo lugar. Lo manejás desde el celular, sin planillas ni cuadernos.</p>
+          <p class="lead">Kort junta la agenda, los clientes, la caja, las comisiones y el stock en un solo lugar. Lo manejás desde el celular, sin planillas ni cuadernos.</p>
           <div class="hero-actions">
             <a class="btn btn-wa" href="https://wa.me/5492634754788?text=Hola!%20Quiero%20conocer%20Kort%20para%20mi%20barber%C3%ADa" target="_blank" rel="noopener">
               <svg><use href="#i-wa"/></svg> Pedí una demo por WhatsApp
@@ -816,7 +821,7 @@
         <ul>
           <li><strong>1 solo sistema</strong><span>para todo el negocio</span></li>
           <li><strong>24/7</strong><span>reservas online abiertas</span></li>
-          <li><strong>3 roles</strong><span>dueño, encargado y barbero</span></li>
+          <li><strong>2 accesos</strong><span>encargado y barbero</span></li>
           <li><strong>100% celular</strong><span>y también en la compu</span></li>
         </ul>
       </div>
@@ -828,7 +833,7 @@
         <div class="section-head center">
           <span class="eyebrow">Probalo ahora</span>
           <h2>No te lo contamos: usá Kort acá mismo</h2>
-          <p>Esta es la interfaz real del sistema, con datos de ejemplo. Cobrá un turno, vendé un producto, reservá como si fueras un cliente y mirá cómo se mueve todo el negocio.</p>
+          <p>Una réplica del sistema, con datos de ejemplo. Cobrá un turno, liquidale la semana a un barbero o reservá como si fueras un cliente, y mirá cómo se mueve todo el negocio.</p>
         </div>
         <div class="demo-grid">
           <div class="dtabs" id="dTabs" role="tablist" aria-label="Secciones de la demo"></div>
@@ -872,8 +877,8 @@
               <li><svg><use href="#i-check"/></svg> Agenda clara, por barbero, siempre al día</li>
               <li><svg><use href="#i-check"/></svg> Recordatorios automáticos por WhatsApp</li>
               <li><svg><use href="#i-check"/></svg> Caja, ventas y cortes registrados al momento</li>
-              <li><svg><use href="#i-check"/></svg> Alertas de stock crítico antes de quedarte sin nada</li>
-              <li><svg><use href="#i-check"/></svg> Estadísticas y reportes listos para consultar</li>
+              <li><svg><use href="#i-check"/></svg> Aviso de stock bajo antes de quedarte sin nada</li>
+              <li><svg><use href="#i-check"/></svg> Comisiones y propinas de cada barbero ya calculadas</li>
             </ul>
           </div>
         </div>
@@ -893,62 +898,77 @@
           <article class="card">
             <div class="ico"><svg><use href="#i-cal"/></svg></div>
             <h3>Agenda de turnos</h3>
-            <p>Mirá el día o la semana completa, filtrá por barbero, confirmá turnos, agregá notas y cobrá directo desde el turno.</p>
+            <p>El día en una lista clara: qué cobrar ahora, qué confirmar y qué huecos quedan libres. Filtrá por barbero y cobrá desde el turno.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-phone"/></svg></div>
-            <h3>Reserva online para tus clientes</h3>
-            <p>Tu negocio tiene su propio link. El cliente elige barbero, servicio y horario libre, sin llamadas ni mensajes.</p>
+            <h3>Reserva online</h3>
+            <p>Tu negocio tiene su propio link. El cliente elige barbero, día, horario libre y servicio, sin llamadas ni mensajes.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-bell"/></svg></div>
-            <h3>Confirmaciones y recordatorios</h3>
-            <p>El cliente recibe la confirmación por mail y un recordatorio por WhatsApp 6 horas antes. Menos faltazos.</p>
+            <h3>Recordatorios que se responden</h3>
+            <p>Confirmación por mail al reservar y recordatorio por WhatsApp 6 horas antes. El cliente confirma o cancela desde el mismo chat.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-clock"/></svg></div>
+            <h3>Lista de espera</h3>
+            <p>¿No hay lugar? El cliente se anota. Cuando se libera un horario, le llega un WhatsApp con el link para reservarlo.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-users"/></svg></div>
-            <h3>Clientes</h3>
-            <p>Ficha de cada cliente y contacto por WhatsApp con un toque. Tené a mano a quién atendés y a quién no viene hace tiempo.</p>
+            <h3>Ficha de cada cliente</h3>
+            <p>Historial de visitas, notas, preferencias y fotos de antes y después. Para estética, también antecedentes y consentimientos.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-star"/></svg></div>
+            <h3>Puntos y clientes que vuelven</h3>
+            <p>Sumá puntos por cada compra y canjealos por descuentos. Kort le escribe a quien hace tiempo no viene y pide reseñas en Google.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-scissors"/></svg></div>
             <h3>Cortes y servicios</h3>
-            <p>Registrá cada servicio con su barbero y su medio de pago. También podés cargarlos sin cliente asignado.</p>
+            <p>Registrá cada servicio con su barbero, su medio de pago y la propina, aunque el cliente haya llegado sin turno.</p>
+          </article>
+          <article class="card">
+            <div class="ico"><svg><use href="#i-percent"/></svg></div>
+            <h3>Comisiones y liquidación</h3>
+            <p>Definí el porcentaje de cada barbero y Kort calcula cuánto le corresponde, propinas incluidas. Exportalo a Excel o PDF.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-cash"/></svg></div>
-            <h3>Caja y tesorería</h3>
-            <p>Ingresos y egresos ordenados, con el detalle de cómo se cobró cada cosa. Sabés cuánto hay en caja en cualquier momento.</p>
+            <h3>Caja</h3>
+            <p>Cada cobro entra solo. Cargá tus gastos fijos y variables, y mirá cuánto necesitás vender para cubrirlos.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-bag"/></svg></div>
             <h3>Ventas y tienda online</h3>
-            <p>Vendé productos en el local y mostrá una tienda de merchandising (cosmética, indumentaria, accesorios) en tu sitio.</p>
+            <p>Vendé productos en el local y mostrá tu catálogo en una tienda propia, para que los reserven y los retiren con su turno.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-box"/></svg></div>
             <h3>Artículos y stock</h3>
-            <p>Controlá existencias y movimientos de cada producto. Te avisa cuando algo queda por debajo del mínimo.</p>
+            <p>El stock se descuenta solo con cada venta. Te avisa cuando un producto queda por debajo del mínimo.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-tag"/></svg></div>
-            <h3>Descuentos y promociones</h3>
-            <p>Armá descuentos y aplicalos al cobrar, sin hacer cuentas de cabeza.</p>
+            <h3>Descuentos y cupones</h3>
+            <p>Armá promociones y aplicalas al cobrar, sin hacer cuentas de cabeza.</p>
           </article>
           <article class="card">
-            <div class="ico"><svg><use href="#i-clock"/></svg></div>
-            <h3>Horarios y jornadas laborales</h3>
-            <p>Definí los horarios de atención de cada barbero y registrá las jornadas de trabajo del equipo.</p>
+            <div class="ico"><svg><use href="#i-team"/></svg></div>
+            <h3>Horarios del equipo</h3>
+            <p>Definí qué días y en qué horario atiende cada barbero. La reserva online los respeta sola.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-chart"/></svg></div>
-            <h3>Inicio del día y estadísticas</h3>
-            <p>Un resumen al abrir la app: turnos de hoy, ingresos y alertas. Y estadísticas para ver cómo crece tu negocio.</p>
+            <h3>Inicio y estadísticas</h3>
+            <p>Al abrir ves los turnos de hoy, lo cobrado y lo pendiente. Y cuando quieras, la facturación comparada con el período anterior.</p>
           </article>
           <article class="card">
             <div class="ico"><svg><use href="#i-truck"/></svg></div>
-            <h3>Proveedores y órdenes de compra</h3>
-            <p>Cargá tus proveedores y generá órdenes de compra automáticas cuando el stock baja del mínimo. Incluye reportes con exportación.</p>
+            <h3>Proveedores y compras</h3>
+            <p>Órdenes de compra que se arman solas cuando baja el stock, avisos por mail y reportes para descargar.</p>
             <span class="badge">PLAN INTEGRAL</span>
           </article>
         </div>
@@ -964,9 +984,10 @@
           <p>Compartí tu link en Instagram, WhatsApp o tu perfil de Google. Sin descargar nada y sin crear cuenta.</p>
           <ul class="checks">
             <li><svg><use href="#i-check"/></svg><div><b>Solo ven horarios libres</b><span>Se respetan los horarios y la agenda de cada barbero.</span></div></li>
-            <li><svg><use href="#i-check"/></svg><div><b>Reserva en menos de un minuto</b><span>Barbero, servicio, horario y listo. Pensado para el celular.</span></div></li>
+            <li><svg><use href="#i-check"/></svg><div><b>Reserva en menos de un minuto</b><span>Barbero, horario, servicio y listo. Pensado para el celular.</span></div></li>
             <li><svg><use href="#i-check"/></svg><div><b>Se ve como tu marca</b><span>Con tus colores, tu dirección y el mapa para llegar.</span></div></li>
             <li><svg><use href="#i-check"/></svg><div><b>Confirmación y recordatorio automáticos</b><span>Mail al reservar y aviso por WhatsApp antes del turno.</span></div></li>
+            <li><svg><use href="#i-check"/></svg><div><b>Si no hay lugar, se anotan en la lista de espera</b><span>Cuando alguien cancela, el horario se le ofrece al siguiente.</span></div></li>
           </ul>
         </div>
 
@@ -986,35 +1007,26 @@
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">Para todo tu equipo</span>
-          <h2>Cada persona ve solo lo que necesita</h2>
-          <p>Kort maneja tres tipos de usuario, así cada uno trabaja tranquilo y la información sensible queda protegida.</p>
+          <h2>Un usuario para cada persona</h2>
+          <p>Cada persona entra con su propio usuario y encuentra a mano lo que usa todos los días.</p>
         </div>
         <div class="roles">
           <div class="role">
-            <h3>Dueño</h3>
-            <p>Control total del sistema.</p>
+            <h3>Dueño o encargado</h3>
+            <p>Maneja todo el negocio.</p>
             <ul>
-              <li><svg><use href="#i-check"/></svg> Acceso a todas las secciones</li>
-              <li><svg><use href="#i-check"/></svg> Gestiona usuarios y configuración</li>
-              <li><svg><use href="#i-check"/></svg> Caja, estadísticas y reportes</li>
-            </ul>
-          </div>
-          <div class="role">
-            <h3>Encargado</h3>
-            <p>Gestión del día a día.</p>
-            <ul>
-              <li><svg><use href="#i-check"/></svg> Agenda, clientes y ventas</li>
-              <li><svg><use href="#i-check"/></svg> Stock, caja y descuentos</li>
-              <li><svg><use href="#i-check"/></svg> Jornadas y horarios del equipo</li>
+              <li><svg><use href="#i-check"/></svg> Agenda, clientes, ventas y stock</li>
+              <li><svg><use href="#i-check"/></svg> Caja, estadísticas y liquidaciones</li>
+              <li><svg><use href="#i-check"/></svg> Usuarios, horarios y datos del negocio</li>
             </ul>
           </div>
           <div class="role">
             <h3>Barbero</h3>
             <p>Lo justo para trabajar.</p>
             <ul>
-              <li><svg><use href="#i-check"/></svg> Ve su agenda y sus clientes</li>
-              <li><svg><use href="#i-check"/></svg> Registra sus cortes en segundos</li>
-              <li><svg><use href="#i-check"/></svg> Sin acceso a caja ni a la configuración</li>
+              <li><svg><use href="#i-check"/></svg> Ve su agenda y la ficha de los clientes</li>
+              <li><svg><use href="#i-check"/></svg> Registra sus cortes y consulta su liquidación</li>
+              <li><svg><use href="#i-check"/></svg> Sin acceso a la caja ni a la configuración</li>
             </ul>
           </div>
         </div>
@@ -1053,11 +1065,13 @@
             <div class="price">$ 30.000<small>por mes</small></div>
             <ul>
               <li><svg><use href="#i-check"/></svg> Agenda de turnos y reserva online</li>
-              <li><svg><use href="#i-check"/></svg> Clientes</li>
-              <li><svg><use href="#i-check"/></svg> Cortes y servicios</li>
-              <li><svg><use href="#i-check"/></svg> Ventas y tienda online</li>
-              <li><svg><use href="#i-check"/></svg> Empleados con roles</li>
-              <li><svg><use href="#i-check"/></svg> Caja y tesorería</li>
+              <li><svg><use href="#i-check"/></svg> Recordatorios por WhatsApp y lista de espera</li>
+              <li><svg><use href="#i-check"/></svg> Ficha de clientes, puntos y mensajes para que vuelvan</li>
+              <li><svg><use href="#i-check"/></svg> Cortes, servicios y descuentos</li>
+              <li><svg><use href="#i-check"/></svg> Comisiones y liquidación de barberos</li>
+              <li><svg><use href="#i-check"/></svg> Caja y estadísticas</li>
+              <li><svg><use href="#i-check"/></svg> Ventas, stock y tienda online</li>
+              <li><svg><use href="#i-check"/></svg> Usuarios para todo tu equipo</li>
             </ul>
             <a class="btn btn-outline" href="https://wa.me/5492634754788?text=Hola!%20Me%20interesa%20el%20Plan%20B%C3%A1sico%20de%20Kort" target="_blank" rel="noopener">Quiero el Plan Básico</a>
           </div>
@@ -1069,10 +1083,10 @@
             <div class="price">$ 50.000<small>por mes</small></div>
             <ul>
               <li class="plus"><svg><use href="#i-check"/></svg> Todo lo del Plan Básico, y además:</li>
-              <li><svg><use href="#i-check"/></svg> Alertas de stock avanzadas: centro de alertas, aviso por email (crítico y resumen diario) y días de stock restante</li>
+              <li><svg><use href="#i-check"/></svg> Alertas de stock avanzadas: aviso por mail, resumen diario y días de stock restante</li>
               <li><svg><use href="#i-check"/></svg> Proveedores</li>
-              <li><svg><use href="#i-check"/></svg> Órdenes de compra automáticas</li>
-              <li><svg><use href="#i-check"/></svg> Reportes con exportación</li>
+              <li><svg><use href="#i-check"/></svg> Órdenes de compra que se arman solas</li>
+              <li><svg><use href="#i-check"/></svg> Reportes para descargar en Excel o PDF</li>
             </ul>
             <a class="btn btn-wa" href="https://wa.me/5492634754788?text=Hola!%20Me%20interesa%20el%20Plan%20Integral%20de%20Kort" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg> Quiero el Plan Integral</a>
           </div>
@@ -1095,7 +1109,7 @@
           </details>
           <details>
             <summary>¿Mis clientes tienen que crearse una cuenta para reservar?</summary>
-            <p>No. Entran a tu link, eligen barbero, servicio y horario, y reservan. Sin registros ni contraseñas.</p>
+            <p>No. Entran a tu link, dejan su nombre y teléfono, eligen barbero, horario y servicio, y reservan. Sin contraseñas.</p>
           </details>
           <details>
             <summary>¿Puedo usarlo si tengo más de un barbero?</summary>
@@ -1106,12 +1120,16 @@
             <p>Sí. Los servicios, horarios y profesionales se configuran a tu medida, así que se adapta a cualquier negocio que trabaje con turnos.</p>
           </details>
           <details>
+            <summary>¿Calcula las comisiones de los barberos?</summary>
+            <p>Sí. Cargás el porcentaje de cada uno, con excepciones por servicio si hace falta, y Kort suma comisiones y propinas del período. Cada barbero puede consultar lo suyo.</p>
+          </details>
+          <details>
             <summary>¿Me ayudan a cargar mis datos y empezar?</summary>
             <p>Sí. Te acompañamos en la puesta en marcha para que arranques sin complicaciones.</p>
           </details>
           <details>
             <summary>¿Cuánto cuesta?</summary>
-            <p>El Plan Básico sale $ 30.000 por mes y el Plan Integral $ 50.000 por mes. Si tenés dudas sobre cuál te conviene, escribinos por WhatsApp.</p>
+            <p>El Plan Básico sale $ 30.000 por mes y el Plan Integral $ 50.000 por mes. Es una suscripción mensual, no un pago único. Si tenés dudas sobre cuál te conviene, escribinos por WhatsApp.</p>
           </details>
         </div>
       </div>
@@ -1181,10 +1199,11 @@
     var B = { a: { n: 'Ana', esp: 'Corte clásico y barba' }, i: { n: 'Ivo', esp: 'Degradé y perfilado' }, c: { n: 'Cami', esp: 'Corte y diseño de cejas' } };
     var ORDER = ['a', 'i', 'c'];
     var SERV = [
-      { n: 'Corte clásico', d: 45, p: 6000 }, { n: 'Corte degradé', d: 45, p: 7000 }, { n: 'Corte + barba', d: 60, p: 9500 },
-      { n: 'Barba', d: 30, p: 4000 }, { n: 'Perfilado', d: 30, p: 3500 }, { n: 'Corte + cejas', d: 45, p: 6500 }
+      { n: 'Corte clásico', p: 6000 }, { n: 'Corte degradé', p: 7000 }, { n: 'Corte + barba', p: 9500 },
+      { n: 'Barba', p: 4000 }, { n: 'Perfilado', p: 3500 }, { n: 'Corte + cejas', p: 6500 }
     ];
-    var METODOS = ['Efectivo', 'Transferencia', 'Tarjeta', 'Mercado Pago'];
+    var METODOS = ['Efectivo', 'Transferencia', 'Tarjeta'];
+    var COMISION = { a: 50, i: 45, c: 45 }, PROPINA = { a: 6500, i: 4200, c: 3800 };
     var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     var DCORTO = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
     var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -1211,36 +1230,37 @@
     var NAV = [
       { id: 'inicio', l: 'Inicio', tab: 'Hoy', ic: 'home', r: 'db', fixed: 1 }, { id: 'agenda', l: 'Agenda', tab: 'Agenda', ic: 'cal', r: 'db', fixed: 1 },
       { id: 'clientes', l: 'Clientes', tab: 'Clientes', ic: 'users', r: 'db', fixed: 1 }, { id: 'caja', l: 'Caja', tab: 'Caja', ic: 'cash', r: 'd', fixed: 1 },
-      { id: 'stock', l: 'Artículos y stock', ic: 'box', r: 'd' }, { id: 'stats', l: 'Estadísticas', ic: 'stats', r: 'd' }
+      { id: 'stock', l: 'Artículos y stock', ic: 'box', r: 'd' }, { id: 'liq', l: 'Liquidación', ic: 'cash', r: 'db' }, { id: 'stats', l: 'Estadísticas', ic: 'stats', r: 'd' }
     ];
     var MAS = [
-      { t: 'Inventario', i: [['stock', 'Artículos y stock', 'box', 'd'], ['x', 'Proveedores', 'box', 'db'], ['x', 'Órdenes de compra', 'box', 'db']] },
-      { t: 'Dinero', i: [['x', 'Ventas', 'cash', 'd'], ['x', 'Descuentos', 'cash', 'd'], ['x', 'Reportes', 'stats', 'db'], ['stats', 'Estadísticas', 'stats', 'd']] },
-      { t: 'Equipo', i: [['x', 'Usuarios', 'users', 'd'], ['x', 'Horarios', 'cal', 'db'], ['x', 'Jornadas laborales', 'cal', 'd']] },
-      { t: 'Ajustes', i: [['x', 'Datos del negocio', 'users', 'd'], ['x', 'Parametrizados', 'box', 'd']] }
+      { t: 'Inventario', i: [['stock', 'Artículos y stock', 'box', 'd'], ['x', 'Proveedores', 'box', 'd'], ['x', 'Órdenes de compra', 'box', 'd']] },
+      { t: 'Dinero', i: [['x', 'Cortes', 'cash', 'db'], ['x', 'Ventas', 'cash', 'd'], ['x', 'Descuentos', 'cash', 'd'], ['liq', 'Liquidación', 'cash', 'db'], ['x', 'Reportes', 'stats', 'db'], ['stats', 'Estadísticas', 'stats', 'd']] },
+      { t: 'Equipo', i: [['x', 'Lista de espera', 'users', 'd'], ['x', 'Usuarios', 'users', 'd'], ['x', 'Horarios', 'cal', 'db']] },
+      { t: 'Ajustes', i: [['x', 'Fidelización y retención', 'users', 'd'], ['x', 'Datos del negocio', 'users', 'd']] }
     ];
     var TABS = [
       { id: 'inicio', t: 'Inicio del día', d: 'Lo primero que ves al abrir: turnos, cobrado, pendientes y alertas.', ic: 'home' },
       { id: 'agenda', t: 'Agenda', d: 'Una lista viva del día: qué cobrar ahora, qué confirmar y qué huecos quedan libres.', ic: 'cal' },
-      { id: 'clientes', t: 'Clientes', d: 'Quién viene, quién dejó de venir y un toque para escribirle por WhatsApp.', ic: 'users' },
-      { id: 'caja', t: 'Caja y tesorería', d: 'Cada cobro entra solo. Sabés cuánto hay y cómo se pagó.', ic: 'cash' },
+      { id: 'clientes', t: 'Clientes', d: 'Visitas, puntos, quién dejó de venir y un toque para escribirle por WhatsApp.', ic: 'users' },
+      { id: 'caja', t: 'Caja', d: 'Cada cobro entra solo. Sabés cuánto hay y cómo se pagó.', ic: 'cash' },
+      { id: 'liq', t: 'Liquidación', d: 'Comisiones y propinas de cada barbero, calculadas solas.', ic: 'cash' },
       { id: 'stock', t: 'Stock y compras', d: 'Alertas de mínimo y órdenes de compra por proveedor.', ic: 'box' },
       { id: 'stats', t: 'Estadísticas', d: 'Facturación, ticket promedio y ranking del equipo.', ic: 'stats' },
       { id: 'reserva', t: 'Reserva online', d: 'Lo que ve tu cliente al entrar a tu link. Sin cuenta, sin descargar nada.', ic: 'phone' }
     ];
 
     /* ---------- Datos de ejemplo ---------- */
-    function T(id, b, h, m, dur, cliente, serv, precio, estado, pago) { return { id: id, day: 0, b: b, start: h * 60 + m, dur: dur, cliente: cliente, serv: serv, precio: precio, estado: estado, pago: pago || null }; }
+    function T(id, b, h, m, cliente, serv, precio, estado, pago) { return { id: id, day: 0, b: b, start: h * 60 + m, dur: SLOT, cliente: cliente, serv: serv, precio: precio, estado: estado, pago: pago || null }; }
     var S = {
-      view: 'inicio', role: 'dueno', mode: 'pc', filtro: 'todos', day: 0, weekOff: 0, per: 'mes', sheet: null, shell: false, narrow: false, nid: 100, q: '', accCob: false, accTarde: false, gen: {},
+      view: 'inicio', role: 'dueno', mode: 'pc', filtro: 'todos', day: 0, weekOff: 0, per: 'mes', sheet: null, shell: false, narrow: false, nid: 100, q: '', accCob: false, accTarde: false, gen: {}, pagado: {},
       turnos: [
-        T(1, 'a', 9, 0, 60, 'Nicolás R.', 'Corte + barba', 9500, 'completado', 'Efectivo'), T(2, 'a', 10, 0, 45, 'Lucas B.', 'Corte clásico', 6000, 'completado', 'Transferencia'),
-        T(3, 'a', 11, 0, 45, 'Franco M.', 'Corte clásico', 6000, 'confirmado'), T(4, 'a', 12, 0, 30, 'Agustín P.', 'Perfilado', 3500, 'confirmado'),
-        T(5, 'a', 13, 0, 60, 'Tomás G.', 'Corte + barba', 9500, 'pendiente'),
-        T(6, 'i', 9, 30, 45, 'Matías S.', 'Corte degradé', 7000, 'completado', 'Tarjeta'), T(7, 'i', 10, 30, 30, 'Joaquín L.', 'Barba', 4000, 'confirmado'),
-        T(8, 'i', 11, 30, 60, 'Bruno C.', 'Corte + barba', 9500, 'confirmado'), T(9, 'i', 13, 0, 45, 'Santiago V.', 'Corte clásico', 6000, 'confirmado'),
-        T(10, 'c', 10, 0, 45, 'Valentín D.', 'Corte + cejas', 6500, 'completado', 'Efectivo'), T(11, 'c', 11, 0, 45, 'Emiliano T.', 'Corte degradé', 7000, 'confirmado'),
-        T(12, 'c', 12, 0, 30, 'Gonzalo R.', 'Barba', 4000, 'pendiente')
+        T(1, 'a', 9, 0, 'Nicolás R.', 'Corte + barba', 9500, 'completado', 'Efectivo'), T(2, 'a', 10, 0, 'Lucas B.', 'Corte clásico', 6000, 'completado', 'Transferencia'),
+        T(3, 'a', 11, 0, 'Franco M.', 'Corte clásico', 6000, 'confirmado'), T(4, 'a', 12, 0, 'Agustín P.', 'Perfilado', 3500, 'confirmado'),
+        T(5, 'a', 13, 0, 'Tomás G.', 'Corte + barba', 9500, 'pendiente'),
+        T(6, 'i', 9, 30, 'Matías S.', 'Corte degradé', 7000, 'completado', 'Tarjeta'), T(7, 'i', 10, 30, 'Joaquín L.', 'Barba', 4000, 'confirmado'),
+        T(8, 'i', 11, 30, 'Bruno C.', 'Corte + barba', 9500, 'confirmado'), T(9, 'i', 13, 0, 'Santiago V.', 'Corte clásico', 6000, 'confirmado'),
+        T(10, 'c', 10, 0, 'Valentín D.', 'Corte + cejas', 6500, 'completado', 'Efectivo'), T(11, 'c', 11, 0, 'Emiliano T.', 'Corte degradé', 7000, 'confirmado'),
+        T(12, 'c', 12, 0, 'Gonzalo R.', 'Barba', 4000, 'pendiente')
       ],
       stock: [
         { id: 'pom', n: 'Pomada mate', qty: 7, min: 5, p: 8500, prov: 'Distribuidora Cuyo', cost: 4800 },
@@ -1260,9 +1280,9 @@
     S.movs.sort(function (a, b) { return b.t - a.t; });
 
     var STATS = {
-      semana: { lab: 'Esta semana', vs: 'vs semana anterior', x: ['L', 'M', 'M', 'J', 'V', 'S'], cur: [38, 42, 40, 58, 66, 74], prev: [34, 39, 41, 52, 60, 70], ticket: 6850, ocup: 78 },
-      mes: { lab: 'Este mes', vs: 'vs mes anterior', x: ['S1', 'S1', 'S2', 'S2', 'S3', 'S3', 'S4', 'S4'], cur: [138, 152, 149, 171, 166, 188, 181, 214], prev: [121, 139, 142, 150, 155, 160, 170, 178], ticket: 7020, ocup: 81 },
-      anio: { lab: 'Este año', vs: 'vs año anterior', x: ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], cur: [980, 1010, 1100, 1090, 1180, 1240, 1210, 1290, 1310, 1360, 1215, 1359], prev: [820, 860, 900, 940, 990, 1020, 1050, 1080, 1100, 1130, 1150, 1180], ticket: 6720, ocup: 74 }
+      semana: { lab: 'Esta semana', vs: 'vs semana anterior', x: ['L', 'M', 'M', 'J', 'V', 'S'], cur: [38, 42, 40, 58, 66, 74], prev: [34, 39, 41, 52, 60, 70], ticket: 6850 },
+      mes: { lab: 'Este mes', vs: 'vs mes anterior', x: ['S1', 'S1', 'S2', 'S2', 'S3', 'S3', 'S4', 'S4'], cur: [138, 152, 149, 171, 166, 188, 181, 214], prev: [121, 139, 142, 150, 155, 160, 170, 178], ticket: 7020 },
+      anio: { lab: 'Este año', vs: 'vs año anterior', x: ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], cur: [980, 1010, 1100, 1090, 1180, 1240, 1210, 1290, 1310, 1360, 1215, 1359], prev: [820, 860, 900, 940, 990, 1020, 1050, 1080, 1100, 1130, 1150, 1180], ticket: 6720 }
     };
     var MIX = [['Corte clásico', 46, '#1f2a5a'], ['Corte + barba', 31, '#f26b4f'], ['Barba', 14, '#b8bde0'], ['Otros', 9, '#e0dfec']];
 
@@ -1303,14 +1323,13 @@
         for (var k = 0; k < 12; k++) {
           if ((Math.abs(off) * 7 + k + bi * 2) % 3 !== 0) continue;
           var sv = SERV[(k + bi + Math.abs(off)) % SERV.length];
-          S.turnos.push({ id: ++S.nid, day: off, b: b, start: T0 + k * SLOT, dur: SLOT, cliente: NAMES[(Math.abs(off) * 3 + k + bi) % NAMES.length], serv: sv.n, precio: sv.p, estado: off < 0 ? 'completado' : ((k + off) % 4 === 0 ? 'pendiente' : 'confirmado'), pago: off < 0 ? METODOS[(k + bi) % 4] : null });
+          S.turnos.push({ id: ++S.nid, day: off, b: b, start: T0 + k * SLOT, dur: SLOT, cliente: NAMES[(Math.abs(off) * 3 + k + bi) % NAMES.length], serv: sv.n, precio: sv.p, estado: off < 0 ? 'completado' : ((k + off) % 4 === 0 ? 'pendiente' : 'confirmado'), pago: off < 0 ? METODOS[(k + bi) % METODOS.length] : null });
         }
       });
     }
     function weekOffsets() { var o = []; for (var i = 0; i < 7; i++) o.push(S.weekOff * 7 + i - idxToday()); return o; }
     function gotoDay(off) { S.day = off; S.weekOff = Math.floor((idxToday() + off) / 7); ensureDay(off); }
     function solapa(b, day, s) { return S.turnos.some(function (t) { return t.day === day && t.b === b && t.start < s + SLOT && t.start + t.dur > s; }); }
-    function room(b, day, s) { var nx = END; S.turnos.forEach(function (t) { if (t.day === day && t.b === b && t.start >= s && t.start < nx) nx = t.start; }); return nx - s; }
 
     /* ---------- Reglas de la lista viva (agenda.groups.ts) ---------- */
     function groups(day, filtro) {
@@ -1383,7 +1402,8 @@
       var sw = dueno() ? '<div class="agd-switch" role="group" aria-label="Filtrar por barbero"><button class="agd-switch-btn' + (filtro === 'todos' ? ' active' : '') + '" data-a="fil" data-b="todos">Todos</button>' + ORDER.map(function (b) { return '<button class="agd-switch-btn' + (filtro === b ? ' active' : '') + '" data-a="fil" data-b="' + b + '"><span class="agd-dot" style="--agd-barber:var(--b' + barIdx(b) + ')"></span>' + B[b].n + '</button>'; }).join('') + '</div>' : '';
       // semana
       var offs = weekOffsets(), lunes = dayDate(offs[0]), dom = dayDate(offs[6]);
-      var rot = (lunes.getMonth() === dom.getMonth() ? 'SEMANA DEL ' + lunes.getDate() + ' AL ' + dom.getDate() + ' DE ' + MESES[dom.getMonth()] : 'SEMANA DEL ' + lunes.getDate() + ' DE ' + MESES[lunes.getMonth()] + ' AL ' + dom.getDate() + ' DE ' + MESES[dom.getMonth()]).toUpperCase();
+      var dm = function (d) { return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3); };
+      var rot = ('Semana ' + (lunes.getMonth() === dom.getMonth() ? lunes.getDate() : dm(lunes)) + ' - ' + dm(dom)).toUpperCase();
       var visB = filtro === 'todos' ? ORDER : [filtro];
       var week = '<nav class="agd-week" aria-label="Semana"><div class="agd-week-head"><span class="agd-eyebrow">' + rot + '</span><span class="agd-week-nav"><button data-a="wk" data-d="-1" aria-label="Semana anterior">‹</button><button data-a="wk" data-d="1" aria-label="Semana siguiente">›</button></span></div><div class="agd-week-days">' + offs.map(function (o, i) {
         ensureDay(o);
@@ -1457,7 +1477,7 @@
       if (!l.length) return '<div class="kd-card" style="color:var(--c-muted)">No hay clientes con ese dato.</div>';
       return l.map(function (c) {
         var lapsed = c.dias > 30;
-        return '<div class="kd-cli"><div class="kd-av">' + ini(c.n) + '</div><div class="tx"><b>' + esc(c.n) + '</b><small>' + c.v + ' visitas · ' + (c.dias === 0 ? 'vino esta semana' : 'hace ' + c.dias + ' días') + '</small></div>' + (lapsed ? '<span class="kd-pill wait">Hace tiempo</span>' : '') + '<button class="kd-wa' + isPulse(fl && fl.n === c.n) + '" data-a="wa" data-n="' + esc(c.n) + '" aria-label="Escribir por WhatsApp a ' + esc(c.n) + '">' + WA + '</button></div>';
+        return '<div class="kd-cli"><div class="kd-av">' + ini(c.n) + '</div><div class="tx"><b>' + esc(c.n) + '</b><small>' + c.v + ' visitas · ' + c.v * 9 + ' puntos · ' + (c.dias === 0 ? 'vino esta semana' : 'hace ' + c.dias + ' días') + '</small></div>' + (lapsed ? '<span class="kd-pill wait">Hace tiempo</span>' : '') + '<button class="kd-wa' + isPulse(fl && fl.n === c.n) + '" data-a="wa" data-n="' + esc(c.n) + '" aria-label="Escribir por WhatsApp a ' + esc(c.n) + '">' + WA + '</button></div>';
       }).join('');
     }
 
@@ -1474,10 +1494,26 @@
 
     function vStock() {
       var low = S.stock.filter(function (a) { return a.qty <= a.min && !a.pedido; });
-      var po = low.length ? '<div class="kd-po"><div class="tx"><span class="kd-pill pl" style="margin-bottom:6px;display:inline-block">Plan Integral</span><b>' + low.length + ' artículo' + (low.length > 1 ? 's' : '') + ' bajo el mínimo</b>Kort arma la orden de compra por proveedor, lista para enviar.</div><button class="kd-b1" data-a="po">Generar orden de compra</button></div>' : '';
+      var po = low.length ? '<div class="kd-po"><div class="tx"><span class="kd-pill pl" style="margin-bottom:6px;display:inline-block">Plan Integral</span><b>' + low.length + ' artículo' + (low.length > 1 ? 's' : '') + ' bajo el mínimo</b>Kort arma la orden de compra de cada proveedor.</div><button class="kd-b1" data-a="po">Generar orden de compra</button></div>' : '';
       return po + '<div class="kd-list">' + S.stock.map(function (a) {
         var isLow = a.qty <= a.min, pct = Math.min(100, Math.round(a.qty / (a.min * 2) * 100));
         return '<div class="kd-art' + (isLow && !a.pedido ? ' low' : '') + '"><div><div class="nm"><b>' + a.n + '</b>' + (a.pedido ? '<span class="kd-pill ok">Pedido en camino</span>' : isLow ? '<span class="kd-pill low">Stock bajo</span>' : '<span class="kd-pill ok">OK</span>') + '</div><small>' + money(a.p) + ' · mínimo ' + a.min + ' · ' + a.prov + '</small></div><div class="acts"><span class="qty mono">' + a.qty + '</span><button class="kd-b2 sm' + isPulse(a.id === 'pom' && a.qty === 7) + '" data-a="sell" data-id="' + a.id + '"' + (a.qty < 1 ? ' disabled' : '') + '>Vender 1</button></div><div class="kd-bar"><i style="width:' + pct + '%"></i></div></div>';
+      }).join('') + '</div>';
+    }
+
+    /* Semana ya trabajada (ejemplo) + lo que se cobra hoy en la demo. La comision sale de lo cobrado; la propina va entera. */
+    var SEMANA = { a: [31, 214000], i: [27, 189500], c: [24, 161000] };
+    function liquidacion(b) {
+      var hoy = S.turnos.filter(function (t) { return t.day === 0 && t.b === b && t.estado === 'completado'; });
+      var fact = SEMANA[b][1] + hoy.reduce(function (s, t) { return s + t.precio; }, 0), com = Math.round(fact * COMISION[b] / 100);
+      return { serv: SEMANA[b][0] + hoy.length, fact: fact, com: com, prop: PROPINA[b], total: com + PROPINA[b] };
+    }
+    function vLiq() {
+      var bs = dueno() ? ORDER : ['a'], pend = bs.filter(function (b) { return !S.pagado[b]; });
+      var tot = pend.reduce(function (s, b) { return s + liquidacion(b).total; }, 0);
+      return '<div class="kd-hero"><small>' + (dueno() ? 'Pendiente de liquidar' : 'Tu liquidación') + ' · esta semana</small><strong>' + money(tot) + '</strong><em>' + (pend.length ? 'Comisiones y propinas' : 'Todo pagado') + '</em></div><div class="kd-list">' + bs.map(function (b) {
+        var l = liquidacion(b), pg = S.pagado[b];
+        return '<div class="kd-card"><div class="kd-h"><h3>' + B[b].n + ' · ' + COMISION[b] + '%</h3>' + (pg ? '<span class="kd-pill ok">Pagada</span>' : '<b class="mono">' + money(l.total) + '</b>') + '</div><div class="kd-liq"><div><small>Servicios</small><b class="mono">' + l.serv + '</b></div><div><small>Facturado</small><b class="mono">' + money(l.fact) + '</b></div><div><small>Comisión</small><b class="mono">' + money(l.com) + '</b></div><div><small>Propinas</small><b class="mono">' + money(l.prop) + '</b></div></div>' + (dueno() && !pg ? '<button class="kd-b2' + isPulse(pend[0] === b) + '" data-a="pagar" data-b="' + b + '">Marcar como pagado</button>' : '') + '</div>';
       }).join('') + '</div>';
     }
 
@@ -1492,9 +1528,9 @@
       var share = { a: .38, i: .33, c: .29 };
       var pills = [['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].map(function (p) { return '<button class="agd-switch-btn' + (S.per === p[0] ? ' active' : '') + '" style="border:1px solid var(--c-border2);margin-right:6px;border-radius:99px;height:34px" data-a="per" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('');
       return '<div style="display:flex;margin-bottom:12px">' + pills + '</div><div class="kd-fact"><small>Facturación · ' + d.lab.toLowerCase() + '</small><strong class="mono">' + money(tot) + '</strong><div class="row"><span class="kd-var">+' + delta.toFixed(1).replace('.', ',') + '%</span><span class="vs">' + d.vs + '</span></div>' + chart(d.cur, d.prev) + '<div class="ax"><span>' + d.x[0] + '</span><span>' + d.x[Math.floor(d.x.length / 2)] + '</span><span>' + d.x[d.x.length - 1] + '</span></div></div>' +
-        '<div class="kd-two"><div class="kd-kpi"><small>Ticket promedio</small><strong class="mono">' + money(d.ticket) + '</strong></div><div class="kd-kpi"><small>Ocupación</small><strong class="mono">' + d.ocup + '%</strong></div></div>' +
+        '<div class="kd-two"><div class="kd-kpi"><small>Ticket promedio</small><strong class="mono">' + money(d.ticket) + '</strong></div><div class="kd-kpi"><small>Cortes registrados</small><strong class="mono">' + Math.round(tot / d.ticket) + '</strong></div></div>' +
         '<div class="kd-split"><div class="kd-card"><div class="kd-h"><h3>Mix de servicios</h3></div><div class="kd-mix">' + MIX.map(function (m) { return '<i style="flex:' + m[1] + ';background:' + m[2] + '"></i>'; }).join('') + '</div>' + MIX.map(function (m) { return '<div class="kd-leg"><span><s style="background:' + m[2] + '"></s>' + m[0] + '</span><b class="mono">' + m[1] + '%</b></div>'; }).join('') + '</div>' +
-        '<div class="kd-card"><div class="kd-h"><h3>Ranking del equipo</h3></div><table class="kd-rank"><thead><tr><th>Barbero</th><th class="n">Servicios</th><th class="n">Facturado</th></tr></thead><tbody>' + ORDER.map(function (b) { var f = tot * share[b]; return '<tr><td><b>' + B[b].n + '</b></td><td class="n">' + Math.round(f / d.ticket) + '</td><td class="n">' + money(f) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+        '<div class="kd-card"><div class="kd-h"><h3>Ranking del equipo</h3></div><table class="kd-rank"><thead><tr><th>Barbero</th><th class="n">Cortes</th><th class="n">Ventas</th></tr></thead><tbody>' + ORDER.map(function (b) { var n = Math.round(tot * share[b] / d.ticket); return '<tr><td><b>' + B[b].n + '</b></td><td class="n">' + n + '</td><td class="n">' + Math.round(n * .13) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     }
 
     /* ---------- Hojas ---------- */
@@ -1541,11 +1577,11 @@
         low.forEach(function (a) { (by[a.prov] = by[a.prov] || []).push(a); });
         return dlg(hdr('PLAN INTEGRAL', 'Orden de compra') + '<div class="dr-body"><p class="agd-sub" style="white-space:normal">Generada automáticamente con lo que está bajo el mínimo.</p>' + Object.keys(by).map(function (p) {
           return '<div class="kd-posup"><b>' + p + '</b><ul>' + by[p].map(function (a) { var q = a.min * 2 - a.qty; total += q * a.cost; return '<li><span>' + a.n + ' × ' + q + '</span><span class="mono">' + money(q * a.cost) + '</span></li>'; }).join('') + '</ul></div>';
-        }).join('') + '</div><div class="dr-footer"><div class="dr-summary"><span class="dr-summary-text">Total estimado</span><strong class="dr-summary-total">' + money(total) + '</strong></div><button class="dr-btn dr-btn--accent" data-a="posend">Enviar por WhatsApp a los proveedores</button></div>');
+        }).join('') + '</div><div class="dr-footer"><div class="dr-summary"><span class="dr-summary-text">Total estimado</span><strong class="dr-summary-total">' + money(total) + '</strong></div><button class="dr-btn dr-btn--accent" data-a="posend">Marcar como enviada</button></div>');
       }
       if (sh.t === 'mas') {
         var r = dueno() ? 'd' : 'b', lw = lowCount();
-        return dlg(hdr('', (dueno() ? 'Mariano D.' : 'Ana') + ' · ' + (dueno() ? 'DUEÑO' : 'BARBERO')).replace('dr-title', 'dr-title" style="font-size:17px') + '<div class="dr-body">' + MAS.map(function (g) {
+        return dlg(hdr('', (dueno() ? 'Mariano' : 'Ana') + ' · ' + (dueno() ? 'ENCARGADO' : 'BARBERO')).replace('dr-title', 'dr-title" style="font-size:17px') + '<div class="dr-body">' + MAS.map(function (g) {
           var its = g.i.filter(function (i) { return i[3].indexOf(r) > -1; }); if (!its.length) return '';
           return '<div class="kd-mg"><h4>' + g.t + '</h4>' + its.map(function (i) { return '<button class="kd-mi' + (i[0] === 'x' ? ' soon' : '') + '" data-a="' + (i[0] === 'x' ? 'soon' : 'nav') + '" data-v="' + i[0] + '">' + IC[i[2]] + '<span>' + i[1] + '</span>' + (i[0] === 'stock' && lw ? '<span class="kd-bd">' + lw + '</span>' : '') + '</button>'; }).join('') + '</div>';
         }).join('') + '<div class="kd-mg"><button class="kd-mi" data-a="nav" data-v="reserva">' + IC.web + '<span>Ver sitio público</span></button></div></div>');
@@ -1556,7 +1592,7 @@
     function vuelto(sh, tot) { var r = Number(String(sh.recibe || '').replace(/\D/g, '')) || 0; return r === 0 ? '—' : (r - tot >= 0 ? money(r - tot) : 'Faltan ' + money(tot - r)); }
 
     /* ---------- Marco del panel ---------- */
-    var TITLES = { inicio: 'Inicio', agenda: 'Agenda', clientes: 'Clientes', caja: 'Caja', stock: 'Artículos y stock', stats: 'Estadísticas' };
+    var TITLES = { inicio: 'Inicio', agenda: 'Agenda', clientes: 'Clientes', caja: 'Caja', liq: 'Liquidación', stock: 'Artículos y stock', stats: 'Estadísticas' };
     function buildShell() {
       kd.innerHTML = '<div class="kd-app"><nav class="kd-rail" id="kdRail" aria-label="Navegación principal"></nav><div class="kd-content"><header class="kd-mhead" id="kdMHead"></header><header class="kd-head" id="kdHead"></header><div class="kd-body" id="kdBody"></div><nav class="kd-tabbar" id="kdTab" aria-label="Navegación principal"></nav></div><div id="kdOv"></div><div class="kd-toast" id="kdToast"></div></div>';
       S.shell = true;
@@ -1566,16 +1602,16 @@
       if (!S.shell) buildShell();
       var items = fixedNav(), low = lowCount(), d = new Date();
       var masActive = !items.some(function (n) { return n.id === S.view; });
-      $('kdRail').innerHTML = '<button class="kd-logo" data-a="nav" data-v="inicio" aria-label="Ir al inicio">K</button><div class="kd-ritems">' + items.map(function (n) { return '<button class="kd-ri' + (S.view === n.id ? ' on' : '') + '" data-a="nav" data-v="' + n.id + '" aria-label="' + n.l + '" data-tip="' + n.l + '">' + IC[n.ic] + '</button>'; }).join('') + '<button class="kd-ri' + (masActive ? ' on' : '') + '" data-a="mas" aria-label="Más secciones" data-tip="Más secciones">' + IC.more + (dueno() && low ? '<span class="kd-rdot"></span>' : '') + '</button></div><button class="kd-rav" data-a="mas" aria-label="Cuenta">' + (dueno() ? 'MD' : 'AN') + '</button>';
-      $('kdMHead').innerHTML = '<span class="kd-mlogo">K</span><div class="kd-mt"><b>' + TITLES[S.view] + '</b><small>' + DIAS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3) + '</small></div><button class="kd-mav" data-a="mas" aria-label="Cuenta y más opciones">' + (dueno() ? 'MD' : 'AN') + '</button>';
+      $('kdRail').innerHTML = '<button class="kd-logo" data-a="nav" data-v="inicio" aria-label="Ir al inicio">K</button><div class="kd-ritems">' + items.map(function (n) { return '<button class="kd-ri' + (S.view === n.id ? ' on' : '') + '" data-a="nav" data-v="' + n.id + '" aria-label="' + n.l + '" data-tip="' + n.l + '">' + IC[n.ic] + '</button>'; }).join('') + '<button class="kd-ri' + (masActive ? ' on' : '') + '" data-a="mas" aria-label="Más secciones" data-tip="Más secciones">' + IC.more + (dueno() && low ? '<span class="kd-rdot"></span>' : '') + '</button></div><button class="kd-rav" data-a="mas" aria-label="Cuenta">' + (dueno() ? 'MA' : 'AN') + '</button>';
+      $('kdMHead').innerHTML = '<span class="kd-mlogo">K</span><div class="kd-mt"><b>' + TITLES[S.view] + '</b><small>' + DIAS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3) + '</small></div><button class="kd-mav" data-a="mas" aria-label="Cuenta y más opciones">' + (dueno() ? 'MA' : 'AN') + '</button>';
       var head = $('kdHead'); head.style.display = S.view === 'agenda' ? 'none' : '';
       head.innerHTML = '<div><span class="kd-eyebrow">' + longDate(d) + '</span><h1>' + TITLES[S.view] + '</h1></div>';
       $('kdTab').innerHTML = '<div class="kd-tbar">' + items.map(function (n) { return '<button class="kd-tab' + (S.view === n.id ? ' on' : '') + '" data-a="nav" data-v="' + n.id + '">' + n.tab + '</button>'; }).join('') + '</div><button class="kd-fab" data-a="fab" aria-label="Acciones rápidas">+</button>';
       var body = $('kdBody'), st = body.scrollTop;
-      body.innerHTML = { inicio: vInicio, agenda: vAgenda, clientes: vClientes, caja: vCaja, stock: vStock, stats: vStats }[S.view]();
+      body.innerHTML = { inicio: vInicio, agenda: vAgenda, clientes: vClientes, caja: vCaja, liq: vLiq, stock: vStock, stats: vStats }[S.view]();
       body.scrollTop = keepScroll ? st : 0;
       $('kdOv').innerHTML = sheet();
-      $('dUrl').textContent = 'tubarberia.kort.app/admin' + ({ inicio: '', agenda: '/turnos', clientes: '/clientes', caja: '/tesoreria', stock: '/articulos', stats: '/estadisticas' }[S.view]);
+      $('dUrl').textContent = 'tubarberia.kort.app/admin' + ({ inicio: '', agenda: '/turnos', clientes: '/clientes', caja: '/tesoreria', liq: '/liquidacion', stock: '/articulos', stats: '/estadisticas' }[S.view]);
     }
 
     /* ---------- Reserva del cliente (wizard publico) ---------- */
@@ -1601,9 +1637,8 @@
         s = '<h3>Elegí el día y la hora</h3><div class="kd-days">' + days + '</div><div class="kd-lab">Mañana</div><div class="kd-slots">' + grp(540, 720) + '</div><div class="kd-lab">Tarde</div><div class="kd-slots">' + grp(720, 900) + '</div>';
         ok = W.hora != null; label = ok ? 'Continuar · ' + DIAS[dayDate(W.day).getDay()].slice(0, 3) + ' ' + dayDate(W.day).getDate() + ', ' + hh(W.hora) : 'Continuar';
       } else if (W.step === 4) {
-        var bb = pick(W.day, W.hora), rm = room(bb, W.day, W.hora), sv = W.si != null ? SERV[W.si] : null;
-        s = '<h3>¿Qué te hacés?</h3>' + SERV.map(function (x, i) { return '<button class="kd-sv' + (W.si === i ? ' on' : '') + '" data-a="wserv" data-i="' + i + '"><div class="tx"><b>' + x.n + '</b><small>' + x.d + ' min</small></div><span class="pr">' + money(x.p) + '</span></button>'; }).join('') + (sv && sv.d > rm ? '<div class="kd-warn">Este servicio dura ' + sv.d + ' min y el hueco elegido es de ' + rm + ' min. Probá otro horario o un servicio más corto.</div>' : '');
-        ok = W.si != null && !(sv && sv.d > rm);
+        s = '<h3>¿Qué te hacés?</h3>' + SERV.map(function (x, i) { return '<button class="kd-sv' + (W.si === i ? ' on' : '') + '" data-a="wserv" data-i="' + i + '"><div class="tx"><b>' + x.n + '</b></div><span class="pr">' + money(x.p) + '</span></button>'; }).join('');
+        ok = W.si != null;
       } else {
         var b2 = pick(W.day, W.hora), v = SERV[W.si];
         s = '<h3>Revisá y confirmá</h3><div class="kd-sum"><div class="kd-lab">Cuándo</div><div class="when">' + cap(longDate(dayDate(W.day))) + ', ' + hh(W.hora) + '</div><div class="g"><div><div class="kd-lab">Con</div><b>' + B[b2].n + '</b></div><div><div class="kd-lab">Servicio</div><b>' + v.n + '</b></div></div><div class="tot"><span class="kd-lab">Total estimado</span><b>' + money(v.p) + '</b></div><small>Se abona en el local. ' + esc(W.nombre) + ' · ' + esc(W.tel) + '</small></div>';
@@ -1634,7 +1669,7 @@
       }).join('');
       $('dHint').innerHTML = '<i></i><span>' + hint() + '</span>';
       $('dCtl').innerHTML = S.view === 'reserva' ? '' :
-        '<div class="seg" role="group" aria-label="Ver como"><button data-r="dueno" class="' + (S.role === 'dueno' ? 'on' : '') + '">Dueño</button><button data-r="barbero" class="' + (S.role === 'barbero' ? 'on' : '') + '">Barbero</button></div>' +
+        '<div class="seg" role="group" aria-label="Ver como"><button data-r="dueno" class="' + (S.role === 'dueno' ? 'on' : '') + '">Encargado</button><button data-r="barbero" class="' + (S.role === 'barbero' ? 'on' : '') + '">Barbero</button></div>' +
         '<div class="seg" role="group" aria-label="Dispositivo"><button data-m="pc" class="' + (S.mode === 'pc' ? 'on' : '') + '">Compu</button><button data-m="cel" class="' + (S.mode === 'cel' ? 'on' : '') + '">Celular</button></div>';
       return changed;
     }
@@ -1645,6 +1680,7 @@
         agenda: silla ? 'Cobrá un turno <b>en silla</b>, confirmá los pendientes o tocá un hueco libre.' : 'Confirmá los pendientes, tocá un hueco libre o probá la vista <b>Celular</b>.',
         clientes: 'Tocá WhatsApp en un cliente que <b>hace tiempo no viene</b>.',
         caja: 'Cobrá un turno en la Agenda y volvé: la caja se actualiza sola.',
+        liq: S.role === 'dueno' ? 'Tocá <b>Marcar como pagado</b>, o mirá qué ve el <b>Barbero</b>.' : 'Cada barbero ve solo lo suyo.',
         stock: 'Vendé <b>Pomada mate</b> dos veces y mirá cómo salta la alerta.',
         stats: 'Cambiá entre <b>Semana, Mes y Año</b>.',
         reserva: W.step === 6 ? 'Ahora mirá cómo le llega el turno al barbero.' : 'Reservá un turno como si fueras un cliente.'
@@ -1700,7 +1736,7 @@
       nhora: function (d) { S.sheet.hora = +d.h; refreshNuevo(); },
       nsave: function (d) {
         var sh = S.sheet, sv = SERV[sh.si], b = sh.b === 'cualquiera' ? ORDER.filter(function (x) { return !solapa(x, sh.day, sh.hora); })[0] : sh.b, nom = sh.nom.trim();
-        S.turnos.push({ id: ++S.nid, day: sh.day, b: b, start: sh.hora, dur: Math.min(sv.d, room(b, sh.day, sh.hora)), cliente: nom, serv: sv.n, precio: sv.p, estado: 'confirmado', pago: null });
+        S.turnos.push({ id: ++S.nid, day: sh.day, b: b, start: sh.hora, dur: SLOT, cliente: nom, serv: sv.n, precio: sv.p, estado: 'confirmado', pago: null });
         gotoDay(sh.day); S.sheet = null; render(true);
         toast('Turno cargado: ' + hh(sh.hora) + ' · ' + nom + (d.w ? '. Se abre WhatsApp para avisarle.' : ''));
       },
@@ -1712,8 +1748,9 @@
       po: function () { S.sheet = { t: 'po' }; render(true); },
       posend: function () {
         var provs = {}; S.stock.forEach(function (a) { if (a.qty <= a.min && !a.pedido) { a.pedido = true; provs[a.prov] = 1; } });
-        S.sheet = null; render(true); toast('Orden enviada a ' + Object.keys(provs).join(' y ') + '. Los artículos quedan como pedidos.');
+        S.sheet = null; render(true); toast('Orden marcada como enviada a ' + Object.keys(provs).join(' y ') + '. Los artículos quedan como pedidos.');
       },
+      pagar: function (d) { var l = liquidacion(d.b); S.pagado[d.b] = 1; render(true); toast('Liquidación de ' + B[d.b].n + ' pagada: ' + money(l.total) + '.'); },
       per: function (d) { S.per = d.p; render(true); },
       wa: function (d) { toast('Se abre WhatsApp con el mensaje: “Hola ' + d.n.split(' ')[0] + ', hace rato que no te vemos. ¿Te reservo un turno?”'); },
       /* wizard */
@@ -1726,7 +1763,7 @@
         if (W.step < 5) { W.step++; renderPublic(); renderChrome(); return; }
         var b = pick(W.day, W.hora), v = SERV[W.si], nm = W.nombre.trim() + (W.apellido.trim() ? ' ' + W.apellido.trim()[0] + '.' : '');
         W.bf = b; W.code = 'K-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-        S.turnos.push({ id: ++S.nid, day: W.day, b: b, start: W.hora, dur: Math.min(v.d, room(b, W.day, W.hora)), cliente: nm, serv: v.n, precio: v.p, estado: 'pendiente', pago: null, origen: 'online' });
+        S.turnos.push({ id: ++S.nid, day: W.day, b: b, start: W.hora, dur: SLOT, cliente: nm, serv: v.n, precio: v.p, estado: 'pendiente', pago: null, origen: 'online' });
         W.step = 6; renderPublic(); renderChrome();
       },
       wreset: function () { W.step = 1; W.b = null; W.hora = null; W.si = null; renderPublic(); renderChrome(); },

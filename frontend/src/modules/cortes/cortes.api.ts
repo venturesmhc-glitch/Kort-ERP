@@ -1,5 +1,6 @@
 import { apiRequest } from '../../lib/apiClient';
 import { rangeQuery, type DateRange } from '../../lib/format';
+import type { Page } from '../../lib/usePagedList';
 import type { MetodoPago } from '../../lib/metodoPago';
 import type { Corte } from './cortes.types';
 import type { CorteFormValues } from './cortes.schema';
@@ -49,9 +50,23 @@ function toCorte(dto: CutDto): Corte {
   };
 }
 
-export async function listCortesRequest(range?: DateRange): Promise<Corte[]> {
+/** Todos los cortes de un rango corto. Para el historial: listCortesHistorialRequest. */
+export async function listCortesRequest(range: DateRange): Promise<Corte[]> {
   const dtos = await apiRequest<CutDto[]>(`/cuts${rangeQuery(range)}`);
   return dtos.map(toCorte);
+}
+
+/** Historial por tandas, del mas nuevo al mas viejo. */
+export async function listCortesHistorialRequest(
+  range: DateRange,
+  page: number,
+  pageSize: number
+): Promise<Page<Corte>> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (range.desde) params.set('desde', range.desde);
+  if (range.hasta) params.set('hasta', range.hasta);
+  const data = await apiRequest<Page<CutDto>>(`/cuts/history?${params}`);
+  return { items: data.items.map(toCorte), total: data.total };
 }
 
 export function deleteCorteRequest(id: string): Promise<void> {

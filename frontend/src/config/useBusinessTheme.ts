@@ -1,27 +1,23 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
+import { paletteOverrides } from '../lib/palette';
 import { useBusinessSettings } from '../modules/business-settings/BusinessSettingsContext';
+import { useTheme } from '../theme/ThemeProvider';
 
-// Aplica los colores de marca del tenant sobre las variables CSS globales,
-// por encima de la paleta claro/oscuro base. Se llama solo en las paginas
-// publicas para no alterar la identidad visual del panel administrativo.
+// Aplica los colores de "Datos del negocio" sobre la paleta base, igual en todo
+// el sistema: panel (agenda incluida) y paginas publicas.
 export function useBusinessTheme() {
   const { settings, loading } = useBusinessSettings();
-  const { primary, secondary, accent } = settings.theme;
+  const { theme } = useTheme();
+  const { primary, accent } = settings.theme;
 
-  useEffect(() => {
-    // Mientras no cargo la config real no aplicamos el tema placeholder:
-    // evita el "salto" de color por defecto -> color de marca real.
+  useLayoutEffect(() => {
+    // Hasta tener la config real se ve la paleta base, sin saltos de color.
     if (loading) return;
-
     const root = document.documentElement;
-    if (primary) root.style.setProperty('--color-primary', primary);
-    if (secondary) root.style.setProperty('--color-secondary', secondary);
-    if (accent) root.style.setProperty('--color-accent', accent);
-
+    const overrides = paletteOverrides({ primary, accent }, theme);
+    for (const [name, value] of Object.entries(overrides)) root.style.setProperty(name, value);
     return () => {
-      root.style.removeProperty('--color-primary');
-      root.style.removeProperty('--color-secondary');
-      root.style.removeProperty('--color-accent');
+      for (const name of Object.keys(overrides)) root.style.removeProperty(name);
     };
-  }, [loading, primary, secondary, accent]);
+  }, [loading, primary, accent, theme]);
 }

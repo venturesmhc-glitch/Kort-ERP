@@ -99,16 +99,16 @@ export async function getForecast() {
 // proveedor preferido con la cantidad que repone hasta el minimo.
 export async function createDraftOrder(articleId: string) {
   const article = await prisma.article.findUnique({ where: { id: articleId } });
-  if (!article) throw new NotFoundError('Articulo no encontrado');
+  if (!article) throw new NotFoundError('Artículo no encontrado');
   if (stockLevel(article) === null) {
-    throw new ConflictError('El articulo no esta en minimo ni en critico');
+    throw new ConflictError('El artículo no está en mínimo ni en crítico');
   }
   const link = await prisma.proveedorProducto.findFirst({
     where: { articleId, proveedor: { active: true } },
     select: { id: true },
   });
   if (!link) {
-    throw new ConflictError('El articulo no tiene proveedor cargado: asignale uno en Proveedores para poder crear la orden');
+    throw new ConflictError('El artículo no tiene proveedor cargado: asignale uno en Proveedores para poder crear la orden');
   }
   await prisma.$transaction((tx) => syncDraftForArticle(articleId, tx));
   const item = await prisma.ordenCompraItem.findFirst({
