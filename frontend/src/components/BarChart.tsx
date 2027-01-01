@@ -14,7 +14,7 @@ const VIEW_HEIGHT = 160;
 const BOTTOM_MARGIN = 24;
 const MAX_LABELS = 6;
 
-export function BarChart({ data, color = 'var(--color-primary)', formatValue }: BarChartProps) {
+export function BarChart({ data, color = 'var(--chart-color-1)', formatValue }: BarChartProps) {
   const max = Math.max(1, ...data.map((d) => d.value));
   const usableWidth = VIEW_WIDTH - 10;
   const barSlot = usableWidth / Math.max(data.length, 1);

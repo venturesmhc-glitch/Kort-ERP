@@ -1,4 +1,5 @@
 import type { BusinessSettings } from '@kort/shared';
+import { KORT_COLORS } from '../../lib/palette';
 
 // Placeholder mientras se resuelve el primer fetch (o si el fetch falla): la
 // landing no debe romper por falta de datos, solo se ve generica hasta que
@@ -21,11 +22,9 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
     socials: { instagram: '', facebook: '', tiktok: '' },
   },
   theme: {
-    primary: '#1d4ed8',
-    secondary: '#0f172a',
+    ...KORT_COLORS,
     background: '#ffffff',
     text: '#1a1d21',
-    accent: '#dc2626',
     mode: 'light',
   },
 };

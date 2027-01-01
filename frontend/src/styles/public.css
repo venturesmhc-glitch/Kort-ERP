@@ -44,7 +44,7 @@
 .public-logo {
   font-weight: 700;
   font-size: 1.25rem;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 .public-header-banner .public-logo {
@@ -98,7 +98,7 @@
 }
 
 .public-nav a.active {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-weight: 600;
 }
 
@@ -137,7 +137,7 @@
 
 .public-footer-powered {
   font-size: 0.75rem;
-  opacity: 0.8;
+  opacity: 0.95;
 }
 
 .public-footer-skeleton {
@@ -260,7 +260,7 @@
   height: 40px;
   border-radius: 12px;
   background-color: var(--color-surface-alt);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -492,7 +492,7 @@
   flex: none;
   border-radius: 14px;
   background-color: var(--color-surface-alt);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -724,7 +724,7 @@
   font-family: var(--font-mono);
   font-size: 28px;
   letter-spacing: 0.06em;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   text-align: center;
 }
 

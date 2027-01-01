@@ -11,7 +11,7 @@ import { StockAlertsBell } from '../modules/stock-alerts/StockAlertsBell';
 import { IconClose, IconLock, IconLogout, IconExternal, IconMore } from '../components/icons/NavIcons';
 import { usePlan } from '../modules/plan/PlanContext';
 import { fixedItemsFor, moreGroupsFor, pageTitleFor } from './nav.config';
-import { usePanelAccent } from '../config/usePanelAccent';
+import { useBusinessTheme } from '../config/useBusinessTheme';
 
 const DATE_LABEL = new Intl.DateTimeFormat('es-AR', {
   weekday: 'long',
@@ -38,10 +38,10 @@ export function AdminLayout() {
   const { settings } = useBusinessSettings();
   const location = useLocation();
   const navigate = useNavigate();
-  usePanelAccent();
+  useBusinessTheme();
   const { isIntegral } = usePlan();
-  // Rediseno (styles/ui-v2.css): rige en todo el panel menos en la agenda "Lista
-  // viva", que no se toca. Va en <html> para que alcance tambien a los dialogos
+  // Rediseno (styles/ui-v2.css): formas y tipografia de todo el panel menos la
+  // agenda "Lista viva". Los colores son los mismos en los dos. Va en <html> para que alcance tambien a los dialogos
   // (portales).
   const isAgenda = location.pathname.startsWith('/admin/turnos');
   useLayoutEffect(() => {

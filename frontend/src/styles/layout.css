@@ -1907,7 +1907,7 @@ button[type='button'] {
 .dash-team-bar-fill {
   height: 6px;
   border-radius: 99px;
-  background-color: var(--color-primary);
+  background-color: var(--color-primary-ink);
 }
 
 @media (max-width: 900px) {
