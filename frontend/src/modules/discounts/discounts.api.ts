@@ -51,13 +51,13 @@ function fromFormValues(input: DiscountFormValues) {
     type: input.type,
     scope: input.scope,
     value: input.value,
-    maxDiscountAmount: input.maxDiscountAmount,
-    minOrderAmount: input.minOrderAmount,
-    maxUses: input.maxUses,
-    maxUsesPerUser: input.maxUsesPerUser,
+    // null (y no undefined) para que vaciar un limite o una fecha al editar lo quite.
+    maxDiscountAmount: input.maxDiscountAmount ?? null,
+    minOrderAmount: input.minOrderAmount ?? null,
+    maxUses: input.maxUses ?? null,
+    maxUsesPerUser: input.maxUsesPerUser ?? null,
     applicableItems: input.applicableItems ?? [],
     applicableCategories: input.applicableCategories ?? [],
-    // null (y no undefined) para que vaciar la fecha al editar la quite.
     validFrom: input.validFrom || null,
     validUntil: input.validUntil || null,
     isActive: input.isActive,

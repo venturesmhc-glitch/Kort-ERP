@@ -34,8 +34,17 @@ describe('vigencia de los cupones', () => {
     expect(await sirve('2027-01-10T00:00:00')).toBe(true);
   });
 
-  it('al editar, null quita la fecha y omitirla la deja como estaba', () => {
-    expect(updateDiscountSchema.parse({ validUntil: null })).toEqual({ validUntil: null });
+});
+
+describe('edicion de los limites de un cupon', () => {
+  it.each(['validFrom', 'validUntil', 'maxDiscountAmount', 'minOrderAmount', 'maxUses', 'maxUsesPerUser'])(
+    '%s: null lo quita',
+    (campo) => {
+      expect(updateDiscountSchema.parse({ [campo]: null })).toEqual({ [campo]: null });
+    }
+  );
+
+  it('lo que no se manda queda como estaba', () => {
     expect(updateDiscountSchema.parse({ name: 'Otro' })).toEqual({ name: 'Otro' });
   });
 });

@@ -19,16 +19,18 @@ const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener f
 const validFromSchema = daySchema.transform(businessDayStart).nullable();
 const validUntilSchema = daySchema.transform(businessDayEnd).nullable();
 
+// Los limites opcionales aceptan null = sin limite; al editar, omitirlos los
+// deja como estaban.
 export const createDiscountSchema = z.object({
   code: codeSchema.optional(),
   name: z.string().min(1, 'El nombre es requerido'),
   type: z.enum(DISCOUNT_TYPES),
   scope: z.enum(DISCOUNT_SCOPES).optional(),
   value: z.number().int().positive('El valor debe ser mayor a 0'),
-  maxDiscountAmount: z.number().int().positive('El tope debe ser mayor a 0').optional(),
-  minOrderAmount: z.number().int().positive('El monto minimo debe ser mayor a 0').optional(),
-  maxUses: z.number().int().positive('Los usos maximos deben ser mayor a 0').optional(),
-  maxUsesPerUser: z.number().int().positive('Los usos por cliente deben ser mayor a 0').optional(),
+  maxDiscountAmount: z.number().int().positive('El tope debe ser mayor a 0').nullable().optional(),
+  minOrderAmount: z.number().int().positive('El monto minimo debe ser mayor a 0').nullable().optional(),
+  maxUses: z.number().int().positive('Los usos maximos deben ser mayor a 0').nullable().optional(),
+  maxUsesPerUser: z.number().int().positive('Los usos por cliente deben ser mayor a 0').nullable().optional(),
   applicableItems: z.array(z.string().uuid('Articulo invalido')).optional(),
   applicableCategories: z.array(z.string().uuid('Categoria invalida')).optional(),
   validFrom: validFromSchema.optional(),
