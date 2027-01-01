@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js';
+import { formatBusinessDateShort } from '../../utils/businessTime.js';
 import type { AuthUser } from '../../middleware/auth.js';
 
 export type NotificationType = 'turno_nuevo' | 'stock_bajo';
@@ -42,12 +43,7 @@ export async function listNotifications(user: AuthUser): Promise<NotificationDto
   });
 
   for (const appointment of appointments) {
-    const fecha = appointment.scheduledAt.toLocaleString('es-AR', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const fecha = formatBusinessDateShort(appointment.scheduledAt);
     notifications.push({
       id: `turno-${appointment.id}`,
       tipo: 'turno_nuevo',

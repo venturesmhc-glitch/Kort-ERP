@@ -2061,6 +2061,24 @@ button[type='button'] {
 
 /* Carga rapida de turnos / cortes (ClientPicker, QuickTurnoSheet) --------- */
 
+/* Buscador y pie "Mostrando X de Y" de la lista de clientes. */
+.clients-search {
+  width: 100%;
+  max-width: 420px;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+
+.list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+}
+
 .client-picker {
   position: relative;
 }

@@ -5,17 +5,16 @@ import { env } from '../../config/env.js';
 import { normalizePhone, samePhone } from '../../lib/notifications/phone.js';
 import { sendWhatsappTemplate } from '../../lib/notifications/whatsappProvider.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
+import { formatBusinessDateLong, toBusinessDateTime } from '../../utils/businessTime.js';
 import {
   WAITLIST_RANGES,
   pickCompatibleEntries,
   serviceDurationMinutes,
-  toBusinessDateTime,
   type FreedSlot,
 } from './waitlist.matching.js';
 import type { CreateWaitlistEntryInput } from './waitlist.schema.js';
 
 const MAX_ACTIVE_ENTRIES_PER_PHONE = 5;
-const BUSINESS_TIMEZONE = 'America/Argentina/Buenos_Aires';
 
 // --- Configuracion (vive en AppointmentSettings, ver schema) ---
 
@@ -160,17 +159,6 @@ export async function listHeldSlotTimes(barberoId: string, from: Date, to: Date)
 
 // --- Oferta de un hueco liberado ---
 
-function formatSlot(scheduledAt: Date): string {
-  return scheduledAt.toLocaleString('es-AR', {
-    timeZone: BUSINESS_TIMEZONE,
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 export function buildOfferLink(tenantSlug: string, token: string): string {
   return `${env.frontendUrl}/t/${tenantSlug}/espera/${token}`;
 }
@@ -239,7 +227,7 @@ export async function offerFreedSlot(slot: FreedSlot): Promise<void> {
           templateName: env.whatsappWaitlistTemplate,
           bodyParams: [
             entry.firstName,
-            formatSlot(slot.scheduledAt),
+            formatBusinessDateLong(slot.scheduledAt),
             barbero?.firstName ?? '',
             buildOfferLink(tenant.slug, token),
           ],

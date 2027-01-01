@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { prisma } from '../../lib/prisma.js';
+import { formatBusinessDateShort } from '../../utils/businessTime.js';
 import { env } from '../../config/env.js';
 import { sendWhatsappTemplate } from '../../lib/notifications/whatsappProvider.js';
 import { normalizePhone } from '../../lib/notifications/phone.js';
@@ -18,12 +19,7 @@ async function processDueReminder(notification: {
   };
 }) {
   const { appointment } = notification;
-  const fecha = appointment.scheduledAt.toLocaleString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const fecha = formatBusinessDateShort(appointment.scheduledAt);
 
   try {
     await sendWhatsappTemplate({

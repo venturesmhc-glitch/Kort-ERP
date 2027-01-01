@@ -6,6 +6,13 @@ import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
 import { privateStorage } from '../../lib/storage/privateStorage.js';
 import type { CreateClientInput, ListClientsQuery, UpdateClientInput } from './clients.schema.js';
 
+// id al final: desempata, asi ningun cliente se repite o se saltea entre paginas.
+function clientOrder(query: ListClientsQuery): Prisma.ClientOrderByWithRelationInput[] {
+  if (query.inactiveDays) return [{ lastVisitAt: { sort: 'desc', nulls: 'last' } }, { id: 'asc' }];
+  if (query.q) return [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }];
+  return [{ createdAt: 'desc' }, { id: 'asc' }];
+}
+
 export async function listClients(query: ListClientsQuery) {
   const filters: Prisma.ClientWhereInput[] = [];
   if (query.q) {
@@ -29,7 +36,7 @@ export async function listClients(query: ListClientsQuery) {
   const [clients, total] = await Promise.all([
     prisma.client.findMany({
       where,
-      orderBy: query.q ? [{ firstName: 'asc' }, { lastName: 'asc' }] : { createdAt: 'desc' },
+      orderBy: clientOrder(query),
       ...paginationSkipTake(query),
     }),
     prisma.client.count({ where }),

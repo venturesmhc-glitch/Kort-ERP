@@ -9,7 +9,7 @@ import {
   marcarMerchEntregadoRequest,
   type MerchPedido,
 } from './merchPendientes.api';
-import { listPublicArticulosRequest } from '../articulos/articulos.api';
+import { listArticulosRequest } from '../articulos/articulos.api';
 import type { Articulo } from '../articulos/articulos.types';
 import { formatCurrency, formatDate, toLocalIso } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
@@ -59,7 +59,7 @@ export function VentasPage() {
   useEffect(() => {
     loadVentas(filtros);
     loadPedidosMerch();
-    listPublicArticulosRequest().then(setArticulos).catch(() => setArticulos([]));
+    listArticulosRequest().then(setArticulos).catch(() => setArticulos([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

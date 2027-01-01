@@ -2,30 +2,12 @@ import { prisma } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import type { Role, WorkSession } from '@prisma/client';
 import { UnauthorizedError } from '../../utils/errors.js';
+import { businessDayKey, reportRange } from '../../utils/businessTime.js';
 import type { WorkedHoursQuery } from './workshifts.schema.js';
 
 const INACTIVITY_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hs sin actividad, ver skills.md #4
 const ACTIVITY_THROTTLE_MS = 60 * 1000; // no pisar lastActivityAt en cada request
 const TRACKED_ROLES: Role[] = ['BARBERO', 'ENCARGADO'];
-
-function parseLocalDate(iso: string, endOfDay = false) {
-  return new Date(`${iso}T${endOfDay ? '23:59:59.999' : '00:00:00'}`);
-}
-
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate()
-  ).padStart(2, '0')}`;
-}
-
-function defaultRange(query: WorkedHoursQuery) {
-  const now = new Date();
-  const from = query.dateFrom
-    ? parseLocalDate(query.dateFrom)
-    : new Date(now.getFullYear(), now.getMonth(), 1);
-  const to = query.dateTo ? parseLocalDate(query.dateTo, true) : now;
-  return { from, to };
-}
 
 type StaleCheckable = Pick<WorkSession, 'logoutAt' | 'lastActivityAt'>;
 
@@ -126,7 +108,7 @@ interface WorkedHoursRow {
 // cantidad de cortes registrados ese mismo dia (skills.md #5.9). Reutilizable
 // desde Centro de estadisticas en vez de recalcular esto ahi.
 export async function getWorkedHoursReport(query: WorkedHoursQuery) {
-  const { from, to } = defaultRange(query);
+  const { from, to } = reportRange(query);
   const now = new Date();
 
   const sessions = await prisma.workSession.findMany({
@@ -137,7 +119,7 @@ export async function getWorkedHoursReport(query: WorkedHoursQuery) {
 
   const rows = new Map<string, WorkedHoursRow>();
   for (const session of sessions) {
-    const fecha = dayKey(session.loginAt);
+    const fecha = businessDayKey(session.loginAt);
     const key = `${session.userId}-${fecha}`;
     const salida = getEffectiveEnd(session, now);
     const sesionAbierta = !session.logoutAt && !isSessionStale(session, now);
@@ -168,7 +150,7 @@ export async function getWorkedHoursReport(query: WorkedHoursQuery) {
     : [];
   const cutsPorDia = new Map<string, number>();
   for (const cut of cuts) {
-    const key = `${cut.barberoId}-${dayKey(cut.cutAt)}`;
+    const key = `${cut.barberoId}-${businessDayKey(cut.cutAt)}`;
     cutsPorDia.set(key, (cutsPorDia.get(key) ?? 0) + 1);
   }
 

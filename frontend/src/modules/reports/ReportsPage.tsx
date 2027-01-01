@@ -9,21 +9,25 @@ import type { StockReportRow } from './reports.types';
 import type { NivelStock } from '../articulos/articulos.types';
 import { listActiveCatalogItemsRequest } from '../catalogs/catalogs.api';
 import type { CatalogItem } from '../catalogs/catalogs.types';
-import { listPublicBarberosRequest } from '../users/users.api';
-import type { PublicBarbero } from '../users/users.types';
+import { listBarberosRequest } from '../users/users.api';
+import type { AppUser } from '../users/users.types';
 import { formatCurrency, todayIso } from '../../lib/format';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useAuth } from '../auth/AuthContext';
 import { PlanGate } from '../../components/PlanGate';
 
 const NIVEL_LABEL: Record<NivelStock, string> = { ok: 'OK', bajo: 'Bajo', critico: 'Critico' };
 
 function ReportsPageContent() {
   const toast = useToast();
+  const { user } = useAuth();
+  // Son los movimientos de Caja: el Barbero no los ve.
+  const canSeeContable = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [stock, setStock] = useState<StockReportRow[]>([]);
   const [tipos, setTipos] = useState<CatalogItem[]>([]);
-  const [barberos, setBarberos] = useState<PublicBarbero[]>([]);
+  const [barberos, setBarberos] = useState<AppUser[]>([]);
   const [tipoFiltro, setTipoFiltro] = useState('');
   const [estadoFiltro, setEstadoFiltro] = useState<NivelStock | ''>('');
   const [ordenarPor, setOrdenarPor] = useState<'nombre' | 'stock'>('nombre');
@@ -53,7 +57,7 @@ function ReportsPageContent() {
 
   useEffect(() => {
     listActiveCatalogItemsRequest('tipos-producto').then(setTipos);
-    listPublicBarberosRequest().then(setBarberos);
+    listBarberosRequest().then(setBarberos);
   }, []);
 
   useEffect(() => {
@@ -99,6 +103,22 @@ function ReportsPageContent() {
     } finally {
       setExporting(false);
     }
+  }
+
+  function renderDateRange(idPrefix: string) {
+    return (
+      <>
+        <label htmlFor={`${idPrefix}Desde`}>Desde</label>
+        <input
+          id={`${idPrefix}Desde`}
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+        />
+        <label htmlFor={`${idPrefix}Hasta`}>Hasta</label>
+        <input id={`${idPrefix}Hasta`} type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+      </>
+    );
   }
 
   return (
@@ -185,31 +205,26 @@ function ReportsPageContent() {
         )}
       </div>
 
-      <div className="card">
-        <h2>Reporte contable</h2>
-        <p className="text-muted">
-          Movimientos de Tesoreria (ingresos y egresos) con saldo acumulado, para uso contable.
-        </p>
-        <div className="filters-row">
-          <label htmlFor="contableDesde">Desde</label>
-          <input
-            id="contableDesde"
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-          />
-          <label htmlFor="contableHasta">Hasta</label>
-          <input id="contableHasta" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-          <button type="button" onClick={handleExportContable} disabled={exporting}>
-            Exportar Excel
-          </button>
+      {canSeeContable && (
+        <div className="card">
+          <h2>Reporte contable</h2>
+          <p className="text-muted">
+            Movimientos de Tesoreria (ingresos y egresos) con saldo acumulado, para uso contable.
+          </p>
+          <div className="filters-row">
+            {renderDateRange('contable')}
+            <button type="button" onClick={handleExportContable} disabled={exporting}>
+              Exportar Excel
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="card">
         <h2>Ventas y cortes</h2>
         <p className="text-muted">Total de ventas y cortes por rango de fechas, filtrable por barbero.</p>
         <div className="filters-row">
+          {renderDateRange('ventas')}
           <select value={barberoId} onChange={(e) => setBarberoId(e.target.value)}>
             <option value="">Todos los barberos</option>
             {barberos.map((barbero) => (

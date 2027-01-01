@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
-import type { AppointmentStatus, DayOfWeek, Discount } from '@prisma/client';
-import { prisma } from '../../lib/prisma.js';
+import type { AppointmentStatus, Discount } from '@prisma/client';
+import { prisma, type Db } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { findOrCreateClientByPhone } from '../clients/clients.service.js';
@@ -8,8 +8,10 @@ import { createCutFromAppointment } from '../cuts/cuts.service.js';
 import { calculateDiscountAmount, resolveEligibleDiscount } from '../discounts/discounts.service.js';
 import { getBusinessSettings } from '../business-settings/business-settings.service.js';
 import { sendEmail } from '../../lib/notifications/emailProvider.js';
-import { isSlotHeld, listHeldSlotTimes, offerFreedSlot } from '../waitlist/waitlist.service.js';
+import { listHeldSlotTimes, offerFreedSlot } from '../waitlist/waitlist.service.js';
 import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
+import { businessDateTime, dayOfWeekOf, formatBusinessDateLong } from '../../utils/businessTime.js';
+import { gridTimes, overlaps, toInterval, MINUTE_MS, type Interval } from './appointments.slots.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type {
   CreateAppointmentInput,
@@ -27,39 +29,12 @@ const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const CODE_LENGTH = 6;
 const MAX_CODE_ATTEMPTS = 5;
 
-const DAY_OF_WEEK_BY_JS_INDEX: DayOfWeek[] = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-
 function generateCode(): string {
   let code = '';
   for (let i = 0; i < CODE_LENGTH; i += 1) {
     code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
   }
   return code;
-}
-
-// La barberia opera en horario de Argentina (UTC-3, sin horario de verano).
-// new Date(`${date}T${time}:00`) sin sufijo de zona horaria se interpreta en
-// la zona horaria LOCAL DEL PROCESO de Node, no en la del negocio - en dev
-// (Windows con reloj en Argentina) ambas coinciden por casualidad, pero en
-// produccion (Render/Docker corren en UTC) el turno terminaba guardado 3hs
-// antes de lo pedido (12:30 quedaba reservado a las 9:30). Fijar el offset
-// explicitamente hace que el resultado no dependa de en que zona horaria
-// corre el servidor.
-const BUSINESS_UTC_OFFSET = '-03:00';
-
-function combineDateTime(date: string, time: string): Date {
-  return new Date(`${date}T${time}:00${BUSINESS_UTC_OFFSET}`);
-}
-
-function toMinutes(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number);
-  return hours * 60 + minutes;
-}
-
-function toTimeString(minutes: number): string {
-  const hours = Math.floor(minutes / 60).toString().padStart(2, '0');
-  const mins = (minutes % 60).toString().padStart(2, '0');
-  return `${hours}:${mins}`;
 }
 
 function isUniqueConstraintError(
@@ -79,18 +54,8 @@ interface AppointmentForNotification {
 
 const REMINDER_LEAD_MS = 6 * 60 * 60 * 1000;
 
-function formatAppointmentDate(scheduledAt: Date): string {
-  return scheduledAt.toLocaleString('es-AR', {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 function confirmationEmailHtml(appointment: AppointmentForNotification, businessName: string): string {
-  const fecha = formatAppointmentDate(appointment.scheduledAt);
+  const fecha = formatBusinessDateLong(appointment.scheduledAt);
   return `
     <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
       <h2>${businessName}</h2>
@@ -234,12 +199,63 @@ export async function deleteWorkSchedule(id: string) {
 
 // --- Disponibilidad ---
 
-// excludeHeld: la disponibilidad PUBLICA oculta los huecos reservados para quien
-// recibio un aviso de lista de espera (ver waitlist.service.ts isSlotHeld).
-export async function getAvailableSlots(barberoId: string, date: string, opts: { excludeHeld?: boolean } = {}) {
+const SLOT_TAKEN = 'Ese horario ya no esta disponible, elegi otro';
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+// Turnos activos del barbero que pueden tocar [from, to). Se mira un dia hacia
+// atras para incluir el que empezo antes y todavia no termino.
+async function busyIntervals(db: Db, barberoId: string, from: Date, to: Date, excludeId?: string): Promise<Interval[]> {
+  const appointments = await db.appointment.findMany({
+    where: {
+      barberoId,
+      scheduledAt: { gt: new Date(from.getTime() - DAY_MS), lt: to },
+      status: { not: 'CANCELLED' },
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+    },
+    select: { scheduledAt: true, durationMinutes: true },
+  });
+  return appointments.map((a) => toInterval(a.scheduledAt, a.durationMinutes));
+}
+
+// Huecos ofrecidos por un aviso de lista de espera todavia vigente.
+async function heldIntervals(barberoId: string, from: Date, to: Date, slotMinutes: number): Promise<Interval[]> {
+  const held = await listHeldSlotTimes(barberoId, new Date(from.getTime() - DAY_MS), to);
+  return [...held].map((time) => toInterval(new Date(time), slotMinutes));
+}
+
+interface WantedSlot {
+  barberoId: string;
+  scheduledAt: Date;
+  durationMinutes: number;
+  /** Turno que se esta moviendo o reactivando: no choca consigo mismo. */
+  excludeId?: string;
+}
+
+async function assertSlotFree(db: Db, slot: WantedSlot) {
+  const wanted = toInterval(slot.scheduledAt, slot.durationMinutes);
+  const busy = await busyIntervals(db, slot.barberoId, slot.scheduledAt, new Date(wanted.end), slot.excludeId);
+  if (busy.some((interval) => overlaps(interval, wanted))) {
+    throw new ConflictError(SLOT_TAKEN);
+  }
+}
+
+// Ejecuta write con la agenda del barbero bloqueada y el horario verificado. El
+// indice unico de la base solo evita dos turnos a la MISMA hora; sin el bloqueo,
+// dos reservas simultaneas a las 10:00 y 10:10 pasarian las dos el chequeo.
+function withFreeSlot<T>(slot: WantedSlot, write: (tx: Db) => Promise<T>): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${slot.barberoId}))`;
+    await assertSlotFree(tx, slot);
+    return write(tx);
+  });
+}
+
+// Disponibilidad PUBLICA: solo horarios futuros, sin los huecos reservados para
+// quien recibio un aviso de lista de espera. El panel arma la suya en pantalla.
+export async function getAvailableSlots(barberoId: string, date: string) {
   await getBarbero(barberoId);
 
-  const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${date}T00:00:00`).getDay()];
+  const dayOfWeek = dayOfWeekOf(date);
   const schedule = await prisma.workSchedule.findUnique({
     where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
@@ -248,39 +264,19 @@ export async function getAvailableSlots(barberoId: string, date: string, opts: {
   }
 
   const settings = await getOrCreateSettings();
-  const dayStart = combineDateTime(date, '00:00');
-  const dayEnd = combineDateTime(date, '23:59');
+  const dayStart = businessDateTime(date, '00:00');
+  const dayEnd = businessDateTime(date, '23:59');
 
-  const existing = await prisma.appointment.findMany({
-    where: {
-      barberoId,
-      scheduledAt: { gte: dayStart, lte: dayEnd },
-      status: { not: 'CANCELLED' },
-    },
-    select: { scheduledAt: true },
+  const busy = [
+    ...(await busyIntervals(prisma, barberoId, dayStart, dayEnd)),
+    ...(await heldIntervals(barberoId, dayStart, dayEnd, settings.slotMinutes)),
+  ];
+  const now = Date.now();
+
+  return gridTimes(schedule.startTime, schedule.endTime, settings.slotMinutes).filter((time) => {
+    const slot = toInterval(businessDateTime(date, time), settings.slotMinutes);
+    return slot.start > now && !busy.some((interval) => overlaps(interval, slot));
   });
-  const takenTimes = new Set(existing.map((appointment) => appointment.scheduledAt.getTime()));
-  if (opts.excludeHeld) {
-    for (const held of await listHeldSlotTimes(barberoId, dayStart, dayEnd)) {
-      takenTimes.add(held);
-    }
-  }
-
-  const slots: string[] = [];
-  const scheduleEnd = toMinutes(schedule.endTime);
-  for (
-    let minutes = toMinutes(schedule.startTime);
-    minutes + settings.slotMinutes <= scheduleEnd;
-    minutes += settings.slotMinutes
-  ) {
-    const time = toTimeString(minutes);
-    const slotDate = combineDateTime(date, time);
-    if (!takenTimes.has(slotDate.getTime())) {
-      slots.push(time);
-    }
-  }
-
-  return slots;
 }
 
 // --- Turnos ---
@@ -385,13 +381,16 @@ async function applyDiscountCode(
 
 // Validaciones compartidas por la reserva publica y la carga desde el panel:
 // barbero activo, tipo de corte vigente, horario dentro de la disponibilidad y
-// sin choque con otro turno.
+// sin choque. Este chequeo corta antes de dar de alta al cliente; el definitivo
+// se repite al guardar, con la agenda bloqueada (ver withFreeSlot).
+// publicRules: la reserva web solo toma horarios futuros de la grilla que se
+// ofrece; el equipo puede cargar un turno que ya empezo o fuera de grilla.
 async function validateSlot(
   barberoId: string,
   tipoCorteId: string,
   date: string,
   time: string,
-  opts: { ignoreHold?: boolean } = {}
+  opts: { ignoreHold?: boolean; publicRules?: boolean } = {}
 ) {
   await getBarbero(barberoId);
 
@@ -400,7 +399,7 @@ async function validateSlot(
     throw new NotFoundError('Tipo de corte no encontrado');
   }
 
-  const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${date}T00:00:00`).getDay()];
+  const dayOfWeek = dayOfWeekOf(date);
   const schedule = await prisma.workSchedule.findUnique({
     where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
@@ -408,23 +407,27 @@ async function validateSlot(
     throw new ConflictError('El horario elegido esta fuera de la disponibilidad del barbero');
   }
 
-  const scheduledAt = combineDateTime(date, time);
+  const scheduledAt = businessDateTime(date, time);
   const settings = await getOrCreateSettings();
 
-  // Chequeo rapido para devolver un error claro antes de intentar el insert; la
-  // garantia real contra reservas duplicadas es el constraint unico
-  // [barberoId, scheduledAt] en la base (ver el catch de P2002 en
-  // insertAppointment), que es atomico entre requests concurrentes.
-  const clashing = await prisma.appointment.findFirst({
-    where: { barberoId, scheduledAt, status: { not: 'CANCELLED' } },
-  });
-  if (clashing) {
-    throw new ConflictError('Ese horario ya no esta disponible, elegi otro');
+  if (opts.publicRules && scheduledAt.getTime() <= Date.now()) {
+    throw new ConflictError('Ese horario ya paso, elegi otro');
   }
-  // Reservado para alguien de la lista de espera que recibio el aviso.
-  if (!opts.ignoreHold && (await isSlotHeld(barberoId, scheduledAt))) {
-    throw new ConflictError('Ese horario ya no esta disponible, elegi otro');
+  if (!opts.ignoreHold) {
+    if (
+      opts.publicRules &&
+      !gridTimes(schedule.startTime, schedule.endTime, settings.slotMinutes).includes(time)
+    ) {
+      throw new ConflictError(SLOT_TAKEN);
+    }
+    const wanted = toInterval(scheduledAt, settings.slotMinutes);
+    const held = await heldIntervals(barberoId, scheduledAt, new Date(wanted.end), settings.slotMinutes);
+    if (held.some((interval) => overlaps(interval, wanted))) {
+      throw new ConflictError(SLOT_TAKEN);
+    }
   }
+
+  await assertSlotFree(prisma, { barberoId, scheduledAt, durationMinutes: settings.slotMinutes });
 
   return { scheduledAt, slotMinutes: settings.slotMinutes };
 }
@@ -441,20 +444,24 @@ async function insertAppointment(params: {
   let appointment = null;
   for (let attempt = 1; attempt <= MAX_CODE_ATTEMPTS && !appointment; attempt += 1) {
     try {
-      appointment = await prisma.appointment.create({
-        data: {
-          tenantId: getTenantId(),
-          code: generateCode(),
-          clientId: params.clientId,
-          barberoId: params.barberoId,
-          tipoCorteId: params.tipoCorteId,
-          notes: params.notes || undefined,
-          scheduledAt: params.scheduledAt,
-          durationMinutes: params.slotMinutes,
-          status: params.status,
-        },
-        include: APPOINTMENT_INCLUDE,
-      });
+      appointment = await withFreeSlot(
+        { barberoId: params.barberoId, scheduledAt: params.scheduledAt, durationMinutes: params.slotMinutes },
+        (tx) =>
+          tx.appointment.create({
+            data: {
+              tenantId: getTenantId(),
+              code: generateCode(),
+              clientId: params.clientId,
+              barberoId: params.barberoId,
+              tipoCorteId: params.tipoCorteId,
+              notes: params.notes || undefined,
+              scheduledAt: params.scheduledAt,
+              durationMinutes: params.slotMinutes,
+              status: params.status,
+            },
+            include: APPOINTMENT_INCLUDE,
+          })
+      );
     } catch (error) {
       if (!isUniqueConstraintError(error)) {
         throw error;
@@ -463,7 +470,7 @@ async function insertAppointment(params: {
       if (!target.includes('code')) {
         // Choco el constraint [barberoId, scheduledAt]: alguien reservo ese
         // horario en el instante entre el chequeo previo y este insert.
-        throw new ConflictError('Ese horario ya no esta disponible, elegi otro');
+        throw new ConflictError(SLOT_TAKEN);
       }
       if (attempt === MAX_CODE_ATTEMPTS) {
         throw new ConflictError('No se pudo generar un codigo de turno unico, intenta de nuevo');
@@ -485,7 +492,7 @@ export async function createAppointment(input: CreateAppointmentInput, opts: { i
     input.tipoCorteId,
     input.date,
     input.time,
-    opts
+    { ...opts, publicRules: true }
   );
 
   const client = await findOrCreateClientByPhone({
@@ -603,6 +610,14 @@ export async function updateAppointmentStatus(
   const appointment = await getOwnedAppointment(id, user);
   let changedTipoCorte = false;
 
+  // Reactivar un turno cancelado: el horario puede estar tomado. Se verifica
+  // antes de cobrar para no dejar un corte hecho con el turno rechazado.
+  const slot: WantedSlot = { ...freedSlotOf(appointment), excludeId: appointment.id };
+  const reactivating = appointment.status === 'CANCELLED' && input.status !== 'CANCELLED';
+  if (reactivating) {
+    await assertSlotFree(prisma, slot);
+  }
+
   if (input.tipoCorteId && input.tipoCorteId !== appointment.tipoCorteId) {
     const tipoCorte = await prisma.parameterItem.findUnique({ where: { id: input.tipoCorteId } });
     if (!tipoCorte || tipoCorte.deletedAt || !tipoCorte.active) {
@@ -645,11 +660,13 @@ export async function updateAppointmentStatus(
 
   let updated;
   try {
-    updated = await prisma.appointment.update({
-      where: { id: appointment.id },
-      data: { status: input.status as AppointmentStatus },
-      include: APPOINTMENT_INCLUDE,
-    });
+    const save = (db: Db) =>
+      db.appointment.update({
+        where: { id: appointment.id },
+        data: { status: input.status as AppointmentStatus },
+        include: APPOINTMENT_INCLUDE,
+      });
+    updated = await (reactivating ? withFreeSlot(slot, save) : save(prisma));
   } catch (error) {
     // Reactivar un turno cancelado cuyo horario ya tomo otra persona.
     if (isUniqueConstraintError(error)) {
@@ -707,7 +724,7 @@ export async function rescheduleAppointment(
     await getBarbero(barberoId);
   }
 
-  const dayOfWeek = DAY_OF_WEEK_BY_JS_INDEX[new Date(`${input.date}T00:00:00`).getDay()];
+  const dayOfWeek = dayOfWeekOf(input.date);
   const schedule = await prisma.workSchedule.findUnique({
     where: { barberoId_dayOfWeek: { barberoId, dayOfWeek } },
   });
@@ -715,18 +732,22 @@ export async function rescheduleAppointment(
     throw new ConflictError('El horario elegido esta fuera de la disponibilidad del barbero');
   }
 
-  const scheduledAt = combineDateTime(input.date, input.time);
+  const scheduledAt = businessDateTime(input.date, input.time);
 
   let updated;
   try {
-    updated = await prisma.appointment.update({
-      where: { id: appointment.id },
-      data: { scheduledAt, barberoId, status: 'PENDING' },
-      include: APPOINTMENT_INCLUDE,
-    });
+    updated = await withFreeSlot(
+      { barberoId, scheduledAt, durationMinutes: appointment.durationMinutes, excludeId: appointment.id },
+      (tx) =>
+        tx.appointment.update({
+          where: { id: appointment.id },
+          data: { scheduledAt, barberoId, status: 'PENDING' },
+          include: APPOINTMENT_INCLUDE,
+        })
+    );
   } catch (error) {
     if (isUniqueConstraintError(error)) {
-      throw new ConflictError('Ese horario ya no esta disponible, elegi otro');
+      throw new ConflictError(SLOT_TAKEN);
     }
     throw error;
   }

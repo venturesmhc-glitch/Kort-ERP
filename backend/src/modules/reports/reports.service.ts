@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import { prisma } from '../../lib/prisma.js';
+import { businessDayFilter, businessDayKey } from '../../utils/businessTime.js';
 import type { DateRangeQuery, StockReportQuery, VentasCortesQuery } from './reports.schema.js';
 import {
   applyExcelBranding,
@@ -19,10 +20,6 @@ export const currencyFormatter = new Intl.NumberFormat('es-AR', {
   currency: 'ARS',
   maximumFractionDigits: 0,
 });
-
-function parseLocalDate(iso: string, endOfDay = false) {
-  return new Date(`${iso}T${endOfDay ? '23:59:59.999' : '00:00:00'}`);
-}
 
 export function renderPdf(draw: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -157,10 +154,7 @@ export async function buildContableExcel(query: DateRangeQuery) {
   const [entries, branding] = await Promise.all([
     prisma.treasuryEntry.findMany({
       where: {
-        entryDate: {
-          gte: query.dateFrom ? parseLocalDate(query.dateFrom) : undefined,
-          lte: query.dateTo ? parseLocalDate(query.dateTo, true) : undefined,
-        },
+        entryDate: businessDayFilter(query.dateFrom, query.dateTo),
       },
       include: { category: { select: { name: true } } },
       orderBy: { entryDate: 'asc' },
@@ -184,7 +178,7 @@ export async function buildContableExcel(query: DateRangeQuery) {
   for (const entry of entries) {
     saldo += entry.type === 'INCOME' ? entry.amount : -entry.amount;
     sheet.addRow({
-      fecha: entry.entryDate.toISOString().slice(0, 10),
+      fecha: businessDayKey(entry.entryDate),
       tipo: entry.type === 'INCOME' ? 'Ingreso' : 'Egreso',
       categoria: entry.category.name,
       concepto: entry.description ?? '-',
@@ -209,15 +203,14 @@ const VENTAS_CORTES_PDF_COLUMNS: PdfTableColumn[] = [
 ];
 
 export async function buildVentasCortesPdf(query: VentasCortesQuery) {
-  const from = query.dateFrom ? parseLocalDate(query.dateFrom) : undefined;
-  const to = query.dateTo ? parseLocalDate(query.dateTo, true) : undefined;
+  const period = businessDayFilter(query.dateFrom, query.dateTo);
 
   const [sales, cuts, branding] = await Promise.all([
     prisma.sale.findMany({
-      where: { createdAt: { gte: from, lte: to }, sellerId: query.barberoId },
+      where: { createdAt: period, sellerId: query.barberoId },
     }),
     prisma.cut.findMany({
-      where: { cutAt: { gte: from, lte: to }, barberoId: query.barberoId },
+      where: { cutAt: period, barberoId: query.barberoId },
       include: { barbero: { select: { firstName: true, lastName: true } } },
     }),
     loadReportBranding(),

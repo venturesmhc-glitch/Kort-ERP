@@ -132,13 +132,11 @@ stock al momento de la compra (antes o después del turno).
 
 ## 7. Contexto comercial (resumen, para no perder de vista el alcance)
 
-- **Plan Kort ERP:** USD 800, pago único por implementación (1 barbería/local), incluye
-  30 días de mantenimiento inicial y capacitación.
+- **Planes (suscripción mensual por barbería/local):** Básico $30.000/mes e Integral
+  $50.000/mes. No hay pago único por implementación.
 - **No incluido por defecto:** hosting, dominio, base de datos, WhatsApp Business API,
   correo transaccional, pasarelas de pago, facturación electrónica, hardware — todo a
   cargo del cliente salvo que se contrate expresamente.
-- **Mantenimiento posterior opcional:** Básico USD 60/mes (hasta 2 ajustes menores),
-  Integral USD 80/mes (hasta 5 ajustes menores + prioridad).
 - **Licencia:** se otorga uso del sistema implementado, no propiedad intelectual del
   código ni derecho de reventa, salvo acuerdo escrito.
 - Cualquier funcionalidad, integración o cambio de flujo no contemplado en este

@@ -1,8 +1,10 @@
 import ExcelJS from 'exceljs';
 import type { BusinessSettings } from '@kort/shared';
+import { BUSINESS_TIMEZONE } from '../../utils/businessTime.js';
 import { getBusinessSettings } from '../business-settings/business-settings.service.js';
 
 const dateTimeFormatter = new Intl.DateTimeFormat('es-AR', {
+  timeZone: BUSINESS_TIMEZONE,
   dateStyle: 'short',
   timeStyle: 'short',
 });

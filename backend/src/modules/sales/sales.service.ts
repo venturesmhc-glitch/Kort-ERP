@@ -9,6 +9,7 @@ import { TreasuryService } from '../treasury/treasury.service.js';
 import { calculateDiscountAmount, incrementUsesCount, resolveEligibleDiscount } from '../discounts/discounts.service.js';
 import { recordClientActivity } from '../loyalty/loyalty.service.js';
 import { paginationSkipTake, toPaginated } from '../../utils/pagination.js';
+import { businessDayFilter } from '../../utils/businessTime.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type { CreateSaleInput, ListSalesQuery } from './sales.schema.js';
 
@@ -103,9 +104,7 @@ export async function createSale(input: CreateSaleInput, user: AuthUser) {
       include: SALE_INCLUDE,
     });
 
-    for (const item of itemsWithPrice) {
-      await StockService.decreaseStock(item.articleId, item.quantity, `Venta ${created.id}`, tx);
-    }
+    await StockService.decreaseStockForItems(itemsWithPrice, `Venta ${created.id}`, tx);
 
     if (discount) {
       await incrementUsesCount(tx, discount.id, discount.maxUses);
@@ -127,10 +126,7 @@ export async function listSales(filters: ListSalesQuery) {
   const where: Prisma.SaleWhereInput = {
     sellerId: filters.sellerId,
     items: filters.articleId ? { some: { articleId: filters.articleId } } : undefined,
-    createdAt: {
-      gte: filters.dateFrom ? new Date(`${filters.dateFrom}T00:00:00`) : undefined,
-      lte: filters.dateTo ? new Date(`${filters.dateTo}T23:59:59.999`) : undefined,
-    },
+    createdAt: businessDayFilter(filters.dateFrom, filters.dateTo),
   };
 
   const [items, total] = await Promise.all([

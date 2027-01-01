@@ -5,10 +5,9 @@ import {
   type VentaItemFormValues,
   type ClienteVentaFormValues,
 } from './ventas.schema';
-import { listPublicArticulosRequest } from '../articulos/articulos.api';
+import { listArticulosRequest } from '../articulos/articulos.api';
 import type { Articulo } from '../articulos/articulos.types';
-import { listClientsRequest } from '../clients/clients.api';
-import type { Client } from '../clients/clients.types';
+import { ClientPicker, type ClientSelection } from '../clients/ClientPicker';
 import { formatCurrency } from '../../lib/format';
 import type { CrearVentaInput, CrearVentaItemInput } from './ventas.api';
 import { validateDiscountRequest, type ValidateDiscountResult } from '../discounts/discounts.api';
@@ -25,12 +24,9 @@ interface VentaFormProps {
   onCancel: () => void;
 }
 
-type ClienteModo = 'ninguno' | 'existente' | 'nuevo';
-
 export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
   const toast = useToast();
   const [articulos, setArticulos] = useState<Articulo[]>([]);
-  const [clients, setClients] = useState<Client[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [itemValues, setItemValues] = useState<VentaItemFormValues>({
     articuloId: '',
@@ -38,13 +34,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
     cantidad: 1,
     precioUnitario: 0,
   });
-  const [clienteModo, setClienteModo] = useState<ClienteModo>('ninguno');
-  const [clienteId, setClienteId] = useState('');
-  const [clienteNuevo, setClienteNuevo] = useState<ClienteVentaFormValues>({
-    firstName: '',
-    lastName: '',
-    phone: '',
-  });
+  const [cliente, setCliente] = useState<ClientSelection | null>(null);
   const [itemIssues, setItemIssues] = useState<FieldIssue[] | undefined>(undefined);
   const [clienteIssues, setClienteIssues] = useState<FieldIssue[] | undefined>(undefined);
   const [saving, setSaving] = useState(false);
@@ -53,7 +43,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
   const [checkingDiscount, setCheckingDiscount] = useState(false);
 
   useEffect(() => {
-    listPublicArticulosRequest().then((items) => {
+    listArticulosRequest().then((items) => {
       const disponibles = items.filter((item) => item.stock > 0);
       setArticulos(disponibles);
       const first = disponibles[0];
@@ -66,9 +56,6 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
         }));
       }
     });
-    listClientsRequest()
-      .then(setClients)
-      .catch(() => setClients([]));
   }, []);
 
   const articuloSeleccionado = articulos.find((a) => a.id === itemValues.articuloId);
@@ -143,17 +130,13 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
     }
 
     let clienteNuevoPayload: ClienteVentaFormValues | undefined;
-    if (clienteModo === 'nuevo') {
-      const parsedCliente = clienteVentaFormSchema.safeParse(clienteNuevo);
+    if (cliente && !cliente.id) {
+      const parsedCliente = clienteVentaFormSchema.safeParse(cliente);
       if (!parsedCliente.success) {
         setClienteIssues(parsedCliente.error.issues);
         return;
       }
       clienteNuevoPayload = parsedCliente.data;
-    }
-    if (clienteModo === 'existente' && !clienteId) {
-      toast.error('Seleccioná un cliente');
-      return;
     }
 
     setSaving(true);
@@ -164,7 +147,7 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
           cantidad,
           precioUnitario,
         })),
-        clienteId: clienteModo === 'existente' ? clienteId : undefined,
+        clienteId: cliente?.id,
         clienteNuevo: clienteNuevoPayload,
         discountCode: discountCode.trim() || undefined,
       });
@@ -296,58 +279,8 @@ export function VentaForm({ onSubmit, onCancel }: VentaFormProps) {
       </p>
 
       <h3>Cliente (opcional)</h3>
-      <label htmlFor="clienteModo">Asociar cliente</label>
-      <select id="clienteModo" value={clienteModo} onChange={(e) => setClienteModo(e.target.value as ClienteModo)}>
-        <option value="ninguno">Venta de mostrador (sin cliente)</option>
-        <option value="existente">Cliente existente</option>
-        <option value="nuevo">Cliente nuevo (por teléfono)</option>
-      </select>
-
-      {clienteModo === 'existente' && (
-        <>
-          <label htmlFor="clienteExistente">Cliente</label>
-          <select id="clienteExistente" value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
-            <option value="">Seleccionar...</option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.firstName} {client.lastName} · {client.phone}
-              </option>
-            ))}
-          </select>
-        </>
-      )}
-
-      {clienteModo === 'nuevo' && (
-        <>
-          <label htmlFor="clienteNombre">Nombre</label>
-          <input
-            id="clienteNombre"
-            value={clienteNuevo.firstName}
-            onChange={(e) => setClienteNuevo((prev) => ({ ...prev, firstName: e.target.value }))}
-          />
-          {getFieldError(clienteIssues, 'firstName') && (
-            <p className="form-error">{getFieldError(clienteIssues, 'firstName')}</p>
-          )}
-          <label htmlFor="clienteApellido">Apellido</label>
-          <input
-            id="clienteApellido"
-            value={clienteNuevo.lastName}
-            onChange={(e) => setClienteNuevo((prev) => ({ ...prev, lastName: e.target.value }))}
-          />
-          {getFieldError(clienteIssues, 'lastName') && (
-            <p className="form-error">{getFieldError(clienteIssues, 'lastName')}</p>
-          )}
-          <label htmlFor="clienteTelefono">Teléfono</label>
-          <input
-            id="clienteTelefono"
-            value={clienteNuevo.phone}
-            onChange={(e) => setClienteNuevo((prev) => ({ ...prev, phone: e.target.value }))}
-          />
-          {getFieldError(clienteIssues, 'phone') && (
-            <p className="form-error">{getFieldError(clienteIssues, 'phone')}</p>
-          )}
-        </>
-      )}
+      <ClientPicker value={cliente} onChange={setCliente} />
+      {clienteIssues && <p className="form-error">{clienteIssues[0]?.message}</p>}
 
       <div className="client-form-actions">
         <button type="button" onClick={onCancel} disabled={saving}>

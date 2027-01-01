@@ -1,4 +1,5 @@
 import cron from 'node-cron';
+import { BUSINESS_TIMEZONE } from '../../utils/businessTime.js';
 import { prisma, prismaUnscoped } from '../../lib/prisma.js';
 import { getTenantId, runWithTenant } from '../../lib/tenantContext.js';
 import { env } from '../../config/env.js';
@@ -190,7 +191,7 @@ export function startClientMessageScheduler(): void {
       .finally(() => {
         sweepRunning = false;
       });
-  });
+  }, { timezone: BUSINESS_TIMEZONE });
 
   console.log('[RetentionService] Scheduler de mensajes de clientes iniciado (cada 5 min + barrido diario 10am)');
 }

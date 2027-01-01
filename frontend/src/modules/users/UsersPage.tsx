@@ -11,11 +11,15 @@ import type { UserFormValues } from './users.schema';
 import { EmptyState, ErrorState, PageSkeleton, toErrorMessage } from '../../components/AsyncState';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/toast/ToastProvider';
+import { useAuth } from '../auth/AuthContext';
 import { useConfirm } from '../../components/confirm/ConfirmProvider';
 
 export function UsersPage() {
   const toast = useToast();
   const confirmAction = useConfirm();
+  const { user: currentUser } = useAuth();
+  // Una cuenta Dev solo la modifica otro Dev (el backend lo exige igual).
+  const canManage = (target: AppUser) => target.role !== 'DEV' || currentUser?.role === 'DEV';
   const [users, setUsers] = useState<AppUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,10 +138,12 @@ export function UsersPage() {
                     </StatusBadge>
                   </td>
                   <td className="data-table-actions" data-label="">
-                    <button type="button" onClick={() => setEditingUser(user)}>
-                      Editar
-                    </button>
-                    {user.active && (
+                    {canManage(user) && (
+                      <button type="button" onClick={() => setEditingUser(user)}>
+                        Editar
+                      </button>
+                    )}
+                    {user.active && canManage(user) && (
                       <button type="button" onClick={() => handleDelete(user.id)}>
                         Desactivar
                       </button>

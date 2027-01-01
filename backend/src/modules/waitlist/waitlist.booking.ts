@@ -1,7 +1,7 @@
 import { prisma } from '../../lib/prisma.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
 import { createAppointment } from '../appointments/appointments.service.js';
-import { toBusinessDateTime } from './waitlist.matching.js';
+import { toBusinessDateTime } from '../../utils/businessTime.js';
 
 const OFFER_GONE = 'Este aviso ya no esta vigente';
 

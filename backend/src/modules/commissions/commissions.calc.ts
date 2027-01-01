@@ -95,13 +95,3 @@ export function calculateLiquidation(
     saleCommissions,
   };
 }
-
-// Dia "YYYY-MM-DD" -> instante, en hora de Argentina (UTC-3, sin DST) sin
-// depender de la zona del proceso (en produccion corre en UTC).
-export function businessDayStart(day: string): Date {
-  return new Date(`${day}T00:00:00-03:00`);
-}
-
-export function businessDayEnd(day: string): Date {
-  return new Date(`${day}T23:59:59.999-03:00`);
-}

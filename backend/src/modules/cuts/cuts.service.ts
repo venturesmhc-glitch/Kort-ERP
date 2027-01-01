@@ -9,6 +9,7 @@ import { calculateCorteDiscountAmount, incrementUsesCount } from '../discounts/d
 import { recordClientActivity } from '../loyalty/loyalty.service.js';
 import { scheduleReviewRequest } from '../notifications/clientMessages.service.js';
 import type { AuthUser } from '../../middleware/auth.js';
+import { businessDateTime } from '../../utils/businessTime.js';
 import { toDateFilter, type DateRangeQuery } from '../../utils/dateRange.js';
 import type { CreateCutInput } from './cuts.schema.js';
 import { normalizeTip, type TipInput } from './cuts.tip.js';
@@ -51,7 +52,7 @@ export async function createCut(input: CreateCutInput, user: AuthUser) {
         })
       : null;
 
-  const cutAt = input.cutAt ? new Date(`${input.cutAt}T12:00:00`) : new Date();
+  const cutAt = input.cutAt ? businessDateTime(input.cutAt, '12:00') : new Date();
 
   try {
     const cut = await prisma.$transaction(async (tx) => {

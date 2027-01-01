@@ -48,15 +48,14 @@ function toMovimiento(dto: MovementDto): MovimientoStock {
   };
 }
 
-// Gestion (Encargado/Dev): listado completo del panel de Articulos y Stock.
+// Panel (Encargado/Dev): Articulos y Stock, y el selector de articulo en Ventas.
 export async function listArticulosRequest(): Promise<Articulo[]> {
   const dtos = await apiRequest<ArticleDto[]>('/articles');
   return dtos.map(toArticulo);
 }
 
-// Catalogo de lectura publica (sin auth): tienda de la landing y el selector de
-// articulo en Ventas (que en el panel admin es accesible a los 3 roles, a
-// diferencia de la gestion de Articulos/Stock que es solo Encargado/Dev).
+// Catalogo de lectura publica (sin auth) para la tienda de la landing. No sirve en
+// el panel: la ruta necesita el slug del negocio en la URL.
 export async function listPublicArticulosRequest(): Promise<Articulo[]> {
   const dtos = await apiRequest<ArticleDto[]>('/public/articles', { auth: false });
   return dtos.map(toArticulo);

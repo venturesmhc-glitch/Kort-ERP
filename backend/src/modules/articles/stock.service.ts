@@ -21,20 +21,22 @@ async function applyMovement(
   }
 
   const run = async (tx: Db) => {
-    const article = await tx.article.findUnique({ where: { id: articleId } });
-    if (!article) {
+    // La base hace la cuenta (stock = stock - n) y verifica que alcance en la
+    // misma sentencia. Leer el stock y despues escribir el resultado perdia
+    // unidades cuando dos ventas se cruzaban.
+    const { count } = await tx.article.updateMany({
+      where: { id: articleId, ...(type === 'OUT' ? { stock: { gte: quantity } } : {}) },
+      data: { stock: type === 'IN' ? { increment: quantity } : { decrement: quantity } },
+    });
+    const updated = await tx.article.findUnique({ where: { id: articleId } });
+    if (!updated) {
       throw new NotFoundError('Articulo no encontrado');
     }
-
-    const nextStock = type === 'IN' ? article.stock + quantity : article.stock - quantity;
-    if (nextStock < 0) {
+    if (count === 0) {
       throw new ConflictError('Stock insuficiente para este egreso');
     }
-
-    const updated = await tx.article.update({
-      where: { id: articleId },
-      data: { stock: nextStock },
-    });
+    const nextStock = updated.stock;
+    const previousStock = type === 'IN' ? nextStock - quantity : nextStock + quantity;
     await tx.stockMovement.create({
       data: { tenantId: getTenantId(), articleId, type, quantity, reason },
     });
@@ -48,7 +50,7 @@ async function applyMovement(
       await PurchaseOrdersService.syncDraftForArticle(articleId, tx);
       // Alerta avanzada: si el egreso hizo cruzar el articulo a stock critico,
       // se deja el evento para el aviso por email (se envia despues del commit).
-      if (crossedToCritical(article, nextStock)) {
+      if (crossedToCritical({ stock: previousStock, stockCritico: updated.stockCritico }, nextStock)) {
         await tx.stockAlertEvent.create({
           data: { tenantId: getTenantId(), articleId, stock: nextStock },
         });
@@ -72,6 +74,14 @@ async function applyMovement(
 export const StockService = {
   decreaseStock(articleId: string, quantity: number, reason?: string, tx?: Db) {
     return applyMovement(articleId, 'OUT', quantity, reason, tx ?? prisma);
+  },
+  // Varios articulos en la misma transaccion, siempre en el mismo orden: si dos
+  // ventas bloquearan A-B y B-A se trabarian entre si y una fallaria.
+  async decreaseStockForItems(items: { articleId: string; quantity: number }[], reason: string, tx: Db) {
+    const ordered = [...items].sort((a, b) => a.articleId.localeCompare(b.articleId));
+    for (const item of ordered) {
+      await applyMovement(item.articleId, 'OUT', item.quantity, reason, tx);
+    }
   },
   increaseStock(articleId: string, quantity: number, reason?: string, tx?: Db) {
     return applyMovement(articleId, 'IN', quantity, reason, tx ?? prisma);

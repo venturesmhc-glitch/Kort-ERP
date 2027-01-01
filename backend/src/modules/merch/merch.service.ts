@@ -65,9 +65,7 @@ export async function createMerchOrder(input: CheckoutInput) {
       include: MERCH_SALE_INCLUDE,
     });
 
-    for (const item of itemsWithPrice) {
-      await StockService.decreaseStock(item.articleId, item.quantity, `Pedido merch ${sale.id}`, tx);
-    }
+    await StockService.decreaseStockForItems(itemsWithPrice, `Pedido merch ${sale.id}`, tx);
 
     return sale;
   });

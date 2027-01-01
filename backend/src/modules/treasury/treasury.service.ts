@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma, type Db } from '../../lib/prisma.js';
 import { getTenantId } from '../../lib/tenantContext.js';
 import { ConflictError, NotFoundError } from '../../utils/errors.js';
+import { businessDayFilter, businessDayKey, businessDayStart, reportRange } from '../../utils/businessTime.js';
 import type { AuthUser } from '../../middleware/auth.js';
 import type {
   CreateTreasuryEntryInput,
@@ -14,10 +15,6 @@ const ENTRY_INCLUDE = {
   cut: { select: { id: true } },
   sale: { select: { id: true } },
 } satisfies Prisma.TreasuryEntryInclude;
-
-function parseLocalDate(iso: string, endOfDay = false) {
-  return new Date(`${iso}T${endOfDay ? '23:59:59.999' : '00:00:00'}`);
-}
 
 async function assertCategoryMatchesType(categoryId: string, type: 'INCOME' | 'EXPENSE') {
   const category = await prisma.parameterItem.findUnique({
@@ -49,7 +46,7 @@ export async function createEntry(input: CreateTreasuryEntryInput, user: AuthUse
       categoryId: input.categoryId,
       amount: input.amount,
       description: input.description,
-      entryDate: parseLocalDate(input.entryDate),
+      entryDate: businessDayStart(input.entryDate),
       source: 'MANUAL',
       createdByUserId: user.id,
     },
@@ -63,10 +60,7 @@ export function listEntries(filters: ListTreasuryEntriesQuery) {
       type: filters.type,
       categoryId: filters.categoryId,
       source: filters.source,
-      entryDate: {
-        gte: filters.dateFrom ? parseLocalDate(filters.dateFrom) : undefined,
-        lte: filters.dateTo ? parseLocalDate(filters.dateTo, true) : undefined,
-      },
+      entryDate: businessDayFilter(filters.dateFrom, filters.dateTo),
     },
     include: ENTRY_INCLUDE,
     orderBy: { entryDate: 'desc' },
@@ -84,21 +78,6 @@ export async function deleteEntry(id: string) {
   await prisma.treasuryEntry.delete({ where: { id } });
 }
 
-function defaultRange(query: TreasurySummaryQuery) {
-  const now = new Date();
-  const from = query.dateFrom
-    ? parseLocalDate(query.dateFrom)
-    : new Date(now.getFullYear(), now.getMonth(), 1);
-  const to = query.dateTo ? parseLocalDate(query.dateTo, true) : now;
-  return { from, to };
-}
-
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate()
-  ).padStart(2, '0')}`;
-}
-
 /**
  * Punto de equilibrio aproximado: no separamos precio/costo a nivel
  * articulo/corte, asi que el margen de contribucion se estima con el ratio de
@@ -108,7 +87,7 @@ function dayKey(date: Date) {
  * apoya solo en la serie de cruce acumulado.
  */
 export async function getSummary(query: TreasurySummaryQuery) {
-  const { from, to } = defaultRange(query);
+  const { from, to } = reportRange(query);
 
   const entries = await prisma.treasuryEntry.findMany({
     where: { entryDate: { gte: from, lte: to } },
@@ -134,7 +113,7 @@ export async function getSummary(query: TreasurySummaryQuery) {
     bucket.total += entry.amount;
     byCategory.set(key, bucket);
 
-    const day = dayKey(entry.entryDate);
+    const day = businessDayKey(entry.entryDate);
     if (entry.type === 'INCOME') {
       income += entry.amount;
       dailyIncome.set(day, (dailyIncome.get(day) ?? 0) + entry.amount);
@@ -169,8 +148,8 @@ export async function getSummary(query: TreasurySummaryQuery) {
   });
 
   return {
-    from: dayKey(from),
-    to: dayKey(to),
+    from: businessDayKey(from),
+    to: businessDayKey(to),
     totals: {
       income,
       fixedCosts,

@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { prismaUnscoped } from '../../lib/prisma.js';
 import { env } from '../../config/env.js';
-import { UnauthorizedError } from '../../utils/errors.js';
+import { ForbiddenError, UnauthorizedError } from '../../utils/errors.js';
+import { TENANT_SUSPENDED_MESSAGE } from '../../middleware/auth.js';
 import { runWithTenant } from '../../lib/tenantContext.js';
 import { WorkSessionService } from '../workshifts/workshifts.service.js';
 import type { LoginInput } from './auth.schema.js';
@@ -22,7 +23,7 @@ export async function login({ email, password }: LoginInput) {
   // elija su barberia, el backend ya sabe a cual pertenece.
   const user = await prismaUnscoped.user.findUnique({
     where: { email },
-    include: { tenant: { select: { slug: true } } },
+    include: { tenant: { select: { slug: true, active: true } } },
   });
 
   if (!user || !user.active) {
@@ -39,6 +40,12 @@ export async function login({ email, password }: LoginInput) {
   }
 
   clearFailedAttempts(email);
+
+  // Recien despues de validar la clave: no se le cuenta a cualquiera que el
+  // negocio esta suspendido.
+  if (!user.tenant.active) {
+    throw new ForbiddenError(TENANT_SUSPENDED_MESSAGE);
+  }
 
   const token = jwt.sign({ sub: user.id, role: user.role, tenantId: user.tenantId }, env.jwtSecret, {
     expiresIn: env.jwtExpiresIn,
