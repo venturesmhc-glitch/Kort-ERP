@@ -64,9 +64,8 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'inventario',
     badgeKey: 'stockBajo',
   },
-  // Plan Integral: visible a los 3 roles (el gating es por plan, no por rol, ver PlanGate).
-  { to: '/admin/proveedores', label: 'Proveedores', roles: TODOS, icon: IconSuppliers, group: 'inventario', integralOnly: true },
-  { to: '/admin/ordenes-compra', label: 'Órdenes de compra', roles: TODOS, icon: IconPurchaseOrders, group: 'inventario', integralOnly: true },
+  { to: '/admin/proveedores', label: 'Proveedores', roles: GESTION, icon: IconSuppliers, group: 'inventario', integralOnly: true },
+  { to: '/admin/ordenes-compra', label: 'Órdenes de compra', roles: GESTION, icon: IconPurchaseOrders, group: 'inventario', integralOnly: true },
 
   { to: '/admin/ventas', label: 'Ventas', roles: GESTION, icon: IconSales, group: 'dinero' },
   { to: '/admin/descuentos', label: 'Descuentos', roles: GESTION, icon: IconDiscount, group: 'dinero' },

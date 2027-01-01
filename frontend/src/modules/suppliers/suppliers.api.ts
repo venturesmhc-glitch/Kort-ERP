@@ -9,9 +9,7 @@ export interface ArticleCatalogItem {
   stockMinimo: number | null;
 }
 
-// Catalogo propio del Plan Integral (no /api/articles: ese esta restringido
-// a Dev/Encargado y Proveedores/Ordenes de compra son accesibles a los 3
-// roles, ver suppliers.routes.ts en el backend).
+// Catalogo minimo para los selectores de Proveedores y Ordenes de compra.
 export function listArticlesCatalogRequest(): Promise<ArticleCatalogItem[]> {
   return apiRequest<ArticleCatalogItem[]>('/suppliers/articles-catalog');
 }
