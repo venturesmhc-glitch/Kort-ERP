@@ -10,14 +10,16 @@ import {
   getStockReportHandler,
 } from './reports.controller.js';
 
-// Plan Integral: mismo criterio que Proveedores/Ordenes de compra, sin
-// restriccion de rol adentro del gate de plan, salvo el contable: son los
-// movimientos de Tesoreria, que el Barbero no ve.
+// Plan Integral. El stock lo ven todos los roles; los reportes con la
+// facturacion del negocio (contable y ventas/cortes) son solo para quien
+// gestiona, igual que Tesoreria, Ventas y Estadisticas.
 export const reportsRouter = Router();
 
 reportsRouter.use(verifyToken, requirePlan('INTEGRAL'));
 
+const soloGestion = authorize('DEV', 'ENCARGADO');
+
 reportsRouter.get('/stock', asyncHandler(getStockReportHandler));
 reportsRouter.get('/stock/export', asyncHandler(exportStockReportHandler));
-reportsRouter.get('/contable/export', authorize('DEV', 'ENCARGADO'), asyncHandler(exportContableReportHandler));
-reportsRouter.get('/ventas-cortes/export', asyncHandler(exportVentasCortesReportHandler));
+reportsRouter.get('/contable/export', soloGestion, asyncHandler(exportContableReportHandler));
+reportsRouter.get('/ventas-cortes/export', soloGestion, asyncHandler(exportVentasCortesReportHandler));

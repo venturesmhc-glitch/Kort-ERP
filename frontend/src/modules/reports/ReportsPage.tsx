@@ -23,8 +23,8 @@ const NIVEL_LABEL: Record<NivelStock, string> = { ok: 'OK', bajo: 'Bajo', critic
 function ReportsPageContent() {
   const toast = useToast();
   const { user } = useAuth();
-  // Son los movimientos de Caja: el Barbero no los ve.
-  const canSeeContable = user?.role === 'DEV' || user?.role === 'ENCARGADO';
+  // Los reportes con la facturacion del negocio no son para el Barbero.
+  const canSeeFacturacion = user?.role === 'DEV' || user?.role === 'ENCARGADO';
   const [stock, setStock] = useState<StockReportRow[]>([]);
   const [tipos, setTipos] = useState<CatalogItem[]>([]);
   const [barberos, setBarberos] = useState<AppUser[]>([]);
@@ -57,8 +57,11 @@ function ReportsPageContent() {
 
   useEffect(() => {
     listActiveCatalogItemsRequest('tipos-producto').then(setTipos);
-    listBarberosRequest().then(setBarberos);
   }, []);
+
+  useEffect(() => {
+    if (canSeeFacturacion) listBarberosRequest().then(setBarberos);
+  }, [canSeeFacturacion]);
 
   useEffect(() => {
     loadStock();
@@ -205,7 +208,7 @@ function ReportsPageContent() {
         )}
       </div>
 
-      {canSeeContable && (
+      {canSeeFacturacion && (
         <div className="card">
           <h2>Reporte contable</h2>
           <p className="text-muted">
@@ -220,24 +223,26 @@ function ReportsPageContent() {
         </div>
       )}
 
-      <div className="card">
-        <h2>Ventas y cortes</h2>
-        <p className="text-muted">Total de ventas y cortes por rango de fechas, filtrable por barbero.</p>
-        <div className="filters-row">
-          {renderDateRange('ventas')}
-          <select value={barberoId} onChange={(e) => setBarberoId(e.target.value)}>
-            <option value="">Todos los barberos</option>
-            {barberos.map((barbero) => (
-              <option key={barbero.id} value={barbero.id}>
-                {barbero.firstName} {barbero.lastName}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={handleExportVentasCortes} disabled={exporting}>
-            Exportar PDF
-          </button>
+      {canSeeFacturacion && (
+        <div className="card">
+          <h2>Ventas y cortes</h2>
+          <p className="text-muted">Total de ventas y cortes por rango de fechas, filtrable por barbero.</p>
+          <div className="filters-row">
+            {renderDateRange('ventas')}
+            <select value={barberoId} onChange={(e) => setBarberoId(e.target.value)}>
+              <option value="">Todos los barberos</option>
+              {barberos.map((barbero) => (
+                <option key={barbero.id} value={barbero.id}>
+                  {barbero.firstName} {barbero.lastName}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={handleExportVentasCortes} disabled={exporting}>
+              Exportar PDF
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
